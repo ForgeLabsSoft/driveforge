@@ -8,7 +8,7 @@ Platform:
 MinimumOSVersion: 10.0.0.0
 InstallerType: portable
 Commands:
-- driveforge
+- DriveForge
 Installers:
 - Architecture: x64
   InstallerUrl: https://github.com/ForgeLabsSoft/driveforge/releases/download/v4.5.1/DriveForge.exe

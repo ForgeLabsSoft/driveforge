@@ -103,21 +103,7 @@ internal static class VirtDisk
 			rc = AttachVirtualDisk(handle, IntPtr.Zero, ATTACH_VIRTUAL_DISK_FLAG_READ_ONLY | ATTACH_VIRTUAL_DISK_FLAG_NO_DRIVE_LETTER, 0, ref attach, IntPtr.Zero);
 			if (rc != ERROR_SUCCESS)
 				throw new Win32Exception(rc, "AttachVirtualDisk failed (" + rc + ") for " + imagePath);
-			var sb = new StringBuilder(512);
-			uint size = (uint)sb.Capacity * 2;
-			rc = GetVirtualDiskPhysicalPath(handle, ref size, sb);
-			if (rc != ERROR_SUCCESS)
-				throw new Win32Exception(rc, "GetVirtualDiskPhysicalPath failed (" + rc + ")");
-			string physical = sb.ToString(); // \\.\PhysicalDriveN
-			int n = 0; bool any = false;
-			foreach (char c in physical)
-			{
-				if (c >= '0' && c <= '9') { n = n * 10 + (c - '0'); any = true; }
-				else if (any) break;
-			}
-			if (!any)
-				throw new InvalidOperationException("Unexpected physical path for attached image: " + physical);
-			diskNumber = n;
+			diskNumber = DiskNumberOf(handle);
 			return handle;
 		}
 		catch
@@ -125,6 +111,41 @@ internal static class VirtDisk
 			handle.Dispose(); // closing the handle detaches — a failed attach never leaks a mount
 			throw;
 		}
+	}
+
+	// The physical disk number of an image that is ALREADY attached (here: by diskpart). Asked of Windows, not read
+	// from diskpart's `detail vdisk` text: that text is translated, so matching its English "Associated disk#" line
+	// failed every VHDX export on a non-English Windows.
+	public static int GetAttachedDiskNumber(string imagePath)
+	{
+		VIRTUAL_STORAGE_TYPE type = AnyMicrosoft();
+		var open = new OPEN_VIRTUAL_DISK_PARAMETERS { Version = 1, RWDepth = 1 };
+		int rc = OpenVirtualDisk(ref type, imagePath, VIRTUAL_DISK_ACCESS_GET_INFO, 0, ref open, out SafeFileHandle handle);
+		if (rc != ERROR_SUCCESS)
+			throw new Win32Exception(rc, "OpenVirtualDisk failed (" + rc + ") for " + imagePath);
+		using (handle)
+			return DiskNumberOf(handle);
+	}
+
+	private static int DiskNumberOf(SafeFileHandle handle)
+	{
+		var sb = new StringBuilder(512);
+		uint size = (uint)sb.Capacity * 2;
+		int rc = GetVirtualDiskPhysicalPath(handle, ref size, sb);
+		if (rc != ERROR_SUCCESS)
+			throw new Win32Exception(rc, "GetVirtualDiskPhysicalPath failed (" + rc + ")");
+		return ParsePhysicalDriveNumber(sb.ToString());
+	}
+
+	// \\.\PhysicalDriveN -> N. Anything else throws: a guessed disk number is a disk that gets partitioned.
+	private static int ParsePhysicalDriveNumber(string physicalPath)
+	{
+		const string prefix = @"\\.\PhysicalDrive";
+		if (physicalPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+			&& int.TryParse(physicalPath.AsSpan(prefix.Length), System.Globalization.NumberStyles.None,
+				System.Globalization.CultureInfo.InvariantCulture, out int n))
+			return n;
+		throw new InvalidOperationException("Unexpected physical path for attached image: " + physicalPath);
 	}
 
 	// Explicit detach for a handle we attached; best-effort (closing the handle also detaches).

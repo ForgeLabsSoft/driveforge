@@ -2201,7 +2201,7 @@ public class InvariantTests
 		["CopyStreamViaApi"] = 2,
 		["WriteFileWithMeta"] = 3,
 		["WriteNonResident"] = 2,
-		["AttachReadOnly"] = 1,
+		["ParsePhysicalDriveNumber"] = 1,
 
 		// Never reaches a dialog. EnableBitLockerAsync's two sentences go to the log - both call sites catch
 		// it and the end-of-run report carries a translated warning. If that ever becomes something a user

@@ -2,6 +2,18 @@
 
 All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD).
 
+## v4.5.2 — 2026-12-03
+
+One fix. Updating is safe from any 4.x; no file format or saved setting changes.
+
+### Fixed
+
+- **VHDX export stopped on a Windows that is not in English.** After creating the virtual disk, DriveForge
+  looked for the English line "Associated disk#" in diskpart's output. diskpart translates it, so the disk
+  number was never found and the export stopped before partitioning anything. The number now comes from the
+  Windows Virtual Disk API, which does not depend on the display language. Reported by M2HF
+  ([#3](https://github.com/ForgeLabsSoft/driveforge/issues/3)); thank you.
+
 ## v4.5.1 — 2026-10-17
 
 The same audit, carried on into the screens 4.5.0 did not reach — and this time every fix was measured on

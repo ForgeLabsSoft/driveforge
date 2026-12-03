@@ -16,6 +16,32 @@ namespace DriveForge.Tests;
 /// </summary>
 public class PureLogicTests
 {
+	// ---------------------------------------------------------------- VirtDisk.ParsePhysicalDriveNumber
+
+	/// <summary>
+	/// REGRESSION (issue #3) — VHDX export failed on a German Windows: the disk number was read from diskpart's
+	/// translated "Associated disk#" line. It now comes from the physical path the Virtual Disk API returns.
+	/// </summary>
+	[Theory]
+	[InlineData(@"\\.\PhysicalDrive0", 0)]
+	[InlineData(@"\\.\PhysicalDrive2", 2)]
+	[InlineData(@"\\.\PHYSICALDRIVE17", 17)]
+	public void ParsePhysicalDriveNumber_ReadsTheNumber(string path, int expected) =>
+		Assert.Equal(expected, (int)Mw.CallOn(PhysicalDriveParser(), path));
+
+	[Theory]
+	[InlineData("")]
+	[InlineData(@"\\.\PhysicalDrive")]
+	[InlineData(@"\\.\CdRom1")]
+	[InlineData(@"\\.\PhysicalDrive-1")]
+	public void ParsePhysicalDriveNumber_RefusesToGuess(string path) =>
+		Assert.Throws<InvalidOperationException>(() => Mw.CallOn(PhysicalDriveParser(), path));
+
+	private static MethodInfo PhysicalDriveParser() =>
+		typeof(MainWindow).Assembly.GetType("DriveForge.VirtDisk", throwOnError: true)
+			.GetMethod("ParsePhysicalDriveNumber", BindingFlags.NonPublic | BindingFlags.Static)
+		?? throw new MissingMethodException("VirtDisk.ParsePhysicalDriveNumber not found");
+
 	// ---------------------------------------------------------------- NaturalSortKey
 
 	[Theory]

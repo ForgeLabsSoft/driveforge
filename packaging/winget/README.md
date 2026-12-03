@@ -25,6 +25,12 @@ The README you are reading lives one level above the manifests on purpose. `wing
 file in the folder it is given, so a markdown file sitting beside the YAML fails the whole check with a YAML
 scanner error pointing at a line of prose.
 
+**`Commands` must read `DriveForge`, with the same capitals as `DriveForge.exe`.** With `driveforge`, WinGet
+v1.30.310 treats the two as different files, deletes the downloaded exe while creating the alias and the
+install fails with `copy_file: The system cannot find the file specified`
+([microsoft/winget-cli#6718](https://github.com/microsoft/winget-cli/issues/6718)). Typing `driveforge` still
+works, because Windows ignores case. Check this in whatever a manifest generator produces.
+
 ## Updating for a new release
 
 Three things change, and nothing else:

@@ -10567,10 +10567,14 @@ exit 0
 			// A new vdisk is RAW, and `convert gpt` refuses a disk with no partition table on some builds. Measured:
 			// tolerating that leaves the disk MBR and the EFI partition below fails with 0x80070057. So the style is
 			// obtained explicitly and checked before anything is created on it.
-			int vhdDiskNumber = ParseAssociatedDiskNumber(createOut);
-			if (vhdDiskNumber < 0)
+			int vhdDiskNumber;
+			try { vhdDiskNumber = VirtDisk.GetAttachedDiskNumber(vhdPath); }
+			catch (Exception ex)
+			{
 				throw new InvalidOperationException("DriveForge could not tell which disk number Windows gave the new "
-					+ "virtual disk, so it stopped rather than partition the wrong one.\r\n\r\ndiskpart output:\r\n" + createOut);
+					+ "virtual disk, so it stopped rather than partition the wrong one.\r\n\r\n" + ex.Message
+					+ "\r\n\r\ndiskpart output:\r\n" + createOut, ex);
+			}
 			if (!await EnsureDiskPartitionStyleAsync(vhdDiskNumber, "GPT"))
 				throw new InvalidOperationException("The new virtual disk could not be given a GPT partition table, "
 					+ "which the bootable layout requires.\r\n\r\ndiskpart output:\r\n" + createOut);
@@ -10869,8 +10873,8 @@ exit 0
 	// MSR + a 64K-cluster NTFS Windows partition. The vdisk is created expandable so the file only grows with data.
 	// Step 1 of the export: make the vdisk and bring it online. It stops before any partition is created, because
 	// a freshly attached vdisk is RAW and the layout below needs GPT — see BuildLayOutBootableVhdxDiskpartScript.
-	// `detail vdisk` is here for its "Associated disk#: N" line, which is how the caller learns the disk number
-	// without the Hyper-V module (Get-VHD), which most machines do not have.
+	// `detail vdisk` is only there so a failure report shows what diskpart attached. Its text is localised, so
+	// nothing is parsed from it: the caller asks the Virtual Disk API for the disk number.
 	private static string BuildAttachBlankVhdxDiskpartScript(string vhdPath, long maximumMb)
 	{
 		return string.Join(Environment.NewLine, new string[]
@@ -10887,16 +10891,6 @@ exit 0
 			"detail vdisk",
 			"exit"
 		});
-	}
-
-	/// <summary>
-	/// The disk number diskpart gave a just-attached vdisk, read from its own `detail vdisk` output, or -1.
-	/// Deliberately not Get-VHD: that is the Hyper-V module, which is absent on most machines.
-	/// </summary>
-	private static int ParseAssociatedDiskNumber(string detailVdiskOutput)
-	{
-		var m = Regex.Match(detailVdiskOutput ?? "", @"Associated\s+disk#\s*:\s*(\d+)", RegexOptions.IgnoreCase);
-		return m.Success && int.TryParse(m.Groups[1].Value, out int n) ? n : -1;
 	}
 
 	// Step 2: the GPT layout — ESP + MSR + Windows. Only called once the disk is known to BE GPT, because
