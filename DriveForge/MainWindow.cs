@@ -4170,7 +4170,7 @@ public partial class MainWindow : Window, IComponentConnector
 			// The raw engine now preserves ACLs, hardlinks and the copied AppX state (registry hives + package files)
 			// faithfully — like the WIM/DISM image apply — so it uses faithfulMode too: skip the AppX re-registration
 			// (which reset the ms-screenclip URI association) and leave antivirus working (no Re-Enable script needed).
-			registryOutput = await ApplyPortableRegistrySettingsToRealCloneAsync(realWindowsFolder, optBypassRequirements, optBypassAccount, faithfulMode: true, portableMode: !optInternalTarget);
+			registryOutput = await ApplyPortableRegistrySettingsToRealCloneAsync(realWindowsFolder, optBypassRequirements, optBypassAccount, faithfulMode: true, portableMode: !optInternalTarget, keepHostDisksOffline: !optInternalTarget);
 			registryOk = !registryOutput.Contains("FAILED", StringComparison.OrdinalIgnoreCase);
 			if (!registryOk)
 			{
@@ -4306,7 +4306,7 @@ public partial class MainWindow : Window, IComponentConnector
 		}
 	}
 
-	private async Task<string> ApplyPortableRegistrySettingsToRealCloneAsync(string windowsFolder, bool bypassRequirements, bool bypassAccount, bool faithfulMode = false, bool portableMode = true)
+	private async Task<string> ApplyPortableRegistrySettingsToRealCloneAsync(string windowsFolder, bool bypassRequirements, bool bypassAccount, bool faithfulMode = false, bool portableMode = true, bool keepHostDisksOffline = false)
 	{
 		// faithfulMode: the clone was produced by a WIM/image apply that preserves ACLs, hardlinks and the
 		// AppX state perfectly (a faithful clone), so the whole first-boot AppX repair subsystem — and the
@@ -4320,7 +4320,7 @@ public partial class MainWindow : Window, IComponentConnector
 		{
 			output.AppendLine(CreateFirstBootAppRepairFiles(windowsFolder));
 		}
-		output.AppendLine(await ApplySystemPortableSettingsAsync(systemHive, bypassRequirements, faithfulMode, portableMode));
+		output.AppendLine(await ApplySystemPortableSettingsAsync(systemHive, bypassRequirements, faithfulMode, portableMode, keepHostDisksOffline));
 		output.AppendLine(await ApplySoftwarePortableSettingsAsync(softwareHive, bypassAccount, faithfulMode));
 		output.AppendLine(await ApplyUserProfileRunOnceAppRepairAsync(windowsFolder));
 		return output.ToString();
@@ -4991,7 +4991,67 @@ exit 0
 		return reportPath;
 	}
 
-	private async Task<string> ApplySystemPortableSettingsAsync(string systemHive, bool bypassRequirements, bool faithfulMode = false, bool portableMode = true)
+	// The source PC's internal disks, as device ids, from a listing of "TARGET|<number of the clone's disk>" followed
+	// by "<number>|<bus type>|<device id>" per disk. Only the buses an internal disk sits on are accepted, never the
+	// clone's own disk, and nothing at all when that disk is unknown: marking the wrong one is worse than none.
+	private static List<string> HostInternalDiskIds(string listing)
+	{
+		var ids = new List<string>();
+		List<string> lines = listing.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).ToList();
+		string? targetLine = lines.FirstOrDefault(line => line.StartsWith("TARGET|", StringComparison.Ordinal));
+		if (targetLine == null || !int.TryParse(targetLine.Substring(7), NumberStyles.None, CultureInfo.InvariantCulture, out int target)) return ids;
+		foreach (string line in lines)
+		{
+			string[] parts = line.Split('|');
+			if (parts.Length != 3 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int number) || number == target) continue;
+			if (parts[1] != "SATA" && parts[1] != "NVMe" && parts[1] != "SAS" && parts[1] != "RAID" && parts[1] != "ATA") continue;
+			// enumerator\device\instance, and nothing that could end the quoted argument it travels in
+			if (Regex.IsMatch(parts[2], @"^(SCSI|IDE|STORAGE)\\[A-Za-z0-9_&.{}\-]*[A-Za-z0-9_&{}][A-Za-z0-9_&.{}\-]*\\[A-Za-z0-9_&.{}\-]*[A-Za-z0-9_&{}][A-Za-z0-9_&.{}\-]*$"))
+				ids.Add(parts[2]);
+		}
+		return ids;
+	}
+
+	// Writes "offline" into the CLONE's saved state of each of the source PC's internal disks. SanPolicy=4 alone does
+	// not do it: the policy governs disks Windows has not met, and the clone's registry already knows these as
+	// online, so they came up online when booting the clone. Nothing on the running PC is changed. Best-effort: a
+	// problem here is reported in words and never costs the user a finished clone.
+	private async Task<string> KeepHostDisksOfflineAsync(string hiveRoot, List<string> controlSets, char cloneLetter)
+	{
+		const string warning = "WARNING: the source PC's internal disks could not all be marked offline in the clone. Check Disk Management after the first boot from it.";
+		try
+		{
+			string script = "$t=(Get-Partition -DriveLetter '" + cloneLetter + "' -ErrorAction Stop).DiskNumber; 'TARGET|' + $t; "
+				+ "$w=Get-CimInstance Win32_DiskDrive; Get-Disk | ForEach-Object { $n=$_.Number; "
+				+ "[string]$n + '|' + [string]$_.BusType + '|' + ($w | Where-Object { $_.Index -eq $n }).PNPDeviceID }";
+			List<string> ids = HostInternalDiskIds(await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(script)));
+			int marked = 0;
+			foreach (string id in ids)
+			{
+				bool found = false;
+				foreach (string controlSet in controlSets)
+				{
+					string device = hiveRoot + "\\" + controlSet + "\\Enum\\" + id;
+					// only a disk the clone already remembers; a key is never invented for one it does not
+					if ((await RunProcessInternalAsync("reg.exe", "query " + QuoteArgument(device))).ExitCode != 0) continue;
+					await RunProcessAsync("reg.exe", "add " + QuoteArgument(device + "\\Device Parameters\\Partmgr") + " /v Attributes /t REG_DWORD /d 1 /f");
+					found = true;
+				}
+				if (found) { marked++; Log("The clone will keep this internal disk offline: " + id); }
+			}
+			string summary = $"HOST DISKS KEPT OFFLINE: {marked} of {ids.Count} internal";
+			if (marked == ids.Count) return summary;
+			Log(warning);
+			return summary + Environment.NewLine + warning;
+		}
+		catch (Exception ex)
+		{
+			Log(warning + " (" + OneLine(ex.Message) + ")");
+			return warning;
+		}
+	}
+
+	private async Task<string> ApplySystemPortableSettingsAsync(string systemHive, bool bypassRequirements, bool faithfulMode = false, bool portableMode = true, bool keepHostDisksOffline = false)
 	{
 		StringBuilder output = new StringBuilder();
 		string hiveName = "DriveForgeRealCloneSYSTEM" + Guid.NewGuid().ToString("N");
@@ -5058,6 +5118,8 @@ exit 0
 				// can boot on a DIFFERENT PC, not just the one it was cloned from (universal-hardware boot).
 				await ApplyUniversalBootStorageDriversAsync(hiveRoot, controlSet);
 			}
+			if (keepHostDisksOffline)
+				output.AppendLine(await KeepHostDisksOfflineAsync(hiveRoot, controlSets, (Path.GetPathRoot(systemHive) ?? " ")[0]));
 			// Temporarily disable third-party antivirus only when the first-boot repair needs it disabled (a
 			// generated Re-Enable-Antivirus.cmd restores it). faithfulMode leaves antivirus fully working.
 			if (!faithfulMode)

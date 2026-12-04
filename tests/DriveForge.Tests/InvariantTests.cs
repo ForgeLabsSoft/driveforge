@@ -4276,4 +4276,17 @@ public class InvariantTests
 		}
 		Assert.Contains("FileFlagOpenReparsePoint", SourceModel.Methods().Single(m => m.Name == "SetSecurityOnLink").Method.ToString());
 	}
+
+	/// <summary>Only the clone to a USB / external disk hides the source PC's disks. Restores and exports do not.</summary>
+	[Fact]
+	public void OnlyThePortableCloneKeepsHostDisksOffline()
+	{
+		var asking = SourceModel.Methods()
+			.SelectMany(m => SourceModel.Calls(m.Method, "ApplyPortableRegistrySettingsToRealCloneAsync"))
+			.Where(c => c.ArgumentList.Arguments.Any(a => a.NameColon?.Name.Identifier.Text == "keepHostDisksOffline"))
+			.ToList();
+		Assert.Single(asking);
+		Assert.Contains("keepHostDisksOffline: !optInternalTarget", asking[0].ToString());
+		Assert.NotEmpty(SourceModel.Calls(SourceModel.Methods().Single(m => m.Name == "ApplySystemPortableSettingsAsync").Method, "KeepHostDisksOfflineAsync"));
+	}
 }

@@ -728,4 +728,22 @@ public class PureLogicTests
 		}
 		finally { Directory.Delete(dir); }
 	}
+
+	/// <summary>
+	/// Which disks a portable clone must find offline. SanPolicy only governs disks Windows has not met, and a clone
+	/// remembers the source PC's disks, so they came up online. Anything doubtful is left alone: marking the
+	/// clone's own disk would be far worse than marking nothing.
+	/// </summary>
+	[Theory]
+	[InlineData("TARGET|1\r\n0|NVMe|SCSI\\DISK&VEN_NVME&PROD_X\\5&AB&0&000000\r\n1|USB|SCSI\\DISK&VEN_SANDISK\\6&CD&0&000000", "SCSI\\DISK&VEN_NVME&PROD_X\\5&AB&0&000000")]
+	[InlineData("TARGET|2\n0|SATA|SCSI\\DISK&VEN_A\\1\n1|RAID|SCSI\\DISK&VEN_B\\2\n2|SATA|SCSI\\DISK&VEN_C\\3\n3|SAS|SCSI\\DISK&VEN_D\\4", "SCSI\\DISK&VEN_A\\1;SCSI\\DISK&VEN_B\\2;SCSI\\DISK&VEN_D\\4")]
+	// USB, virtual, SD and unknown buses are never touched
+	[InlineData("TARGET|9\n0|USB|USBSTOR\\DISK&VEN_A\\1\n1|File Backed Virtual|SCSI\\DISK&VEN_MSFT\\2\n2|SD|SD\\DISK\\3\n3|Unknown|SCSI\\DISK&VEN_E\\4", "")]
+	// without knowing which disk is the clone, nothing is marked
+	[InlineData("0|NVMe|SCSI\\DISK&VEN_A\\1", "")]
+	[InlineData("TARGET|\n0|NVMe|SCSI\\DISK&VEN_A\\1", "")]
+	// no id, a malformed id, or one that could break out of the command line
+	[InlineData("TARGET|9\n0|NVMe|\n1|NVMe|SCSI\n2|NVMe|SCSI\\DISK\\..\\..\n3|NVMe|SCSI\\DISK\\a\" /f", "")]
+	public void OnlyTheSourcePcsInternalDisksAreKeptOffline(string listing, string expected) =>
+		Assert.Equal(expected, string.Join(";", Mw.Call<List<string>>("HostInternalDiskIds", listing)));
 }
