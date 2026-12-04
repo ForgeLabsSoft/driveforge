@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 
 PackageIdentifier: ForgeLabsSoft.DriveForge
-PackageVersion: 4.5.2
+PackageVersion: 4.5.3
 PackageLocale: en-US
 Publisher: ForgeLabsSoft
 PublisherUrl: https://github.com/ForgeLabsSoft
@@ -37,11 +37,14 @@ Tags:
 - portable
 - open-source
 ReleaseNotes: |-
-  One fix. Updating is safe from any 4.x, and no file format or saved setting changes.
+  Fixes, and one change. Updating is safe from any 4.x, and no file format or saved setting changes.
 
-  VHDX export stopped on a Windows that is not in English: DriveForge read the new virtual disk number from
-  a line of diskpart output that Windows translates. It now asks Windows for the number directly.
-  Reported by M2HF.
-ReleaseNotesUrl: https://github.com/ForgeLabsSoft/driveforge/releases/tag/v4.5.2
+  A portable clone now keeps the internal disks of the source PC offline, second data disks included;
+  bring one online in Disk Management if the clone needs it.
+
+  Fixed: Undo could restore an older copy or the wrong file; hidden and system folders showed up in a
+  clone; junctions and symlinks lost their permissions; the BitLocker percentage could be misread where
+  the decimal separator is a comma.
+ReleaseNotesUrl: https://github.com/ForgeLabsSoft/driveforge/releases/tag/v4.5.3
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0
