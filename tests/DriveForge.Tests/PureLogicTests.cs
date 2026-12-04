@@ -561,4 +561,20 @@ public class PureLogicTests
 	[InlineData(12345L, 0L, true)]
 	public void AScheduledCloneOnlyRecognisesADriveOfTheRecordedSize(long actual, long recorded, bool expected) =>
 		Assert.Equal(expected, Mw.Call<bool>("ScheduledSizeMatches", actual, recorded));
+
+	/// <summary>
+	/// REGRESSION - Undo matched a bin item by folder and displayed name only. With extensions hidden (the Windows
+	/// default) photo.jpg and photo.png are both shown as "photo", so asking for the first restored the second.
+	/// </summary>
+	[Theory]
+	[InlineData(@"C:\d\photo.jpg", @"C:\d", "photo", @"C:\$Recycle.Bin\S-1\$RAB12CD.jpg", true)]
+	[InlineData(@"C:\d\photo.jpg", @"C:\d", "photo.jpg", @"C:\$Recycle.Bin\S-1\$RAB12CD.JPG", true)]
+	[InlineData(@"C:\d\photo.jpg", @"C:\d", "photo", @"C:\$Recycle.Bin\S-1\$RAB12CD.png", false)]
+	[InlineData(@"C:\d\notes.txt", @"C:\d", "notes.txt", @"C:\$Recycle.Bin\S-1\$RAB12CD.bak", false)]
+	[InlineData(@"C:\d\README", @"C:\d", "README", @"C:\$Recycle.Bin\S-1\$RAB12CD", true)]
+	[InlineData(@"C:\d\README", @"C:\d", "README", @"C:\$Recycle.Bin\S-1\$RAB12CD.md", false)]
+	[InlineData(@"C:\d\photo.jpg", @"C:\other", "photo", @"C:\$Recycle.Bin\S-1\$RAB12CD.jpg", false)]
+	[InlineData(@"C:\d\photo.jpg", @"c:\D", "PHOTO", @"C:\$Recycle.Bin\S-1\$RAB12CD.jpg", true)]
+	public void UndoOnlyAcceptsACopyOfTheFileItDeleted(string wanted, string folder, string shown, string stored, bool expected) =>
+		Assert.Equal(expected, Mw.Call<bool>("IsRecycledCopyOf", wanted, folder, shown, stored));
 }

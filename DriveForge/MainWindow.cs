@@ -12921,22 +12921,21 @@ exit 0
 				: L("AnUndoNone");
 	}
 
-	// Best-effort restore-to-original-location via the Shell Recycle Bin. Matches recycled items to the
-	// original full paths we just deleted, then invokes the localized "Restore" verb. If Windows' UI language
-	// isn't covered we report 0 restored and tell the user the files are still in the Recycle Bin.
-	private static readonly string[] RestoreVerbWords =
+	// Is this Recycle Bin entry a copy of the file at wantedPath? The shown name loses its extension when "hide
+	// extensions for known types" is on (the Windows default), so the name is accepted with or without it - and the
+	// extension is then checked against the stored $R file, which always keeps the real one. Without that second
+	// check photo.jpg and photo.png are the same entry.
+	private static bool IsRecycledCopyOf(string wantedPath, string originalFolder, string shownName, string storedPath)
 	{
-		"restore", "restaur", "restabil", "wiederherstell", "ripristin", "herstell", "przywr", "geri yükle", "geri yukle",
-		"восстанов", "віднов", "还原", "復元", "元に戻", "を1つ前", "पुन", "pulih", "استعاد"
-	};
-
-	private static bool IsRestoreVerb(string verbName)
-	{
-		string v = verbName.Replace("&", "").Trim().ToLowerInvariant();
-		foreach (var w in RestoreVerbWords) if (v.Contains(w)) return true;
-		return false;
+		return string.Equals(Path.GetDirectoryName(wantedPath) ?? "", originalFolder, StringComparison.OrdinalIgnoreCase)
+			&& (string.Equals(Path.GetFileName(wantedPath), shownName, StringComparison.OrdinalIgnoreCase)
+				|| string.Equals(Path.GetFileNameWithoutExtension(wantedPath), shownName, StringComparison.OrdinalIgnoreCase))
+			&& string.Equals(Path.GetExtension(wantedPath), Path.GetExtension(storedPath), StringComparison.OrdinalIgnoreCase);
 	}
 
+	// Best-effort restore-to-original-location via the Shell Recycle Bin. Matches recycled items to the original
+	// full paths we just deleted, then invokes "undelete", the verb's canonical name, which is the same in every
+	// Windows display language. If nothing comes back we report it and the files are still in the Recycle Bin.
 	private static int RestoreFromRecycleBin(IList<string> originalPaths)
 	{
 		int restored = 0;
@@ -12951,10 +12950,9 @@ exit 0
 			dynamic items = recycler.Items();
 			int cnt = (int)items.Count;
 			// For each wanted original path pick the BEST (most-recently-deleted) matching bin item, so an older
-			// different-content copy already in the bin under the same path is not restored by mistake. Match on
-			// original folder + name, comparing the name WITH and WITHOUT its extension: Shell FolderItem.Name drops
-			// the extension when "hide extensions for known types" is on (the Windows default), so an exact full-path
-			// compare would match nothing for jpg/png/mp4/... and restore zero files.
+			// different-content copy already in the bin under the same path is not restored by mistake. The date is
+			// read as a value: the "Date deleted" column is display text with invisible direction marks in it, which
+			// no DateTime parser accepts.
 			var best = new Dictionary<string, (dynamic item, DateTime when)>(StringComparer.OrdinalIgnoreCase);
 			for (int i = 0; i < cnt; i++)
 			{
@@ -12962,35 +12960,19 @@ exit 0
 				string name = (string)item.Name;
 				string origLoc = (string)recycler.GetDetailsOf(item, 1); // column 1 = "Original Location" (Vista+)
 				if (string.IsNullOrEmpty(origLoc)) continue;
-				string? match = null;
-				foreach (var w in want)
-				{
-					if (!string.Equals(Path.GetDirectoryName(w) ?? "", origLoc, StringComparison.OrdinalIgnoreCase)) continue;
-					if (string.Equals(Path.GetFileName(w), name, StringComparison.OrdinalIgnoreCase)
-						|| string.Equals(Path.GetFileNameWithoutExtension(w), name, StringComparison.OrdinalIgnoreCase))
-					{ match = w; break; }
-				}
+				string storedPath = (string)item.Path;
+				string? match = want.FirstOrDefault(w => IsRecycledCopyOf(w, origLoc, name, storedPath));
 				if (match == null) continue;
 				DateTime when = DateTime.MinValue;
-				try { DateTime.TryParse((string)recycler.GetDetailsOf(item, 2), out when); } catch { } // col 2 = "Date deleted"
+				try { if ((object)item.ExtendedProperty("System.Recycle.DateDeleted") is DateTime deleted) when = deleted; } catch { }
 				if (!best.TryGetValue(match, out var cur) || when > cur.when) best[match] = (item, when);
 			}
 			foreach (var kv in best)
 			{
 				dynamic item = kv.Value.item;
-				dynamic verbs = item.Verbs();
-				int vc = (int)verbs.Count;
-				for (int v = 0; v < vc; v++)
-				{
-					dynamic verb = verbs.Item(v);
-					if (IsRestoreVerb((string)verb.Name))
-					{
-						verb.DoIt();
-						bool ok; try { ok = File.Exists(kv.Key); } catch { ok = true; }
-						if (ok) restored++;
-						break;
-					}
-				}
+				item.InvokeVerb("undelete");
+				bool ok; try { ok = File.Exists(kv.Key); } catch { ok = true; }
+				if (ok) restored++;
 			}
 		}
 		catch { }

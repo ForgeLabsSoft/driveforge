@@ -4236,4 +4236,18 @@ public class InvariantTests
 			$"Only {sizeChecks} of the resolver's two branches check the recorded size. The serial "
 			+ "branch needs it too: card-reader controllers hand the same serial to different drives.");
 	}
+
+	/// <summary>
+	/// REGRESSION - Undo read "Date deleted" and found "Restore" as text on screen. The date column carries invisible
+	/// direction marks, so it never parsed and an older copy could win; the verb only existed in listed languages.
+	/// </summary>
+	[Fact]
+	public void UndoAsksTheRecycleBinForValuesNotForScreenText()
+	{
+		string body = SourceModel.Methods().Single(m => m.Name == "RestoreFromRecycleBin").Method.ToString();
+		Assert.Contains("ExtendedProperty(\"System.Recycle.DateDeleted\")", body);
+		Assert.Contains("InvokeVerb(\"undelete\")", body);
+		Assert.DoesNotContain("DateTime.TryParse", body);
+		Assert.DoesNotContain(".Verbs()", body);
+	}
 }
