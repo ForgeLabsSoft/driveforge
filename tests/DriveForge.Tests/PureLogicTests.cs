@@ -654,4 +654,78 @@ public class PureLogicTests
 			Directory.Delete(root, true);
 		}
 	}
+
+	[DllImport("advapi32.dll", SetLastError = true)]
+	private static extern bool GetKernelObjectSecurity(Microsoft.Win32.SafeHandles.SafeFileHandle handle, uint info, byte[] sd, int length, out int needed);
+
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+	private static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+
+	/// <summary>The DACL of the object itself: a reparse point is opened, never followed.</summary>
+	private static string OwnDacl(string path)
+	{
+		using var h = CreateFileW(path, 0x20000 /*READ_CONTROL*/, 7, IntPtr.Zero, 3, 0x02200000 /*BACKUP_SEMANTICS|OPEN_REPARSE_POINT*/, IntPtr.Zero);
+		Assert.False(h.IsInvalid, "cannot open " + path);
+		var sd = new byte[8192];
+		Assert.True(GetKernelObjectSecurity(h, 4 /*DACL*/, sd, sd.Length, out _));
+		return new System.Security.AccessControl.RawSecurityDescriptor(sd, 0)
+			.GetSddlForm(System.Security.AccessControl.AccessControlSections.Access);
+	}
+
+	private static byte[] DenyListingDescriptor()
+	{
+		string me = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value;
+		var raw = new System.Security.AccessControl.RawSecurityDescriptor($"D:P(D;;0x1;;;WD)(A;;FA;;;{me})(A;;FA;;;SY)");
+		var bytes = new byte[raw.BinaryLength];
+		raw.GetBinaryForm(bytes, 0);
+		return bytes;
+	}
+
+	/// <summary>
+	/// The compatibility junctions of Windows refuse listing. The clone skipped their permissions altogether, because
+	/// setting them by path would have rewritten the folder they point at.
+	/// </summary>
+	[Fact]
+	public void PermissionsOnAClonedJunctionStayOnTheJunction()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "df-acl-" + Guid.NewGuid().ToString("N"));
+		string target = Path.Combine(root, "target"), link = Path.Combine(root, "link"), child = Path.Combine(target, "child");
+		Directory.CreateDirectory(child);
+		try
+		{
+			using (var mk = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+				Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/c mklink /J \"{link}\" \"{target}\"")
+				{ UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!)
+				mk.WaitForExit();
+			string targetBefore = OwnDacl(target), childBefore = OwnDacl(child);
+
+			Assert.True(Mw.Call<bool>("ApplyLinkSecurity", link, DenyListingDescriptor()));
+
+			string onLink = OwnDacl(link);
+			Assert.StartsWith("D:P", onLink);
+			Assert.Contains("(D;;CC;;;WD)", onLink);
+			Assert.Equal(targetBefore, OwnDacl(target));
+			Assert.Equal(childBefore, OwnDacl(child));
+		}
+		finally
+		{
+			if (Directory.Exists(link)) Directory.Delete(link);
+			Directory.Delete(root, true);
+		}
+	}
+
+	/// <summary>A link that could not be recreated leaves a plain folder there. It must not inherit a link's lock.</summary>
+	[Fact]
+	public void LinkPermissionsAreRefusedOnAnythingThatIsNotALink()
+	{
+		string dir = Path.Combine(Path.GetTempPath(), "df-acl-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(dir);
+		try
+		{
+			string before = OwnDacl(dir);
+			Assert.False(Mw.Call<bool>("ApplyLinkSecurity", dir, DenyListingDescriptor()));
+			Assert.Equal(before, OwnDacl(dir));
+		}
+		finally { Directory.Delete(dir); }
+	}
 }

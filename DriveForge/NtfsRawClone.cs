@@ -389,7 +389,7 @@ public partial class MainWindow
 	// SetFileSecurity) accept WinSxS paths longer than MAX_PATH (260) — those long paths were the copy pass's write errors.
 	private static string Ext(string path) => path.StartsWith(@"\\?\", StringComparison.Ordinal) ? path : @"\\?\" + path;
 
-	private sealed class RawCloneStats { public long Dirs, Files, Bytes, Links, LinkCopies, Reparse, ReparseSet, AttrErrors, Errors, SecApplied, SecErrors, RunShortfalls, ReadShortfalls, CompressedViaApi, EfsSkipped, EfsCopied, DiskFull, AdsCopied, AdsErrors; public int SdsLoaded = -1; public int FirstSecError; }
+	private sealed class RawCloneStats { public long Dirs, Files, Bytes, Links, LinkCopies, Reparse, ReparseSet, AttrErrors, LinkSecApplied, Errors, SecApplied, SecErrors, RunShortfalls, ReadShortfalls, CompressedViaApi, EfsSkipped, EfsCopied, DiskFull, AdsCopied, AdsErrors; public int SdsLoaded = -1; public int FirstSecError; }
 
 	// Copies one alternate data stream (path:streamname) from the snapshot to the target via the file API, reading the
 	// OS view so resident / non-resident / NTFS-compressed streams are handled uniformly. Backup semantics for ACLs.
@@ -577,6 +577,42 @@ public partial class MainWindow
 		uint daclOnly = si & (SiDacl | SiProtectedDacl | SiUnprotectedDacl);                // can't set owner → at least set the DACL
 		if (daclOnly != 0 && SetFileSecurityW(path, daclOnly, sd)) { stats.SecApplied++; return; }
 		stats.SecErrors++;
+	}
+
+	[DllImport("advapi32.dll", SetLastError = true)]
+	private static extern bool SetKernelObjectSecurity(Microsoft.Win32.SafeHandles.SafeFileHandle handle, uint SecurityInformation, byte[] pSecurityDescriptor);
+
+	// The owner and permissions of a junction or symlink, put on the link ITSELF. This cannot go through
+	// ApplySecurity: SetFileSecurity follows a reparse point, and on a clone "All Users" points at a path that
+	// resolves to the live PC's C:\ProgramData. So the link is opened without following it and the descriptor is set
+	// on that handle. Anything that is not a reparse point is refused: a link that could not be recreated leaves a
+	// plain folder there, and a plain folder must not receive a link's "deny listing".
+	private static bool ApplyLinkSecurity(string path, byte[] sd)
+	{
+		if (sd.Length < 20) return false;
+		try { if ((File.GetAttributes(Ext(path)) & FileAttributes.ReparsePoint) == 0) return false; }
+		catch { return false; }
+		ushort control = BitConverter.ToUInt16(sd, 2);
+		uint si = (BitConverter.ToUInt32(sd, 4) != 0 ? SiOwner : 0) | (BitConverter.ToUInt32(sd, 8) != 0 ? SiGroup : 0);
+		if ((control & SeDaclPresent) != 0) si |= SiDacl | ((control & SeDaclProtected) != 0 ? SiProtectedDacl : SiUnprotectedDacl);
+		if ((control & SeSaclPresent) != 0) si |= SiSacl | ((control & SeSaclProtected) != 0 ? SiProtectedSacl : SiUnprotectedSacl);
+		uint noSacl = si & ~(SiSacl | SiProtectedSacl | SiUnprotectedSacl);
+		uint daclOnly = si & (SiDacl | SiProtectedDacl | SiUnprotectedDacl);
+		return SetSecurityOnLink(path, si, sd)
+			|| (noSacl != si && SetSecurityOnLink(path, noSacl, sd))
+			|| (daclOnly != 0 && daclOnly != noSacl && SetSecurityOnLink(path, daclOnly, sd));
+	}
+
+	private static bool SetSecurityOnLink(string path, uint si, byte[] sd)
+	{
+		if (si == 0) return false;
+		uint access = 0x00020000;                                          // READ_CONTROL
+		if ((si & SiDacl) != 0) access |= 0x00040000;                      // WRITE_DAC
+		if ((si & (SiOwner | SiGroup)) != 0) access |= 0x00080000;         // WRITE_OWNER
+		if ((si & SiSacl) != 0) access |= 0x01000000;                      // ACCESS_SYSTEM_SECURITY
+		using var h = new SafeFileHandleWrite(CreateFile(Ext(path), access, 0x7u, IntPtr.Zero, OpenExisting,
+			FileFlagBackupSemantics | FileFlagOpenReparsePoint, IntPtr.Zero));
+		return !h.Handle.IsInvalid && SetKernelObjectSecurity(h.Handle, si, sd);
 	}
 
 	private async Task<RawCloneStats> RawNtfsWriteCloneAsync(char sourceLetter, char targetLetter, string targetRoot)
@@ -875,6 +911,8 @@ public partial class MainWindow
 		// Pass 1: dir names (for path resolution) + each dir's security-id.
 		var dirNames = new Dictionary<long, (string name, long parent)>();
 		var dirSecId = new Dictionary<long, uint>();
+		var dirLinkSecId = new Dictionary<long, uint>();                       // directory junctions / symlinks
+		var fileLinks = new List<(string RelPath, uint SecurityId)>();          // file symlinks
 		WalkMftRecords(vr, mftRuns, recSize, clusterSize, bytesPerSector, (recNo, buf, off, flags, baseRef, torn) =>
 		{
 			if ((flags & 0x01) == 0 || baseRef != 0 || (flags & 0x02) == 0) return;   // torn tolerated for a directory (name/parent kept)
@@ -883,9 +921,11 @@ public partial class MainWindow
 			dirNames[recNo] = (dn, dp);
 			// A directory junction/mount-point (FILE_ATTRIBUTE_REPARSE_POINT) must NOT be ACL'd by path: SetFileSecurityW
 			// follows the reparse and would rewrite the junction TARGET's descriptor (e.g. \Users\All Users -> the live
-			// host's C:\ProgramData). Giving it no security-id makes Pass 3 skip it, mirroring the file pass.
+			// host's C:\ProgramData). It is kept apart, so Pass 3 skips it and the link pass handles it by handle.
 			if ((ReadDosAttributes(buf, off, recSize) & 0x400) == 0)
 				dirSecId[recNo] = ReadSecurityId(buf, off, recSize);
+			else
+				dirLinkSecId[recNo] = ReadSecurityId(buf, off, recSize);
 		});
 
 		// Pass 2: FILE ACLs — applied to the first kept name (hardlinks share one descriptor). Same name-filtering
@@ -899,7 +939,14 @@ public partial class MainWindow
 			RawNode node;
 			try { node = BuildNode(recNo, buf, off, false, vr, mftRuns, recSize, clusterSize, bytesPerSector); }
 			catch { return; }
-			if (node.ReparseTag != 0 && node.ReparseTag != ReparseTagWof) return;   // genuine reparse points weren't written; WOF/CompactOS files WERE materialised as plain files, so ACL them too
+			if (node.ReparseTag != 0 && node.ReparseTag != ReparseTagWof)
+			{
+				// A genuine file link: remembered for the link pass. WOF/CompactOS files WERE materialised as plain
+				// files, so they are ACL'd here with the rest.
+				var (ln, lp) = node.Names.Count > 0 ? node.Names[0] : (node.PrimaryName, node.ParentRef);
+				if (!string.IsNullOrEmpty(ln)) fileLinks.Add((ResolvePath(lp, dirNames) + ln, node.SecurityId));
+				return;
+			}
 			if (node.SecurityId == 0 || !sds.TryGetValue(node.SecurityId, out var sd)) return;
 			var names = node.Names.Count > 0 ? node.Names : new List<(string Name, long ParentRef)> { (node.PrimaryName, node.ParentRef) };
 			foreach (var (nm, par) in names)
@@ -929,6 +976,22 @@ public partial class MainWindow
 			if (IsNtfsCloneExcluded(full, true)) continue;
 			ApplySecurity(Ext(root + relDir), dsd, stats);
 		}
+
+		// Pass 4: links, last, each on its own handle (see ApplyLinkSecurity).
+		var links = new List<(string RelPath, uint SecurityId, bool IsDir)>(fileLinks.Select(l => (l.RelPath, l.SecurityId, false)));
+		foreach (var kv in dirLinkSecId)
+			if (kv.Key >= 16 && dirNames.TryGetValue(kv.Key, out var n))
+				links.Add((ResolvePath(n.parent, dirNames) + n.name, kv.Value, true));
+		foreach (var (rel, sid, isDir) in links)
+		{
+			if (!WaitWhilePaused()) break;
+			if (sid == 0 || !sds.TryGetValue(sid, out var lsd)) continue;
+			if (("\\" + rel).StartsWith("\\$Extend", StringComparison.OrdinalIgnoreCase)) continue;
+			if (IsNtfsCloneExcluded("\\" + rel, isDir)) continue;
+			if (ApplyLinkSecurity(root + rel, lsd)) { stats.SecApplied++; stats.LinkSecApplied++; }
+			else { stats.SecErrors++; Log("Raw engine: the permissions of a link could not be set: " + rel); }
+		}
+		Log($"Raw engine: permissions set on {stats.LinkSecApplied:N0} junctions and symlinks.");
 
 		try
 		{

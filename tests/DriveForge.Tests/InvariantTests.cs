@@ -4258,4 +4258,22 @@ public class InvariantTests
 		foreach (string method in new[] { "RawNtfsWriteClone", "CreateReparse" })
 			Assert.Contains(SourceModel.Calls(SourceModel.Methods().Single(m => m.Name == method).Method, "ApplyCloneAttributes"), _ => true);
 	}
+
+	/// <summary>
+	/// Link permissions go through the handle of the link. SetFileSecurity follows a reparse point, so it must never
+	/// be the thing that handles one.
+	/// </summary>
+	[Fact]
+	public void LinkPermissionsNeverGoThroughAPathBasedCall()
+	{
+		var apply = SourceModel.Methods().Single(m => m.Name == "RawNtfsApplySecurity").Method;
+		Assert.NotEmpty(SourceModel.Calls(apply, "ApplyLinkSecurity"));
+		foreach (string name in new[] { "ApplyLinkSecurity", "SetSecurityOnLink" })
+		{
+			var body = SourceModel.Methods().Single(m => m.Name == name).Method;
+			Assert.Empty(SourceModel.Calls(body, "SetFileSecurityW"));
+			Assert.Empty(SourceModel.Calls(body, "ApplySecurity"));
+		}
+		Assert.Contains("FileFlagOpenReparsePoint", SourceModel.Methods().Single(m => m.Name == "SetSecurityOnLink").Method.ToString());
+	}
 }
