@@ -577,4 +577,27 @@ public class PureLogicTests
 	[InlineData(@"C:\d\photo.jpg", @"c:\D", "PHOTO", @"C:\$Recycle.Bin\S-1\$RAB12CD.jpg", true)]
 	public void UndoOnlyAcceptsACopyOfTheFileItDeleted(string wanted, string folder, string shown, string stored, bool expected) =>
 		Assert.Equal(expected, Mw.Call<bool>("IsRecycledCopyOf", wanted, folder, shown, stored));
+
+	/// <summary>
+	/// REGRESSION - PowerShell hands over the encryption percentage with a dot ("45.5") and it was parsed with the
+	/// Windows culture. Where the dot groups thousands (Romanian, German) the log said 455%.
+	/// </summary>
+	[Theory]
+	[InlineData("en-US", "45.5", "45.5%")]
+	[InlineData("ro-RO", "45.5", "45.5%")]
+	[InlineData("de-DE", " 45.5\r\n", "45.5%")]
+	[InlineData("fr-FR", "100", "100%")]
+	[InlineData("ro-RO", "0", "0%")]
+	[InlineData("ro-RO", "", "")]
+	[InlineData("ro-RO", "n/a", "")]
+	public void TheEncryptionPercentageIsReadTheSameInEveryCulture(string culture, string raw, string expected)
+	{
+		var before = System.Globalization.CultureInfo.CurrentCulture;
+		try
+		{
+			System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+			Assert.Equal(expected, Mw.Call<string>("FormatEncryptionPercentage", raw));
+		}
+		finally { System.Globalization.CultureInfo.CurrentCulture = before; }
+	}
 }

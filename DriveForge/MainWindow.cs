@@ -7119,6 +7119,16 @@ exit 0
 		catch { return true; }
 	}
 
+	// PowerShell writes the number into a string with a dot whatever the Windows culture is, so it is read that way.
+	// Read with the current culture, "45.5" is 455 wherever the dot groups thousands. Printed with a dot as well:
+	// it goes into an English log line. "" when there is no number to report.
+	private static string FormatEncryptionPercentage(string raw)
+	{
+		return double.TryParse(raw.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+			? value.ToString("0.#", CultureInfo.InvariantCulture) + "%"
+			: "";
+	}
+
 	// resumeAfterBoot is the CALLER's answer, not this method's to look up. It runs at 96% of a clone - up to an hour
 	// after the confirmation - and it was the last control read the clone's snapshot block did not cover, because it
 	// happens one method down. The clone passes what it read before any work started; the install passes its own.
@@ -7184,7 +7194,7 @@ exit 0
 					$"$v=Get-BitLockerVolume -MountPoint '{windowsLetter}:'; \"$($v.VolumeStatus)|$($v.EncryptionPercentage)\""));
 			var parts = psOut.Trim().Split('|');
 			volStatus = parts.Length > 0 ? parts[0].Trim() : "";
-			pctVal = parts.Length > 1 && double.TryParse(parts[1].Trim(), out double pv) ? pv.ToString("0.#") + "%" : "";
+			pctVal = parts.Length > 1 ? FormatEncryptionPercentage(parts[1]) : "";
 		}
 		catch (Exception ex) { Log("Get-BitLockerVolume status query failed: " + ex.Message); }
 		Log("BitLocker status: " + (volStatus.Length > 0 ? volStatus + (pctVal.Length > 0 ? " (" + pctVal + " done)" : "") : "(status query unavailable)"));
