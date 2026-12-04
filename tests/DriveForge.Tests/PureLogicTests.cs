@@ -600,4 +600,58 @@ public class PureLogicTests
 		}
 		finally { System.Globalization.CultureInfo.CurrentCulture = before; }
 	}
+
+	/// <summary>
+	/// REGRESSION - the fast clone engine created folders bare, so ProgramData, AppData and the compatibility
+	/// junctions (All Users, Documents and Settings...) showed up in Explorer on the copy. Reported from a booted clone.
+	/// </summary>
+	[Theory]
+	[InlineData(0x0002u, FileAttributes.Hidden)]
+	[InlineData(0x0006u, FileAttributes.Hidden | FileAttributes.System)]
+	[InlineData(0x2007u, FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System | FileAttributes.NotContentIndexed)]
+	// the directory and reparse bits of the source record are not settable, and "temporary" is refused on a folder
+	[InlineData(0x10000502u, FileAttributes.Hidden)]
+	[InlineData(0x0000u, (FileAttributes)0)]
+	public void AClonedFolderGetsTheSourceAttributes(uint source, FileAttributes expected)
+	{
+		string dir = Path.Combine(Path.GetTempPath(), "df-attr-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(dir);
+		try
+		{
+			Assert.True(Mw.Call<bool>("ApplyCloneAttributes", dir, source));
+			Assert.Equal(FileAttributes.Directory | expected, File.GetAttributes(dir));
+		}
+		finally { File.SetAttributes(dir, FileAttributes.Directory); Directory.Delete(dir); }
+	}
+
+	/// <summary>
+	/// The attributes belong to the junction, never to what it points at: on a clone, "All Users" points at a path
+	/// that resolves to the live PC's C:\ProgramData.
+	/// </summary>
+	[Fact]
+	public void AttributesOnAClonedJunctionStayOnTheJunction()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "df-link-" + Guid.NewGuid().ToString("N"));
+		string target = Path.Combine(root, "target"), link = Path.Combine(root, "link");
+		Directory.CreateDirectory(target);
+		try
+		{
+			using (var mk = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+				Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/c mklink /J \"{link}\" \"{target}\"")
+				{ UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!)
+				mk.WaitForExit();
+			Assert.True(File.GetAttributes(link).HasFlag(FileAttributes.ReparsePoint), "no junction was created");
+
+			Assert.True(Mw.Call<bool>("ApplyCloneAttributes", link, 0x0406u));
+
+			Assert.Equal(FileAttributes.Directory | FileAttributes.ReparsePoint | FileAttributes.Hidden | FileAttributes.System,
+				File.GetAttributes(link));
+			Assert.Equal(FileAttributes.Directory, File.GetAttributes(target));
+		}
+		finally
+		{
+			if (Directory.Exists(link)) { File.SetAttributes(link, FileAttributes.Directory); Directory.Delete(link); }
+			Directory.Delete(root, true);
+		}
+	}
 }

@@ -4250,4 +4250,12 @@ public class InvariantTests
 		Assert.DoesNotContain("DateTime.TryParse", body);
 		Assert.DoesNotContain(".Verbs()", body);
 	}
+
+	/// <summary>REGRESSION - folders and links came out of the fast clone engine without their attributes.</summary>
+	[Fact]
+	public void TheRawCloneEngineAppliesAttributesToFoldersAndLinks()
+	{
+		foreach (string method in new[] { "RawNtfsWriteClone", "CreateReparse" })
+			Assert.Contains(SourceModel.Calls(SourceModel.Methods().Single(m => m.Name == method).Method, "ApplyCloneAttributes"), _ => true);
+	}
 }

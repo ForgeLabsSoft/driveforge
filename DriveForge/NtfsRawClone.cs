@@ -382,13 +382,14 @@ public partial class MainWindow
 	// ============================================================================================
 	private const uint CreateAlways = 2;
 	private const uint DosAttrSettableMask = 0x2127;   // READONLY|HIDDEN|SYSTEM|ARCHIVE|TEMPORARY|NOT_CONTENT_INDEXED
+	private const uint DosAttrTemporary = 0x0100;
 	private const uint RawFileAttrNormal = 0x80;       // FILE_ATTRIBUTE_NORMAL (own name to avoid a clash with the existing const)
 
 	// Extended-length path prefix so the raw Win32 P/Invokes (CreateFile/CreateHardLink/SetFileAttributes/
 	// SetFileSecurity) accept WinSxS paths longer than MAX_PATH (260) — those long paths were the copy pass's write errors.
 	private static string Ext(string path) => path.StartsWith(@"\\?\", StringComparison.Ordinal) ? path : @"\\?\" + path;
 
-	private sealed class RawCloneStats { public long Dirs, Files, Bytes, Links, LinkCopies, Reparse, ReparseSet, Errors, SecApplied, SecErrors, RunShortfalls, ReadShortfalls, CompressedViaApi, EfsSkipped, EfsCopied, DiskFull, AdsCopied, AdsErrors; public int SdsLoaded = -1; public int FirstSecError; }
+	private sealed class RawCloneStats { public long Dirs, Files, Bytes, Links, LinkCopies, Reparse, ReparseSet, AttrErrors, Errors, SecApplied, SecErrors, RunShortfalls, ReadShortfalls, CompressedViaApi, EfsSkipped, EfsCopied, DiskFull, AdsCopied, AdsErrors; public int SdsLoaded = -1; public int FirstSecError; }
 
 	// Copies one alternate data stream (path:streamname) from the snapshot to the target via the file API, reading the
 	// OS view so resident / non-resident / NTFS-compressed streams are handled uniformly. Backup semantics for ACLs.
@@ -434,8 +435,19 @@ public partial class MainWindow
 				var wr = new FFileTime { Low = (uint)node.ModifiedUtc, High = (uint)(node.ModifiedUtc >> 32) };
 				SetFileTime(h.Handle, ref cr, IntPtr.Zero, ref wr);
 			}
+			// A file symlink is finished here; a directory junction gets its attributes with the other folders.
+			if (!isDir && !ApplyCloneAttributes(fullPath, node.DosAttributes)) stats.AttrErrors++;
 		}
 		else stats.Errors++;
+	}
+
+	// Puts the source's settable DOS attributes on a folder or a link. SetFileAttributes acts on a reparse point
+	// itself and never follows it, which matters: on a clone "All Users" points at a path that resolves to the live
+	// PC's C:\ProgramData. TEMPORARY is left out because Windows refuses it on a folder.
+	private static bool ApplyCloneAttributes(string path, uint sourceAttributes)
+	{
+		uint attr = sourceAttributes & DosAttrSettableMask & ~DosAttrTemporary;
+		return attr == 0 || SetFileAttributesW(Ext(path), attr);
 	}
 
 	// SECURITY_INFORMATION bits for SetFileSecurity.
@@ -602,11 +614,14 @@ public partial class MainWindow
 		// SEPARATE pass (RawNtfsApplySecurity) that runs AFTER the registry/bcdboot post-processing — locking a
 		// source ACL onto the hive files / config dir here would block the portable-registry step that runs next.
 		var dirNames = new Dictionary<long, (string name, long parent)>();
+		var dirAttrs = new Dictionary<long, uint>();
 		WalkMftRecords(vr, mftRuns, recSize, clusterSize, bytesPerSector, (recNo, buf, off, flags, baseRef, torn) =>
 		{
 			if ((flags & 0x01) == 0 || baseRef != 0 || (flags & 0x02) == 0) return;   // torn tolerated for a directory: keep name/parent so its subtree resolves correctly
 			var (dn, dp) = ReadNameAndParent(buf, off, recSize);
-			if (!string.IsNullOrEmpty(dn)) dirNames[recNo] = (dn, dp);
+			if (string.IsNullOrEmpty(dn)) return;
+			dirNames[recNo] = (dn, dp);
+			dirAttrs[recNo] = ReadDosAttributes(buf, off, recSize);
 		});
 
 		// Create the whole directory tree up front (CreateDirectory builds the parent chain, so order is free).
@@ -781,6 +796,20 @@ public partial class MainWindow
 			if ((++processed & 0x3FFF) == 0)
 				Log($"Raw engine progress: {stats.Files:N0} files, {FormatBytes(stats.Bytes)} (~{Math.Min(99.0, stats.Bytes / 1073741824.0 / totalGiB * 100.0):F0}% of source data).");
 		});
+
+		// Folder attributes (hidden, system, read-only...), once everything inside has been written. This covers the
+		// directory junctions too: they are directory records, and the attributes land on the link, not its target.
+		foreach (var kv in dirNames)
+		{
+			if (!WaitWhilePaused()) break;
+			if (kv.Key < 16 || kv.Key == 5) continue;
+			string relDir = ResolvePath(kv.Value.parent, dirNames) + kv.Value.name;
+			string full = "\\" + relDir;
+			if (full.StartsWith("\\$Extend", StringComparison.OrdinalIgnoreCase)) continue;
+			if (IsNtfsCloneExcluded(full, true)) continue;
+			if (dirAttrs.TryGetValue(kv.Key, out uint da) && !ApplyCloneAttributes(root + relDir, da)) stats.AttrErrors++;
+		}
+		if (stats.AttrErrors > 0) Log($"Raw engine: the attributes of {stats.AttrErrors:N0} folders or links could not be set.");
 
 		// Diagnostics for the copy pass (the in-app log isn't saved on a successful clone). The security pass
 		// (RawNtfsApplySecurity) runs later and APPENDS its results to this same file.
