@@ -2,6 +2,32 @@
 
 All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD).
 
+## v4.5.3 — 2026-12-04
+
+Fixes, and one change in how a portable clone behaves. Updating is safe from any 4.x; no file format or saved
+setting changes.
+
+### Changed
+
+- **A portable clone now keeps this PC's internal disks offline.** Booting this PC from its own clone brought
+  the internal disks online, because the copied Windows already knew them. The clone now has them saved as
+  offline; the running Windows is not changed. This covers every internal disk, second data disks included: if
+  the clone needs one (programs or files kept on it), bring it online in Disk Management. It applies to
+  "Clone to USB / external drive" only, and to clones made from now on.
+- The antivirus note after cloning no longer names other products.
+
+### Fixed
+
+- **Undo could restore an older copy, or the wrong file.** With several deleted copies under the same path it
+  could bring back an older one, and with extensions hidden `photo.jpg` could be taken for `photo.png`. It
+  also depended on recognising the word "Restore" in the Windows display language.
+- **Hidden and system folders showed up in a clone.** The fast clone engine did not copy the attributes of
+  folders and links, so entries such as "All Users" or "Application Data" appeared as visible shortcuts.
+- **Junctions and symlinks lost their permissions in a clone.** The fast clone engine now sets them on the link
+  itself, never on the folder it points to.
+- **The BitLocker percentage could be off by a factor of ten** where Windows uses a comma as the decimal
+  separator.
+
 ## v4.5.2 — 2026-12-03
 
 One fix. Updating is safe from any 4.x; no file format or saved setting changes.
