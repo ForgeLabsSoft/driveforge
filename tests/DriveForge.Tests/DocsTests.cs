@@ -95,4 +95,14 @@ public class DocsTests
 		foreach (string option in Options(Cli.Usage()))
 			Assert.True(changelog.Contains(option, StringComparison.Ordinal), $"CHANGELOG.md never mentions {option}.");
 	}
-}
+
+	[Fact]
+	public void ArchitectureNamesOnlyFilesThatExist()
+	{
+		string text = File.ReadAllText(Path.Combine(Mw.RepoRoot, "ARCHITECTURE.md"));
+		var paths = System.Text.RegularExpressions.Regex.Matches(text, @"`((?:tools|tests|\.github|DriveForge)/[A-Za-z0-9_./-]+\.[a-z0-9]+)`")
+			.Select(m => m.Groups[1].Value).Distinct().ToList();
+		Assert.NotEmpty(paths);
+		var missing = paths.Where(p => !File.Exists(Path.Combine(Mw.RepoRoot, p.Replace('/', Path.DirectorySeparatorChar)))).ToList();
+		Assert.True(missing.Count == 0, "ARCHITECTURE.md names files that do not exist: " + string.Join(", ", missing));
+	}}
