@@ -1584,4 +1584,75 @@ public class LocalizationTests
 			+ "overwrites it from the table at startup, so whichever you just edited, the OTHER one is what the "
 			+ "app actually shows:\n  " + string.Join("\n  ", drifted));
 	}
-}
+
+	// ---- tools/translations.ps1: the maintainer script that writes a key into all 17 files at once. It edits source
+	// files, so it is exercised here on a throwaway copy, never on the real tree.
+
+	private static (int Code, string Out) RunTranslationsScript(string root, params string[] args)
+	{
+		string script = Path.Combine(Mw.RepoRoot, "tools", "translations.ps1");
+		var psi = new System.Diagnostics.ProcessStartInfo("powershell.exe")
+		{
+			RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
+		};
+		foreach (string a in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script }.Concat(args).Concat(new[] { "-Root", root }))
+			psi.ArgumentList.Add(a);
+		using var p = System.Diagnostics.Process.Start(psi)!;
+		string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+		p.WaitForExit(60000);
+		return (p.ExitCode, output);
+	}
+
+	private static string CopyOfStringsTree()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "df-tr-" + Guid.NewGuid().ToString("N"));
+		string dest = Path.Combine(root, "DriveForge", "Strings");
+		Directory.CreateDirectory(dest);
+		foreach (string f in Directory.GetFiles(Path.Combine(Mw.RepoRoot, "DriveForge", "Strings"), "UiStrings.*.cs"))
+			File.Copy(f, Path.Combine(dest, Path.GetFileName(f)));
+		return root;
+	}
+
+	[Fact]
+	public void TheTranslationsScript_ReportsTheRealTreeAsComplete()
+	{
+		var r = RunTranslationsScript(Mw.RepoRoot, "missing");
+		Assert.True(r.Code == 0, r.Out);
+		Assert.Contains("All 17 languages", r.Out);
+	}
+
+	[Fact]
+	public void TheTranslationsScript_AddsAKeyToAllSeventeenFilesAndKeepsTheirFormat()
+	{
+		string root = CopyOfStringsTree();
+		try
+		{
+			var r = RunTranslationsScript(root, "add", "-Key", "ZzTestKey", "-Text", "Hello {0}", "-Translation", "ro=Salut {0}");
+			Assert.True(r.Code == 0, r.Out);
+			foreach (string f in Directory.GetFiles(Path.Combine(root, "DriveForge", "Strings"), "UiStrings.*.cs"))
+			{
+				byte[] bytes = File.ReadAllBytes(f);
+				string text = File.ReadAllText(f);
+				Assert.Contains("[\"ZzTestKey\"] = ", text);
+				Assert.DoesNotContain("\n", text.Replace("\r\n", ""));           // still CRLF only
+				Assert.False(bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF && !File.ReadAllBytes(Path.Combine(Mw.RepoRoot, "DriveForge", "Strings", Path.GetFileName(f))).Take(3).SequenceEqual(new byte[] { 0xEF, 0xBB, 0xBF }), "BOM added to " + f);
+			}
+			Assert.Contains("[\"ZzTestKey\"] = \"Salut {0}\"", File.ReadAllText(Path.Combine(root, "DriveForge", "Strings", "UiStrings.ro.cs")));
+			Assert.Contains("[\"ZzTestKey\"] = \"Hello {0}\"", File.ReadAllText(Path.Combine(root, "DriveForge", "Strings", "UiStrings.de.cs")));
+			Assert.Equal(0, RunTranslationsScript(root, "missing").Code);
+		}
+		finally { Directory.Delete(root, true); }
+	}
+
+	[Fact]
+	public void TheTranslationsScript_RefusesADuplicateKeyAndAPlaceholderMismatch()
+	{
+		string root = CopyOfStringsTree();
+		try
+		{
+			Assert.NotEqual(0, RunTranslationsScript(root, "add", "-Key", "ZzOne", "-Text", "a {0}", "-Translation", "ro=fara").Code);
+			Assert.Equal(0, RunTranslationsScript(root, "add", "-Key", "ZzTwo", "-Text", "plain").Code);
+			Assert.NotEqual(0, RunTranslationsScript(root, "add", "-Key", "ZzTwo", "-Text", "plain").Code);
+		}
+		finally { Directory.Delete(root, true); }
+	}}
