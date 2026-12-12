@@ -2,6 +2,26 @@
 
 All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD).
 
+## Unreleased
+
+A read-only command line, and a tidier source tree. Nothing changes in the window: no saved setting or file
+format is touched.
+
+### Added
+
+- **A read-only command line.** `DriveForge list-disks [--json]` and `DriveForge health [--disk N] [--json]`
+  list the disks and report their health without opening the window, plus `version` and `help`. `health`
+  exits 2 when a disk is not `Healthy`, so a script or a scheduled task can act on it. Exit codes and usage are
+  in the README.
+
+### Internal
+
+- `MainWindow.cs` went from about 17,900 lines to about 7,700. The code moved, unchanged, into files by
+  subject (`MainWindow.Recovery.cs`, `.Clone.cs`, `.Partitions.cs`, `.ImageBackup.cs` and others).
+- The diskpart scripts that were repeated as text in the window code (the "online and clear read-only" script
+  was in seven places) are now named builders in `DiskpartScript.cs`, with tests that pin their exact text.
+  Checked on a real USB disk with `tools/test-diskpart-scripts.ps1`.
+- The disk listing script and its parse moved to `DiskQuery.cs`, shared by the window and the command line.
 ## v4.5.3 — 2026-12-04
 
 Fixes, and one change in how a portable clone behaves. Updating is safe from any 4.x; no file format or saved

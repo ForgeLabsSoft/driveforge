@@ -153,6 +153,32 @@ Nothing else exists: no registry entries of its own, no service, no driver, noth
 4. (Optional) tick options in step 4 — hover any option for an explanation.
 5. Press the green button. When it finishes, boot the target PC and pick the drive from the boot menu (usually F12 / F9 / Esc / F2).
 
+## Command line
+
+DriveForge answers a few read-only commands without opening its window. They are meant for scripts and
+scheduled checks; nothing here erases or writes anything.
+
+```
+DriveForge list-disks [--json]          List the disks Windows reports.
+DriveForge health [--disk N] [--json]   Report each disk's health status.
+DriveForge version                      Print the version.
+DriveForge help                         Print the usage text.
+```
+
+Exit codes: `0` ok, `1` usage error, `2` a disk reports a health problem, `3` the disks could not be read,
+`4` no such disk. `health` exits `2` for any status other than `Healthy` or `Unknown`, so a scheduled task can
+alert on it.
+
+Like the app, the commands need an **Administrator** prompt. DriveForge is a Windows application, so a shell does
+not wait for it: use `start /wait` in cmd, or pipe the output in PowerShell.
+
+```
+cmd:         start /wait "" DriveForge.exe health & echo %errorlevel%
+PowerShell:  .\DriveForge.exe list-disks --json | Out-String
+```
+
+The erasing jobs stay in the window, where they ask first, and in the existing `--auto-clone` entry that the
+scheduled clone creates.
 ## Note: antivirus during PC cloning
 
 When you clone a running Windows install to another drive, the clone needs a one-time

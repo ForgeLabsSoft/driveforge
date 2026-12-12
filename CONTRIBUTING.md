@@ -42,6 +42,31 @@ The output is `bin/Release/net10.0-windows/win-x64/publish/DriveForge.exe`
 - Coding style: `.cs` files use **tabs**; `MainWindow.xaml` uses spaces. Match the
   surrounding code.
 
+## Where things are
+
+`MainWindow` is one partial class split by subject, so look for the feature by file name:
+
+| File | What it holds |
+|---|---|
+| `MainWindow.cs` | The shared part of the window: startup, settings, progress, running processes, dialogs, USB and diagnostics |
+| `MainWindow.Clone.cs` | Cloning this PC, Windows To Go, first-boot repair, clone verification |
+| `MainWindow.ImageBackup.cs` | Backup to and restore from WIM, VHDX and FFU; wimlib; shadow copies |
+| `MainWindow.ImageWrite.cs` | Writing ISO and raw images, the multi-drive duplicator |
+| `MainWindow.IsoMultiBoot.cs` | ISO download and multi-boot (Ventoy) |
+| `MainWindow.Partitions.cs` | Format, create, resize, move, delete, MBR/GPT tools |
+| `MainWindow.SecureErase.cs` | Drive wipe, free-space wipe, file shredder, SSD erase |
+| `MainWindow.Recovery.cs`, `MainWindow.CleanAnalyze.cs` | The Recover, Clean and Analyze screens |
+| `MainWindow.Models.cs`, `MainWindow.Native.cs` | Small data types, and the Win32 structures |
+| `DiskpartScript.cs` | Every diskpart script, as a named builder |
+| `DiskQuery.cs`, `Cli.cs` | The disk listing, and the read-only command line |
+
+Tests live in `tests/DriveForge.Tests` and run with `dotnet test`. The source-scanning tests read every
+`MainWindow*.cs`, so moving code between those files needs no test change. A diskpart script is never typed
+inline: add a builder to `DiskpartScript.cs` and a test with its exact text. Do not parse text that a Windows tool
+translates (diskpart, chkdsk, DISM); use an API or an exit code.
+
+To check the diskpart scripts on real hardware, run `tools/test-diskpart-scripts.ps1` from an elevated PowerShell
+against a disposable USB disk (it refuses anything else and asks you to type a confirmation first).
 ## Pull requests
 
 Keep PRs focused. Describe what changed and why, and how you tested it (especially for
