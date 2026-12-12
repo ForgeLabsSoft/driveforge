@@ -1,0 +1,682 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net.Http;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Buffers;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Microsoft.Win32.SafeHandles;
+using Microsoft.Win32;
+using Forms = System.Windows.Forms;
+
+namespace DriveForge;
+
+public partial class MainWindow
+{
+	private async Task RunProcessAsync(string fileName, string arguments, bool allowFailure = false)
+	{
+		ProcessResult processResult = await RunProcessInternalAsync(fileName, arguments);
+		if (processResult.ExitCode != 0 && !allowFailure)
+		{
+			throw new InvalidOperationException($"{fileName} exited with code {processResult.ExitCode}.{Environment.NewLine}{processResult.Output}");
+		}
+	}
+
+	// Robustly unload an offline registry hive.
+	//
+	// WHY THIS EXISTS: `reg unload` can fail transiently when antivirus / Windows Search /
+	// the CLR still holds a handle on the freshly-loaded hive (very common with the large
+	// SOFTWARE hive and per-user NTUSER.DAT). A FAILED unload silently DISCARDS every edit
+	// made while the hive was loaded — the in-memory changes never reach the hive file on
+	// the clone. This was the root cause of the missing first-boot RunOnce values: the
+	// service (SYSTEM hive) happened to unload cleanly and persisted, while the SOFTWARE and
+	// NTUSER.DAT RunOnce edits were lost because their unload silently failed.
+	//
+	// Returns true only when the hive was genuinely unloaded (edits committed to disk).
+	private async Task<bool> UnloadRegistryHiveRobustAsync(string hiveRoot)
+	{
+		for (int attempt = 1; attempt <= 8; attempt++)
+		{
+			// Release any handle our own process might still hold on the hive (e.g. via a
+			// finalizable RegistryKey) so reg.exe can take the exclusive lock it needs.
+			GC.Collect();
+			GC.WaitForPendingFinalizers();
+			ProcessResult result = await RunProcessInternalAsync("reg.exe", "unload " + QuoteArgument(hiveRoot));
+			if (result.ExitCode == 0)
+			{
+				return true;
+			}
+			// Back off to let the AV / Search indexer release its transient scan handle.
+			await Task.Delay(400 * attempt);
+		}
+		return false;
+	}
+
+	private async Task<string> RunProcessCaptureAsync(string fileName, string arguments)
+	{
+		ProcessResult processResult = await RunProcessInternalAsync(fileName, arguments);
+		if (processResult.ExitCode != 0)
+		{
+			throw new InvalidOperationException($"{fileName} exited with code {processResult.ExitCode}.{Environment.NewLine}{processResult.Output}");
+		}
+		return processResult.Output;
+	}
+
+	private async Task RunProcessWithArgumentListAsync(string fileName, IReadOnlyList<string> arguments, bool allowFailure = false)
+	{
+		ProcessResult processResult = await RunProcessWithArgumentListInternalAsync(fileName, arguments);
+		if (processResult.ExitCode != 0 && !allowFailure)
+		{
+			throw new InvalidOperationException($"{fileName} exited with code {processResult.ExitCode}.{Environment.NewLine}{processResult.Output}");
+		}
+	}
+
+	private Task<ProcessResult> RunProcessInternalAsync(string fileName, string arguments)
+	{
+		TaskCompletionSource<ProcessResult> completion = new TaskCompletionSource<ProcessResult>();
+		StringBuilder output = new StringBuilder();
+		bool processExited = false;
+		bool outputClosed = false;
+		bool errorClosed = false;
+		int exitCode = -1;
+		ProcessStartInfo startInfo = new ProcessStartInfo
+		{
+			FileName = ResolveSystemTool(fileName),   // absolute System32 path: a bare name lets CWD win the search
+			Arguments = arguments,
+			WorkingDirectory = GetProcessWorkingDirectory(fileName),
+			UseShellExecute = false,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+			CreateNoWindow = true,
+			StandardOutputEncoding = Encoding.UTF8,
+			StandardErrorEncoding = Encoding.UTF8
+		};
+		PrepareProcessEnvironment(startInfo);
+		Process process = new Process
+		{
+			StartInfo = startInfo,
+			EnableRaisingEvents = true
+		};
+		process.OutputDataReceived += delegate(object _, DataReceivedEventArgs e)
+		{
+			if (e.Data == null)
+			{
+				outputClosed = true;
+				TryComplete();
+			}
+			else
+			{
+				lock (output) output.AppendLine(e.Data);   // stdout and stderr arrive on two different pool threads
+				((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
+				{
+					lastProcessOutputUtc = DateTime.UtcNow;
+					TrackProgressFromOutput(e.Data);
+					LogProcessLine(e.Data);
+				});
+			}
+		};
+		process.ErrorDataReceived += delegate(object _, DataReceivedEventArgs e)
+		{
+			if (e.Data == null)
+			{
+				errorClosed = true;
+				TryComplete();
+			}
+			else
+			{
+				lock (output) output.AppendLine(e.Data);   // stdout and stderr arrive on two different pool threads
+				((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
+				{
+					lastProcessOutputUtc = DateTime.UtcNow;
+					TrackProgressFromOutput(e.Data);
+					LogProcessLine(e.Data);
+				});
+			}
+		};
+		process.Exited += delegate
+		{
+			exitCode = process.ExitCode;
+			processExited = true;
+			((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
+			{
+				Log($"{fileName} exited with code {exitCode}.");
+			});
+			TryComplete();
+		};
+		Log("> " + fileName + " " + arguments);
+		lastProcessOutputUtc = DateTime.UtcNow;
+		lastHeartbeatLogUtc = DateTime.UtcNow;
+		process.Start();
+		TrySetProcessPriority(process);
+		activeProcess = process;
+		process.BeginOutputReadLine();
+		process.BeginErrorReadLine();
+		return completion.Task;
+		void TryComplete()
+		{
+			if (processExited && outputClosed && errorClosed)
+			{
+				if (ReferenceEquals(activeProcess, process))
+				{
+					activeProcess = null;
+				}
+				string captured; lock (output) captured = output.ToString();
+				completion.TrySetResult(new ProcessResult(exitCode, captured));
+				process.Dispose();
+			}
+		}
+	}
+
+	private Task<ProcessResult> RunProcessWithArgumentListInternalAsync(string fileName, IReadOnlyList<string> arguments)
+	{
+		TaskCompletionSource<ProcessResult> completion = new TaskCompletionSource<ProcessResult>();
+		StringBuilder output = new StringBuilder();
+		bool processExited = false;
+		bool outputClosed = false;
+		bool errorClosed = false;
+		int exitCode = -1;
+		ProcessStartInfo processStartInfo = new ProcessStartInfo
+		{
+			FileName = ResolveSystemTool(fileName),   // absolute System32 path: a bare name lets CWD win the search
+			WorkingDirectory = GetProcessWorkingDirectory(fileName),
+			UseShellExecute = false,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+			CreateNoWindow = true,
+			StandardOutputEncoding = Encoding.UTF8,
+			StandardErrorEncoding = Encoding.UTF8
+		};
+		PrepareProcessEnvironment(processStartInfo);
+		foreach (string argument in arguments)
+		{
+			processStartInfo.ArgumentList.Add(argument);
+		}
+		Process process = new Process
+		{
+			StartInfo = processStartInfo,
+			EnableRaisingEvents = true
+		};
+		process.OutputDataReceived += delegate(object _, DataReceivedEventArgs e)
+		{
+			if (e.Data == null)
+			{
+				outputClosed = true;
+				TryComplete();
+			}
+			else
+			{
+				lock (output) output.AppendLine(e.Data);   // stdout and stderr arrive on two different pool threads
+				((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
+				{
+					lastProcessOutputUtc = DateTime.UtcNow;
+					TrackProgressFromOutput(e.Data);
+					LogProcessLine(e.Data);
+				});
+			}
+		};
+		process.ErrorDataReceived += delegate(object _, DataReceivedEventArgs e)
+		{
+			if (e.Data == null)
+			{
+				errorClosed = true;
+				TryComplete();
+			}
+			else
+			{
+				lock (output) output.AppendLine(e.Data);   // stdout and stderr arrive on two different pool threads
+				((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
+				{
+					lastProcessOutputUtc = DateTime.UtcNow;
+					TrackProgressFromOutput(e.Data);
+					LogProcessLine(e.Data);
+				});
+			}
+		};
+		process.Exited += delegate
+		{
+			exitCode = process.ExitCode;
+			processExited = true;
+			((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
+			{
+				Log($"{fileName} exited with code {exitCode}.");
+			});
+			TryComplete();
+		};
+		Log("> " + fileName + " " + string.Join(" ", arguments.Select(QuoteForLog)));
+		lastProcessOutputUtc = DateTime.UtcNow;
+		lastHeartbeatLogUtc = DateTime.UtcNow;
+		process.Start();
+		TrySetProcessPriority(process);
+		activeProcess = process;
+		process.BeginOutputReadLine();
+		process.BeginErrorReadLine();
+		return completion.Task;
+		void TryComplete()
+		{
+			if (processExited && outputClosed && errorClosed)
+			{
+				if (ReferenceEquals(activeProcess, process))
+				{
+					activeProcess = null;
+				}
+				process.Dispose();
+				string captured; lock (output) captured = output.ToString();
+				completion.TrySetResult(new ProcessResult(exitCode, captured));
+			}
+		}
+	}
+
+	private static string QuoteForLog(string argument)
+	{
+		if (!argument.Any(char.IsWhiteSpace))
+		{
+			return argument;
+		}
+		return QuoteArgument(argument);
+	}
+
+	private static void TrySetProcessPriority(Process process)
+	{
+		try
+		{
+			process.PriorityClass = ProcessPriorityClass.AboveNormal;
+		}
+		catch
+		{
+		}
+	}
+
+	// powershell.exe is the one Windows tool that does not live directly in System32.
+	private static readonly Dictionary<string, string> SystemToolSubPath = new(StringComparer.OrdinalIgnoreCase)
+	{
+		["powershell.exe"] = @"WindowsPowerShell\v1.0\powershell.exe",
+	};
+
+	/// <summary>
+	/// Resolves a Windows-shipped tool name to its absolute path under System32.
+	/// </summary>
+	/// <remarks>
+	/// Passing a bare name like "diskpart.exe" makes CreateProcess search for it, and that search reaches the
+	/// process's CURRENT DIRECTORY before %SystemRoot%\System32. DriveForge always runs elevated and its current
+	/// directory is whatever a file dialog last left it as, so a file named diskpart.exe, reg.exe or powershell.exe
+	/// dropped in the wrong folder would be executed WITH ADMINISTRATOR RIGHTS in place of the real tool — by an app
+	/// whose whole job is repartitioning disks. Anything that already carries a directory (wimlib, Ventoy, a
+	/// user-chosen exe) is returned untouched, and an unresolvable name falls back to the original rather than
+	/// breaking a machine where the tool lives somewhere unusual.
+	/// </remarks>
+	private static string ResolveSystemTool(string fileName)
+	{
+		if (string.IsNullOrEmpty(fileName) || fileName.IndexOfAny(new[] { '\\', '/' }) >= 0) return fileName;
+		string systemDir = Environment.SystemDirectory;
+		if (string.IsNullOrEmpty(systemDir)) return fileName;
+		string relative = SystemToolSubPath.TryGetValue(fileName, out string? mapped) ? mapped : fileName;
+		string full = Path.Combine(systemDir, relative);
+		return File.Exists(full) ? full : fileName;
+	}
+
+	private static string GetProcessWorkingDirectory(string fileName)
+	{
+		string? directoryName = Path.GetDirectoryName(fileName);
+		if (!string.IsNullOrWhiteSpace(directoryName) && Directory.Exists(directoryName))
+		{
+			return directoryName;
+		}
+		return Environment.CurrentDirectory;
+	}
+
+	private static void PrepareProcessEnvironment(ProcessStartInfo startInfo)
+	{
+		string? directoryName = Path.GetDirectoryName(startInfo.FileName);
+		if (string.IsNullOrWhiteSpace(directoryName) || !Directory.Exists(directoryName))
+		{
+			return;
+		}
+
+		string currentPath = startInfo.Environment.TryGetValue("PATH", out string? path)
+			? path ?? string.Empty
+			: Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+
+		startInfo.Environment["PATH"] = directoryName + ";" + currentPath;
+	}
+
+	private void TrackProgressFromOutput(string line)
+	{
+		// During the streaming clone the poller owns the bar/byte counter for the WRITE phase. But the first
+		// minutes are wimlib SCANNING the source (building the file list) — nothing is written yet, so the
+		// poller stays flat and the bar would look frozen. Surface only the scan progress here (not the
+		// interleaved apply/% lines that used to make the bar bounce).
+		if (_suppressLineProgress)
+		{
+			var sc = Regex.Match(line, @"(?<value>\d+(?:\.\d+)?)\s*(?<unit>GiB|MiB)\s+scanned", RegexOptions.IgnoreCase);
+			if (sc.Success && progressDoneGiB < 0.3)
+			{
+				double g = ConvertToGiB(sc.Groups["value"].Value, sc.Groups["unit"].Value);
+				double frac = progressTotalGiB > 0.5 ? Math.Min(1.0, g / progressTotalGiB) : 0.0;
+				double target = 5.0 + frac * 33.0; // 5%..38% band while scanning
+				if (target > ProgressBar.Value) ProgressBar.Value = target;
+				StatusText.Text = string.Format(L("SxScanIndex"), g.ToString("F1"));
+				ProgressPercentText.Text = $"{ProgressBar.Value:F0}%";
+			}
+			return;
+		}
+		Match creatingFiles = Regex.Match(line, @"Creating files:\s+\d+\s+of\s+\d+\s+\((?<percent>\d+(?:\.\d+)?)%\)", RegexOptions.IgnoreCase);
+		if (creatingFiles.Success && double.TryParse(creatingFiles.Groups["percent"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double createPercent))
+		{
+			ProgressBar.Value = Math.Max(22.0, Math.Min(40.0, 22.0 + createPercent / 100.0 * 18.0));
+			UpdateProgressStats();
+			return;
+		}
+		Match archiving = Regex.Match(line, @"Archiving file data:\s+(?<done>\d+(?:\.\d+)?)\s*(?<doneUnit>GiB|MiB)\s+of\s+(?<total>\d+(?:\.\d+)?)\s*(?<totalUnit>GiB|MiB)", RegexOptions.IgnoreCase);
+		if (archiving.Success)
+		{
+			progressDoneGiB = ConvertToGiB(archiving.Groups["done"].Value, archiving.Groups["doneUnit"].Value);
+			// Use the REAL total wimlib reports for this image (not the inflated pre-scan estimate), so the
+			// "Remaining" time and the bar reflect the actual bytes left, not a guess.
+			progressTotalGiB = ConvertToGiB(archiving.Groups["total"].Value, archiving.Groups["totalUnit"].Value);
+			double dataPercent = progressDoneGiB / Math.Max(progressTotalGiB, 1.0);
+			ProgressBar.Value = Math.Max(40.0, Math.Min(82.0, 40.0 + dataPercent * 42.0));
+			UpdateProgressStats();
+			return;
+		}
+		Match scanned = Regex.Match(line, @"(?<value>\d+(?:\.\d+)?)\s*(?<unit>GiB|MiB)\s+scanned", RegexOptions.IgnoreCase);
+		if (scanned.Success)
+		{
+			double scannedGiB = ConvertToGiB(scanned.Groups["value"].Value, scanned.Groups["unit"].Value);
+			ProgressBar.Value = Math.Max(18.0, Math.Min(22.0, 18.0 + scannedGiB / Math.Max(progressTotalGiB, 1.0) * 4.0));
+			UpdateProgressStats();
+			return;
+		}
+		Match applied = Regex.Match(line, @"(?<percent>\d+(?:\.\d+)?)\s*%", RegexOptions.IgnoreCase);
+		if (applied.Success && double.TryParse(applied.Groups["percent"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double percent))
+		{
+			ProgressBar.Value = Math.Max(20.0, Math.Min(82.0, percent));
+			UpdateProgressStats();
+		}
+	}
+
+	private static double ConvertToGiB(string value, string unit)
+	{
+		if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number))
+		{
+			return 0.0;
+		}
+		return unit.Equals("MiB", StringComparison.OrdinalIgnoreCase) ? number / 1024.0 : number;
+	}
+
+	// "hh\:mm\:ss" renders the hours-WITHIN-THE-DAY component, not the total: past 24 h it silently wraps, so a
+	// 29-hour ETA printed as "05:07:38" and the Elapsed clock reset to zero once a day. Multi-pass wipes reach that
+	// easily (a 3-pass wipe of a 1 TB drive over USB 2.0 is well over a day; Gutmann's 35 passes far more), so show
+	// the day count as soon as there is one.
+	private static string FormatDuration(TimeSpan t)
+	{
+		if (t < TimeSpan.Zero) t = TimeSpan.Zero;
+		return t.Days > 0 ? t.ToString(@"d\.hh\:mm\:ss") : t.ToString(@"hh\:mm\:ss");
+	}
+
+	// Return the WHOLE progress row to a clean idle state. Several flows used to zero ProgressBar.Value alone, which
+	// left the big "NN%" label and the stats line frozen on whatever the last timer tick sampled — an empty bar
+	// sitting next to "86%" and "Progress: 85.7% …" long after the operation had finished.
+	private void ResetProgressWidgets()
+	{
+		ProgressBar.IsIndeterminate = false;
+		ProgressBar.Value = 0.0;
+		if (ProgressPercentText != null) ProgressPercentText.Text = "0%";
+		if (ProgressStatsText != null)
+			ProgressStatsText.Text = string.Format(L("ProgStats"), "0.0", "", FormatDuration(operationStopwatch.Elapsed), "--:--:--");
+		// Clear the Windows taskbar overlay too. SetBusy normally owns it, but the two analyzer flows flip `isBusy`
+		// directly instead of calling SetBusy, so their taskbar bar kept scrolling after the scan had finished.
+		if (TaskbarInfo != null) TaskbarInfo.ProgressState = System.Windows.Shell.TaskbarItemProgressState.None;
+	}
+
+	private void UpdateProgressStats()
+	{
+		_progressRowIsXamlDefault = false;
+		TimeSpan elapsed = operationStopwatch.Elapsed;
+		// Indeterminate operations (no measurable %, e.g. file-system scan or FFU apply): show a ticking
+		// Elapsed clock with "—%" instead of a misleading fixed percentage, and skip the byte/ETA maths.
+		if (ProgressBar.IsIndeterminate)
+		{
+			ProgressStatsText.Text = string.Format(L("ProgStats"), "—", "", FormatDuration(elapsed), "--:--:--");
+			ProgressPercentText.Text = "";
+			if (TaskbarInfo != null)
+				TaskbarInfo.ProgressState = isBusy ? System.Windows.Shell.TaskbarItemProgressState.Indeterminate : System.Windows.Shell.TaskbarItemProgressState.None;
+			return;
+		}
+		double currentGiB = progressDoneGiB;
+		// Snapshot the total BEFORE the block below, which may inflate it by 12%. The ETA must be computed against
+		// the total as it stood on entry: at a completion call (the caller has just pinned done = total) inflating
+		// first would make `progressTotalGiB > currentGiB` true again and quote a remaining time — several minutes
+		// of phantom work — for an operation that has already finished.
+		double totalBeforeBar = progressTotalGiB;
+
+		// Drive the ProgressBar from byte progress when a data copy is active.
+		// Maps 0–100% data fraction to the 40%–82% bar band (pre/post phases use 0–40 and 82–100).
+		// Only advances the bar, never retreats, so pre-copy phase values are not reset.
+		// Threshold of 0.3 GiB: a freshly-formatted NTFS target already reports ~0.1 GiB used (MFT/metadata),
+		// which is NOT copied data. Don't jump the bar to the 40% write-band until real writing has begun.
+		// MUST run BEFORE `percent` is read below: `percent` (and therefore the "N%" label, the stats line and
+		// the taskbar) is derived from ProgressBar.Value, so computing it first left every one of them showing
+		// the PREVIOUS tick's value. Invisible during a long operation that ticks every ~500 ms, but an op that
+		// finishes inside a single tick (e.g. a Quick wipe: bar jumps from the 2% prep stage straight to done)
+		// left the label frozen at the stale pre-jump percentage while the bar itself was full.
+		if (currentGiB > 0.3 && progressTotalGiB > 0.5 && isBusy)
+		{
+			// Expand total estimate if actuals exceed projection (VSS/hardlink inflation) — but NOT for a fixed-total
+			// op like a full-disk deep scan, where inflating would freeze the bar near 97%.
+			// `currentGiB < progressTotalGiB` distinguishes mid-copy from COMPLETION. Mid-copy the ceiling always stays
+			// ahead (it is pushed to current*1.12 from 97% on), so `current == total` is only ever reached when a
+			// handler deliberately pins `progressDoneGiB = progressTotalGiB` to say "finished". Inflating there
+			// permanently corrupted the field — the bar could not reach 100%, and any SECOND UpdateProgressStats call
+			// (StartButton's finally, backup's own repaint) then read the already-inflated total and rendered a
+			// completed clone as "100.0% (120.0 / 134.4 GiB)".
+			if (!_progressFixedTotal && currentGiB >= progressTotalGiB * 0.97 && currentGiB < progressTotalGiB)
+				progressTotalGiB = currentGiB * 1.12; // push ceiling 12% ahead of current position
+			double frac = Math.Min(1.0, currentGiB / progressTotalGiB);
+			double barTarget = _progressFullRange ? frac * 100.0 : 40.0 + frac * 42.0;
+			if (barTarget > ProgressBar.Value)
+				ProgressBar.Value = barTarget;
+		}
+
+		double percent = Math.Max(0.0, Math.Min(100.0, ProgressBar.Value));
+
+		// Sliding-window speed: push current sample, discard samples older than SpeedWindowSeconds,
+		// then derive MB/s from (newest - oldest) in the surviving window.
+		// This gives a stable 30-second trailing average that tracks real speed changes
+		// (e.g. USB throttling mid-clone) without EWA lag or per-tick jitter.
+		DateTime nowUtc = DateTime.UtcNow;
+		if (elapsed.TotalSeconds > 1.0 && currentGiB > 0.0)
+		{
+			_speedWindow.Enqueue((nowUtc, currentGiB));
+			while (_speedWindow.Count > 1 && (nowUtc - _speedWindow.Peek().Time).TotalSeconds > SpeedWindowSeconds)
+				_speedWindow.Dequeue();
+			if (_speedWindow.Count >= 2)
+			{
+				var oldest = _speedWindow.Peek();
+				double windowSec = Math.Max(0.5, (nowUtc - oldest.Time).TotalSeconds);
+				double windowGiB = currentGiB - oldest.GiB;
+				if (windowGiB > 0.0)
+					progressSpeedMb = windowGiB * 1024.0 / windowSec;
+				else
+				{
+					// Not one byte moved in the WHOLE window, so there is no current speed - and quoting a remaining
+					// time from the last one there was is how a 74-minute clone ended by announcing "Remaining:
+					// 06:47:35" two minutes before it finished. The copy was over; the run was applying ACLs, which
+					// moves no data, so the trailing average had decayed to about 1 MB/s and the arithmetic did the
+					// rest. Zeroing it drops UpdateProgressStats to its elapsed-versus-percent estimate, which for
+					// that same sample says six minutes. It also makes the speed read "--" during a real stall,
+					// which is the truth.
+					progressSpeedMb = 0.0;
+				}
+			}
+		}
+		progressPrevGiB = currentGiB;
+
+		string remaining = "--:--:--";
+		// `_progressNoEta`: the caller is rendering the end state of an operation that has already stopped. Both
+		// branches below would happily quote a time — the surface test stops at, say, 12% with a genuine read speed
+		// behind it — and that string is then snapshotted and restored over the row SetBusy(false) blanks, so a dead
+		// operation ends up advertising a countdown that never moves again.
+		// `percent < 99.95`: a full bar means the operation is over, so nothing remains. Some flows pin the bar to 100
+		// WITHOUT pinning done = total (Create-USB sizes its total as used x 1.25), and the speed sample never decays,
+		// so the completed run advertised a couple more minutes of work beside its "your USB is ready" dialog.
+		if (!_progressNoEta)
+		{
+			if (progressSpeedMb > 0.5 && totalBeforeBar > currentGiB && percent < 99.95)
+			{
+				double remainingSeconds = (totalBeforeBar - currentGiB) * 1024.0 / progressSpeedMb;
+				remaining = FormatDuration(TimeSpan.FromSeconds(Math.Max(0.0, remainingSeconds)));
+			}
+			else if (elapsed.TotalSeconds > 20.0 && percent > 1.0 && percent < 99.0)
+			{
+				double remainingSeconds = elapsed.TotalSeconds * (100.0 - percent) / percent;
+				remaining = FormatDuration(TimeSpan.FromSeconds(Math.Max(0.0, remainingSeconds)));
+			}
+		}
+
+		// Show "X.X / Y.Y GiB" when a data copy is active — gives concrete progress context.
+		// Uses the pre-inflation snapshot, like the ETA: on a completion call (done pinned to total) the block above
+		// would otherwise have just pushed the ceiling 12% ahead, so every successful clone/backup/export ended on a
+		// line like "100.0% (120.0 / 134.4 GiB)" — a total larger than anything that was ever copied.
+		string sizeInfo = totalBeforeBar > 0.5 && currentGiB > 0.3
+			? $" ({currentGiB:F1} / {totalBeforeBar:F1} GiB)"
+			: string.Empty;
+
+		// Show GB/s for fast drives (NVMe, USB4), plain MB/s otherwise
+		string speedText = progressSpeedMb >= 1024.0
+			? $"{progressSpeedMb / 1024.0:F2} GB/s"
+			: progressSpeedMb > 0.5
+				? $"{progressSpeedMb:F0} MB/s"
+				: "--";
+
+		ProgressStatsText.Text = string.Format(L("ProgStats"), percent.ToString("F1"), sizeInfo, FormatDuration(elapsed), remaining);
+		ProgressPercentText.Text = $"{percent:F0}%";
+
+		// Mirror progress onto the Windows taskbar icon (green bar, like a file copy).
+		if (TaskbarInfo != null)
+		{
+			if (isBusy)
+			{
+				TaskbarInfo.ProgressState = isPaused
+					? System.Windows.Shell.TaskbarItemProgressState.Paused
+					: System.Windows.Shell.TaskbarItemProgressState.Normal;
+				TaskbarInfo.ProgressValue = Math.Max(0.0, Math.Min(1.0, percent / 100.0));
+			}
+			else
+			{
+				TaskbarInfo.ProgressState = System.Windows.Shell.TaskbarItemProgressState.None;
+			}
+		}
+	}
+
+	private void UpdateLongRunningHeartbeat()
+	{
+		if (!isBusy || activeProcess == null || isPaused || !operationStopwatch.IsRunning)
+		{
+			return;
+		}
+		DateTime now = DateTime.UtcNow;
+		TimeSpan silentFor = now - lastProcessOutputUtc;
+		if (silentFor.TotalSeconds < 45.0 || (now - lastHeartbeatLogUtc).TotalSeconds < 60.0)
+		{
+			return;
+		}
+		lastHeartbeatLogUtc = now;
+		// Keep a quiet liveness mark in the log only — do not overwrite the on-screen status with a scary sentence.
+		Log("Working…");
+	}
+
+	private async Task<IReadOnlyList<int>> GetProcessTreeIdsAsync(int rootPid)
+	{
+		return await Task.Run(() =>
+		{
+			Dictionary<int, List<int>> children = Process.GetProcesses().Select(process =>
+			{
+				try
+				{
+					return new { process.Id, ParentId = GetParentProcessId(process.Id) };
+				}
+				catch
+				{
+					return new { process.Id, ParentId = 0 };
+				}
+			}).Where(item => item.ParentId > 0).GroupBy(item => item.ParentId).ToDictionary(group => group.Key, group => group.Select(item => item.Id).ToList());
+			List<int> ids = new List<int>();
+			void AddTree(int pid)
+			{
+				ids.Add(pid);
+				if (children.TryGetValue(pid, out List<int> childIds))
+				{
+					foreach (int child in childIds)
+					{
+						AddTree(child);
+					}
+				}
+			}
+			AddTree(rootPid);
+			return (IReadOnlyList<int>)ids;
+		});
+	}
+
+	private static int GetParentProcessId(int pid)
+	{
+		using Process process = Process.GetProcessById(pid);
+		using SafeProcessHandle handle = OpenProcess(0x0400, false, pid);
+		if (handle.IsInvalid)
+		{
+			return 0;
+		}
+		ProcessBasicInformation info = new ProcessBasicInformation();
+		int status = NtQueryInformationProcess(handle, 0, ref info, Marshal.SizeOf<ProcessBasicInformation>(), out _);
+		return status == 0 ? info.InheritedFromUniqueProcessId.ToInt32() : 0;
+	}
+
+	private static void SuspendProcessById(int pid)
+	{
+		using SafeProcessHandle handle = OpenProcess(ProcessSuspendResume, false, pid);
+		if (!handle.IsInvalid)
+		{
+			NtSuspendProcess(handle);
+		}
+	}
+
+	private static void ResumeProcessById(int pid)
+	{
+		using SafeProcessHandle handle = OpenProcess(ProcessSuspendResume, false, pid);
+		if (!handle.IsInvalid)
+		{
+			NtResumeProcess(handle);
+		}
+	}
+
+	private async Task KillProcessTreeAsync(int pid)
+	{
+		await Task.Run(() =>
+		{
+			using Process process = Process.Start(new ProcessStartInfo
+			{
+				FileName = ResolveSystemTool("taskkill.exe"),   // Stop's own kill path — the last place that should run an impostor
+				Arguments = $"/PID {pid} /T /F",
+				CreateNoWindow = true,
+				UseShellExecute = false
+			});
+			process?.WaitForExit(5000);
+		});
+	}
+
+}

@@ -1,0 +1,1186 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net.Http;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Buffers;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Microsoft.Win32.SafeHandles;
+using Microsoft.Win32;
+using Forms = System.Windows.Forms;
+
+namespace DriveForge;
+
+public partial class MainWindow
+{
+	// Read-only surface test: reads every sector of the selected disk to find bad / unreadable blocks. Detects
+	// a failing drive that still reports "healthy". Writes nothing — safe to run on any disk, including the system one.
+	private async void SurfaceTest_Click(object sender, RoutedEventArgs e)
+	{
+		if (isBusy || _toolOpStarting) { MessageBox.Show(L("MsgBusyWait"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		// Arm the guard for the WHOLE pre-write window. This handler CHECKED _toolOpStarting but never set it, so the
+		// guard was inert: the confirm dialogs below pump the message loop, and the adjacent always-enabled tool
+		// buttons could start a second operation on the same disk. Cleared in the outer finally.
+		_toolOpStarting = true;
+		try
+		{
+		var disk = (DiagDiskBox?.SelectedItem ?? DiskBox?.SelectedItem) as DiskItem;
+		if (disk == null) { MessageBox.Show(L("Mb039"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		if (!IsAdministrator()) { MessageBox.Show(L("Mb040"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		if (MessageBox.Show(string.Format(L("MbSurfaceConfirm"), disk.Number, disk.FriendlyName, FormatBytes(disk.Size)),
+				L("MbSurfaceTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK)
+			return;
+
+		try
+		{
+			stopRequested = false; isPaused = false; bitLockerEncrypting = false;
+			// When the size is known the total is REAL, so it must not be inflated by the clone-only "near completion"
+			// heuristic in UpdateProgressStats (which rewrites the total x1.12 at 97% and would freeze the bar there) — the
+			// other full-range ops (free-space wipe, deep scan, resume scan) all set _progressFixedTotal for that reason.
+			// But when the size is UNKNOWN (empty card reader, uninitialised disk) there is no real total to fix: pinning a
+			// fake 1 GiB total would peg the bar at a false 100% within seconds, contradicting the "coverage could not be
+			// verified" verdict — so run indeterminate instead. Both flags cleared in the finally so they can't leak.
+			bool sizeKnown = disk.Size > 0;
+			_progressFullRange = true; _progressFixedTotal = sizeKnown; PauseButton.Content = L("BtnPause");
+			progressTotalGiB = Math.Max(1.0, disk.Size / 1073741824.0);
+			progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
+			operationStopwatch.Restart(); operationTimer.Start();
+			if (ToolStopButton != null) ToolStopButton.IsEnabled = true;
+			SetBusy(busy: true, string.Format(L("BzSurface"), disk.Number));
+			ProgressBar.Value = 0.0;
+			ProgressBar.IsIndeterminate = !sizeKnown;   // no known total -> no meaningful percentage; SetBusy(false) resets this
+
+			var res = await Task.Run(() => RunSurfaceScanCore(disk));
+			operationTimer.Stop(); operationStopwatch.Stop();
+			double secs = Math.Max(0.001, operationStopwatch.Elapsed.TotalSeconds);
+			double avgMb = res.readBytes / 1048576.0 / secs;
+			// The scan stops early on a 0-byte read. That is usually just the end of the device, but it is ALSO how a dying
+			// USB/SD controller behaves when it stops responding — so a scan that covered 0.5% of the drive must never be
+			// reported as "no bad blocks, the surface looks healthy". Compare what was actually read against the disk size.
+			// A disk whose size we don't know (empty card-reader slot, uninitialised disk) gives us nothing to compare
+			// against, so coverage is UNVERIFIABLE — that must not count as "fully covered" either.
+			bool covered = disk.Size > 0 && res.readBytes >= disk.Size - (8L * 1024 * 1024);
+			string coverageNote = disk.Size > 0
+				? string.Format(L("SfCoverage"), FormatBytes(res.readBytes), FormatBytes(disk.Size), (res.readBytes * 100.0 / disk.Size).ToString("F1"))
+				: string.Format(L("SfCoverageNoSize"), FormatBytes(res.readBytes));
+			// Don't slam the bar to 100% for a scan that ended early — a full bar was itself part of the false
+			// "the whole drive was checked" impression. This MUST run before SetBusy(false): UpdateProgressStats only
+			// moves ProgressBar.Value while isBusy is true, so doing it afterwards would silently do nothing.
+			ProgressBar.IsIndeterminate = false;
+			// covered -> full; known-size partial -> the true fraction; unknown size -> 0 (there is no meaningful fraction).
+			// The unknown case MUST be 0, not readBytes/fakeTotal: progressTotalGiB was floored to 1 GiB, so any real bytes
+			// read would drive UpdateProgressStats' byte block back up and re-fill the bar we just zeroed.
+			progressDoneGiB = covered ? progressTotalGiB
+				: sizeKnown ? Math.Min(progressTotalGiB, res.readBytes / 1073741824.0)
+				: 0.0;
+			// Set the bar BEFORE the update call: UpdateProgressStats writes the percent label from the value it sampled
+			// at entry, so without this the label would lag a tick and read 97% on a finished scan. A scan with no verified
+			// coverage (partial, or unknown size) must NOT end on a full bar — that was itself the false-"all checked" cue.
+			if (covered) ProgressBar.Value = 100.0;
+			else if (!sizeKnown) ProgressBar.Value = 0.0;
+			// This call renders the FINAL state of a scan that has ended, and the block below snapshots the line it
+			// produces and restores it after SetBusy(false) blanks the row. Without the flag, a scan stopped part-way
+			// left a real "Remaining" behind — computed from an honest partial percentage and a real read speed — and
+			// that frozen countdown then stayed on screen next to a dialog saying the scan had stopped.
+			_progressNoEta = true;
+			UpdateProgressStats();
+			_progressNoEta = false;
+			// SetBusy(false) blanks the whole row when the user pressed Stop — which would throw away the honest
+			// end-state just computed above, including the case this method goes out of its way to get right: a Stop
+			// landing on the very LAST block still leaves a fully covered, clean scan, and the dialog says so. Snapshot
+			// the three widgets and put them back, so the row agrees with the verdict the user is reading.
+			double endBar = ProgressBar.Value;
+			string endPercent = ProgressPercentText?.Text ?? "";
+			string endStats = ProgressStatsText?.Text ?? "";
+			SetBusy(busy: false);
+			if (stopRequested)
+			{
+				ProgressBar.Value = endBar;
+				if (ProgressPercentText != null) ProgressPercentText.Text = endPercent;
+				if (ProgressStatsText != null) ProgressStatsText.Text = endStats;
+				// The scan is over and has published its verdict — drop the sticky flag, or the SECOND
+				// SetBusy(false) in this method's own finally (and any later one, e.g. a device-change refresh)
+				// re-runs the stop-reset and blanks the row again the moment the dialog is dismissed.
+				stopRequested = false;
+			}
+			// Match the chime to the verdict: a Stop on the very last block still leaves a covered, clean scan.
+			NotifyOperationDone(res.bad == 0 && covered);
+
+			// Distinguish "the USER cancelled" from "the drive stopped answering". Both leave the scan short, but blaming
+			// the hardware for a deliberate Stop is a false alarm on a perfectly healthy drive.
+			// Every one of these was typed in English, under a confirmation, a progress row and an error message
+			// that are all translated. A drive that may be dying has to say so in the language the window is in.
+			string verdict = res.bad > 0
+				? string.Format(L("SfBad"), res.bad, FormatBytes(res.badBytes))
+				: covered
+					? string.Format(L("SfClean"), coverageNote, avgMb.ToString("F0"))
+					: res.stopped
+						? L("SfStoppedHead") + "\n\n" + string.Format(L("SfStoppedBody"), coverageNote, avgMb.ToString("F0"))
+						: disk.Size <= 0
+							? string.Format(L("SfNoSize"), coverageNote, avgMb.ToString("F0"))
+							: string.Format(L("SfPartial"), coverageNote, avgMb.ToString("F0"));
+			if (res.stopped && res.bad > 0) verdict = L("SfStoppedHead") + "\n\n" + verdict;
+			ToolRecommendationDetailText.Text = verdict.Replace("\n", " ");
+			SetToolOutput($"Surface test — Disk {disk.Number} ({disk.FriendlyName})\r\nRead: {FormatBytes(res.readBytes)} of {FormatBytes(disk.Size)}\r\nAverage read: {avgMb:F0} MB/s\r\nBad blocks: {res.bad}" +
+				(res.detail.Length > 0 ? "\r\nFirst bad regions:\r\n" + res.detail : ""));
+			MessageBox.Show(verdict, L("MbSurfaceTitle"), MessageBoxButton.OK,
+				(res.bad > 0 || (!covered && !res.stopped && disk.Size > 0)) ? MessageBoxImage.Warning : MessageBoxImage.Information);
+		}
+		// The STOPPED ending already suppresses its countdown (_progressNoEta above); the failed one never did,
+		// so a scan that died kept a partial bar and a live ETA. There is no verdict to preserve here, so clear it.
+		catch (Exception ex)
+		{
+			operationTimer.Stop(); operationStopwatch.Stop();
+			ResetProgressWidgets();
+			StatusText.Text = L("SxReady");
+			NotifyOperationDone(false); ShowError(L("ErrSurface"), ex);
+		}
+		finally
+		{
+			// Must clear BOTH: leaking _progressFixedTotal=true into a later clone/install would disable the inflation
+			// heuristic those operations rely on.
+			_progressFullRange = false; _progressFixedTotal = false; operationTimer.Stop(); operationStopwatch.Stop();
+			if (ToolStopButton != null) ToolStopButton.IsEnabled = false;
+			SetBusy(busy: false);
+		}
+		}
+		finally { _toolOpStarting = false; }
+	}
+
+	private (long readBytes, int bad, long badBytes, bool stopped, string detail) RunSurfaceScanCore(DiskItem disk)
+	{
+		using var h = CreateFile($"\\\\.\\PhysicalDrive{disk.Number}", GenericRead, 0x3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero);
+		if (h.IsInvalid) throw new UserFacingIoException(L("ErrOpenDiskRead"));
+		using var fs = new FileStream(h, FileAccess.Read);
+		int block = 8 * 1024 * 1024;
+		byte[] buf = new byte[block];
+		long total = disk.Size > 0 ? disk.Size : long.MaxValue;
+		long pos = 0, readBytes = 0, badBytes = 0;
+		int bad = 0;
+		int readFail = 0;   // consecutive read exceptions — bails out of an unknown-size (long.MaxValue) scan of an empty/not-ready device
+		var regions = new List<string>();
+		while (pos < total && !stopRequested)
+		{
+			while (isPaused && !stopRequested) System.Threading.Thread.Sleep(150);
+			long remain = total - pos;
+			int want = (int)Math.Min(block, remain);
+			want -= want % 512;
+			if (want <= 0) break;
+			try
+			{
+				fs.Seek(pos, SeekOrigin.Begin);
+				int got = 0;
+				while (got < want) { int r = fs.Read(buf, got, want - got); if (r <= 0) break; got += r; }
+				readBytes += got;
+				// A 0-byte read means we're past the physical end of the device — stop. This also bounds the loop when
+				// the disk misreports its size as <= 0 (empty card-reader slot / uninitialized disk), where `total` was
+				// set to long.MaxValue and every read would otherwise be counted as a fake bad region forever.
+				if (got == 0) break;
+				readFail = 0;
+				// A short read in the MIDDLE of the disk is an unreadable region, not the benign tail.
+				if (got < want && pos + want < total)
+				{
+					bad++; badBytes += want - got;
+					if (regions.Count < 50) regions.Add("  at " + FormatBytes(pos));
+				}
+			}
+			catch
+			{
+				bad++; badBytes += want;
+				if (regions.Count < 50) regions.Add("  at " + FormatBytes(pos));
+				// On an unknown-size device (total == long.MaxValue) an empty slot / not-ready reader makes EVERY read
+				// throw, which would otherwise invent bad blocks forever against the fake huge total. Bail after a run of
+				// consecutive failures so it stops instead of reporting endless bad regions.
+				if (disk.Size <= 0 && ++readFail >= 8) break;
+			}
+			pos += want;
+			Volatile.Write(ref _progressDoneBytes, pos);
+		}
+		return (readBytes, bad, badBytes, stopRequested, string.Join("\r\n", regions));
+	}
+
+	// Verify a drive's REAL capacity by writing self-identifying test data across the free space and reading
+	// it back — detects counterfeit USB drives that report a larger size than they physically have.
+	private async void CapacityTest_Click(object sender, RoutedEventArgs e)
+	{
+		if (isBusy) { MessageBox.Show(L("MsgBusyWait"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		if (!(DiskBox.SelectedItem is DiskItem disk)) { MessageBox.Show(L("Mb027"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		if (disk.IsSystem) { MessageBox.Show(L("Mb028"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Hand); return; }
+		char letter = disk.DriveLetters.Select(char.ToUpperInvariant).FirstOrDefault(l => l >= 'A' && l <= 'Z');
+		if (letter == '\0') { MessageBox.Show(L("Mb029"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+
+		long free;
+		try { free = new DriveInfo(letter + ":").AvailableFreeSpace; } catch { free = 0; }
+		free -= free % 4096; // page align
+		if (free < 16L * 1024 * 1024) { MessageBox.Show(L("Mb030"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+
+		if (MessageBox.Show(string.Format(L("MbCapacityConfirm"), disk.FriendlyName, letter, FormatBytes(disk.Size), FormatBytes(free)),
+				L("MbCapacityTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) != MessageBoxResult.OK)
+			return;
+
+		string dir = letter + ":\\__driveforge_captest__";
+		try
+		{
+			stopRequested = false; isPaused = false; bitLockerEncrypting = false;
+			// _progressFixedTotal: the target is the measured free space (written once, read back once) — a real total,
+			// not a projection. Without it the clone-only inflation heuristic pushed the ceiling 12% ahead at 97%, so
+			// the completion update below stalled the bar at ~89% forever.
+			_progressFullRange = true; _progressFixedTotal = true; PauseButton.Content = L("BtnPause");
+			progressTotalGiB = Math.Max(1.0, free / 1073741824.0 * 2.0); // write + read
+			progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
+			operationStopwatch.Restart(); operationTimer.Start();
+			SetBusy(busy: true, string.Format(L("BzCapacity"), letter));
+			ProgressBar.Value = 0.0;
+			var (written, verifiedOk, fake) = await Task.Run(() => RunCapacityTestCore(dir, free));
+			operationTimer.Stop(); operationStopwatch.Stop();
+			progressDoneGiB = progressTotalGiB; UpdateProgressStats();
+			SetBusy(busy: false);
+			NotifyOperationDone(!fake);
+
+			// The test can only write what the file system hands it, which is the FREE space - so on a drive
+			// with files on it, most of the claimed capacity is never touched. Saying "the capacity is real"
+			// then retracts the caveat the confirmation had just made ("for a complete check, run it on an
+			// empty drive"), and the last message is the one that is remembered. This is the one tool whose
+			// whole purpose is catching a drive that lies about its size; it must not round its own coverage
+			// up. 90% leaves room for file-system overhead on an otherwise empty drive.
+			bool wholeDrive = disk.Size > 0 && verifiedOk >= (long)(disk.Size * 0.9);
+			string verdict;
+			if (stopRequested) verdict = L("CapStopped");
+			else if (fake)
+				verdict = string.Format(L("CapFake"), FormatBytes(verifiedOk), FormatBytes(written), FormatBytes(disk.Size));
+			else if (wholeDrive)
+				verdict = string.Format(L("CapGenuine"), FormatBytes(verifiedOk));
+			else
+				verdict = string.Format(L("CapGenuinePartial"), FormatBytes(verifiedOk), FormatBytes(disk.Size));
+			ToolRecommendationDetailText.Text = verdict.Replace("\n", " ");
+			SetToolOutput($"Capacity test on {letter}: — claimed {FormatBytes(disk.Size)}\r\nWritten: {FormatBytes(written)}\r\nVerified OK: {FormatBytes(verifiedOk)}\r\nResult: {(fake ? "FAKE/FAULTY" : "GENUINE")}");
+			MessageBox.Show(verdict, L("MbCapacityTitle"), MessageBoxButton.OK, fake ? MessageBoxImage.Warning : MessageBoxImage.Information);
+		}
+		// Unlike the wipe and shred flows, this bar says nothing about the drive once the run has failed: it
+		// measures a write-then-read pass against free space, and the finally below deletes the very directory it
+		// was measuring. So clear the row rather than keep a percentage that now refers to nothing - and do it
+		// here, before the modal, so the elapsed time it leaves is the test's own.
+		catch (Exception ex)
+		{
+			operationTimer.Stop(); operationStopwatch.Stop();
+			ResetProgressWidgets();
+			StatusText.Text = L("SxReady");
+			NotifyOperationDone(false); ShowError(L("ErrCapacity"), ex);
+		}
+		finally
+		{
+			operationTimer.Stop(); operationStopwatch.Stop();
+			_progressFullRange = false; _progressFixedTotal = false; // clear BOTH — must not leak into a later clone/install
+			try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { }
+			SetBusy(busy: false);
+		}
+	}
+
+	// Writes self-identifying pages (each 4 KiB page stamped with its page number) to fill the free space,
+	// then reads back and verifies. First mismatch = real capacity boundary (fake drives wrap around).
+	private (long written, long verifiedOk, bool fake) RunCapacityTestCore(string dir, long target)
+	{
+		const int page = 4096;
+		int buf = 4 * 1024 * 1024; // 4 MiB (multiple of page) — faster write/read
+		long fileSize = 1L * 1024 * 1024 * 1024; // 1 GiB per file
+		byte[] b = new byte[buf];
+		Directory.CreateDirectory(dir);
+		// Round the target DOWN to a whole page so every cap file (except one that a real disk-full truncates) is a whole
+		// number of sectors — the NO_BUFFERING read-back below reads whole pages only.
+		target = target / page * page;
+
+		void Stamp(long baseOff, int len) { for (int o = 0; o < len; o += page) BitConverter.GetBytes((baseOff + o) / page).CopyTo(b, o); }
+
+		long globalOffset = 0;
+		int fileIdx = 0;
+		try
+		{
+			long remaining = target;
+			while (remaining > 0 && !stopRequested)
+			{
+				long thisFile = Math.Min(fileSize, remaining);
+				using var fs = new FileStream(Path.Combine(dir, $"cap{fileIdx:D5}.bin"), FileMode.Create, FileAccess.Write, FileShare.None, buf);
+				long fw = 0;
+				try
+				{
+					while (fw < thisFile && !stopRequested)
+					{
+						while (isPaused && !stopRequested) System.Threading.Thread.Sleep(200);
+						int toW = (int)Math.Min(buf, thisFile - fw);
+						Stamp(globalOffset, toW);
+						fs.Write(b, 0, toW);
+						fw += toW; globalOffset += toW; remaining -= toW;
+						Volatile.Write(ref _progressDoneBytes, globalOffset);
+					}
+				}
+				finally { try { fs.Flush(true); } catch { } }   // force to the DEVICE even if a write threw (disk full) — otherwise a genuine but truncated last file's tail stays dirty-in-cache and the NO_BUFFERING read-back below reads stale sectors and false-flags FAKE
+				fileIdx++;
+			}
+		}
+		catch (IOException) { /* disk full earlier than claimed = the real boundary; verify what we wrote */ }
+
+		long written = globalOffset;
+		long verified = 0;
+		// Read the cap files back with FILE_FLAG_NO_BUFFERING so the bytes come from the ACTUAL flash, not the FS cache —
+		// a counterfeit drive that reports more capacity than it has would otherwise serve the just-written data from RAM
+		// and pass. One sector-aligned buffer, reused across files; whole pages only.
+		byte[] rbRaw = new byte[buf + page];
+		var rbGc = System.Runtime.InteropServices.GCHandle.Alloc(rbRaw, System.Runtime.InteropServices.GCHandleType.Pinned);
+		try
+		{
+			long rbBase = rbGc.AddrOfPinnedObject().ToInt64();
+			long rbAligned = (rbBase + page - 1) & ~((long)page - 1);
+			int rbOff = (int)(rbAligned - rbBase);
+			IntPtr rbPtr = new IntPtr(rbAligned);
+			foreach (var f in Directory.GetFiles(dir, "cap*.bin").OrderBy(x => x))
+			{
+				if (stopRequested) break;
+				// The global offset where THIS file's data begins — derived from its index in the name (cap{N:D5}) times the
+				// fixed 1 GiB file size, NOT a running counter. So a file we can't open/read (an AV/indexer lock, a transient
+				// error) can't shift the expected stamps of the FOLLOWING files and cause a FALSE "fake" verdict on a genuine
+				// drive. (Every full file is exactly fileSize; only the last can be shorter, and it starts at N*fileSize too.)
+				string nm = Path.GetFileNameWithoutExtension(f);
+				long fileStart = (nm.Length > 3 && long.TryParse(nm.Substring(3), out long fileNo) ? fileNo : 0) * fileSize;
+				long len; try { len = new FileInfo(f).Length; } catch { continue; }
+				using SafeFileHandle fh = CreateFile(f, GenericRead, 0x1u /*FILE_SHARE_READ*/, IntPtr.Zero, 3u /*OPEN_EXISTING*/, FileFlagNoBuffering, IntPtr.Zero);
+				if (fh.IsInvalid) continue;
+				long fpos = 0;
+				while (fpos < len && !stopRequested)
+				{
+					while (isPaused && !stopRequested) System.Threading.Thread.Sleep(200);
+					int readLen = (int)Math.Min((long)buf, len - fpos) / page * page;   // whole pages only (a sub-page tail from a truncated file has no complete stamp)
+					if (readLen <= 0) break;
+					if (!SetFilePointerEx(fh, fpos, out _, 0 /*FILE_BEGIN*/)) break;
+					uint got;
+					if (!ReadFile(fh, rbPtr, (uint)readLen, out got, IntPtr.Zero)) got = 0;
+					int usable = (int)Math.Min((long)got, (long)readLen);
+					for (int o = 0; o + page <= usable; o += page)
+						if (BitConverter.ToInt64(rbRaw, rbOff + o) != (fileStart + fpos + o) / page)
+							return (written, fileStart + fpos + o, true); // stamp mismatch → fake/faulty
+					if (usable < readLen)   // the device could not read complete pages the file holds -> past a counterfeit's real capacity / faulty
+						return (written, fileStart + fpos + (usable / page) * page, true);
+					verified += usable; fpos += usable;
+					Volatile.Write(ref _progressDoneBytes, written + verified);
+				}
+			}
+		}
+		finally { rbGc.Free(); }
+		return (written, verified, false);
+	}
+
+	// "Test boot": spin up a throw-away Hyper-V VM that boots straight from the selected physical drive so the
+	// user can SEE it boot, without rebooting their own PC. The disk is taken offline for the duration (required
+	// for a Hyper-V pass-through disk) and put back online when the test is cleaned up. Nothing here installs or
+	// formats anything — it just boots the drive in a VM. Requires Hyper-V.
+	private const string TestBootVmName = "DriveForge-BootTest";
+
+	private async void TestBoot_Click(object sender, RoutedEventArgs e)
+	{
+		if (isBusy || _toolOpStarting) { MessageBox.Show(L("MsgBusyWait"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		if (!(DiskBox.SelectedItem is DiskItem disk)) { MessageBox.Show(L("Mb027"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		if (disk.IsSystem) { MessageBox.Show(L("Mb031"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Hand); return; }
+		if (!IsAdministrator()) { MessageBox.Show(L("Mb032"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		// Hold the reentrancy guard across the WHOLE flow: SetBusy(true) is not reached until after the Hyper-V probe
+		// await + firmware menu + confirm, and this op takes the disk OFFLINE and boots an OS from it, so a concurrent
+		// destructive tool starting in that window must be blocked (mirrors _startInProgress for StartButton).
+		_toolOpStarting = true;
+		try
+		{
+			// Hyper-V must be installed (cmdlets present).
+			bool hyperV = false;
+			try
+			{
+				string probe = await RunProcessCaptureAsync("powershell.exe",
+					"-NoProfile -Command \"if (Get-Command New-VM -ErrorAction SilentlyContinue) { 'OK' }\"");
+				hyperV = probe.Contains("OK");
+			}
+			catch { hyperV = false; }
+			if (!hyperV)
+			{
+				if (MessageBox.Show(L("MbHyperV"),
+						L("MbHyperVTitle"), MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+				{
+					try { Process.Start(new ProcessStartInfo("optionalfeatures.exe") { UseShellExecute = true }); } catch { }
+				}
+				return;
+			}
+
+			int? fw = ShowActionMenu(L("MbTestBootTitle"),
+				string.Format(L("AmTestBootPrompt"), disk.Number, disk.FriendlyName),
+				new[]
+				{
+					L("AmFwUefi"),
+					L("AmFwBios")
+				},
+				new[] { 0xE768, 0xEC58 }, null, 0);
+			if (fw == null) return;
+			bool uefi = fw.Value == 0;
+
+			if (MessageBox.Show(string.Format(L("MbBootTestConfirm"), disk.Number, disk.FriendlyName, FormatBytes(disk.Size), (uefi ? "UEFI" : "Legacy BIOS")),
+					L("MbTestBootTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) != MessageBoxResult.OK)
+				return;
+
+			// This offlines the disk on the host and boots an OS from it (the guest WRITES to it). Re-confirm the disk
+			// number still maps to the same physical disk before touching it — every other raw-disk op does this, and the
+			// disks can renumber during the probe/menu/confirm above (isBusy was false the whole time).
+			if (!await VerifyTargetDiskUnchangedAsync(disk)) return;
+			// Breadcrumb so a crash/kill/power-loss before the finally re-onlines the disk can be recovered at next launch.
+			WriteTestBootOfflineMarker(disk);
+
+			string startScript =
+				"$ErrorActionPreference='Stop'\r\n" +
+				"$vm='" + TestBootVmName + "'\r\n" +
+				"$n=" + disk.Number + "\r\n" +
+				"Get-VM -Name $vm -ErrorAction SilentlyContinue | ForEach-Object { Stop-VM -VM $_ -TurnOff -Force -ErrorAction SilentlyContinue; Remove-VM -VM $_ -Force -ErrorAction SilentlyContinue }\r\n" +
+				"Set-Disk -Number $n -IsOffline $true\r\n" +
+				"New-VM -Name $vm -MemoryStartupBytes 2GB -Generation " + (uefi ? "2" : "1") + " | Out-Null\r\n" +
+				"Set-VM -Name $vm -AutomaticCheckpointsEnabled $false -ErrorAction SilentlyContinue\r\n" +
+				"Add-VMHardDiskDrive -VMName $vm -DiskNumber $n\r\n" +
+				(uefi
+					? "Set-VMFirmware -VMName $vm -EnableSecureBoot Off\r\n$hd = Get-VMHardDiskDrive -VMName $vm\r\nSet-VMFirmware -VMName $vm -FirstBootDevice $hd\r\n"
+					: "") +
+				"Start-VM -Name $vm\r\n";
+
+			bool started = false;
+			try
+			{
+				SetBusy(busy: true, string.Format(L("BzBootVm"), disk.Number));
+				Log($"Test boot: creating {(uefi ? "UEFI" : "BIOS")} VM for disk {disk.Number}");
+				var res = await RunPowerShellScriptAsync(startScript);
+				if (res.ExitCode != 0)
+					throw new InvalidOperationException(res.Output);
+				started = true;
+
+				// Open the VM console so the user can watch it boot. The whole feature is VISUAL, so if the console can't
+				// open (Hyper-V PowerShell present but the GUI tools / vmconnect.exe not installed) do NOT claim a window
+				// opened — tell the user to connect via Hyper-V Manager instead.
+				bool consoleOpened = false;
+				try
+				{
+					Process.Start(new ProcessStartInfo("vmconnect.exe", "localhost \"" + TestBootVmName + "\"") { UseShellExecute = true });
+					consoleOpened = true;
+				}
+				catch { /* console is optional; the VM still runs */ }
+
+				SetBusy(busy: false);
+				MessageBox.Show(L(consoleOpened ? "MbVmRunning" : "MbVmRunningNoConsole"),
+					L("MbTestBootTitle"), MessageBoxButton.OK, consoleOpened ? MessageBoxImage.Information : MessageBoxImage.Warning);
+			}
+			catch (Exception ex)
+			{
+				SetBusy(busy: false);
+				ShowError(L("ErrTestBoot"), ex);
+			}
+			finally
+			{
+				// Always tear down: stop + delete the VM and bring the disk back online, whether it started or not.
+				try
+				{
+					SetBusy(busy: true, L("BzCleanVm"));
+					var cleanup = await RunPowerShellScriptAsync(
+						// $ErrorActionPreference='Stop' so a FAILED Set-Disk -IsOffline $false (disk held by a stuck VM, a
+						// CIM error) is TERMINATING -> non-zero exit -> the warning below fires. Without it the re-online
+						// failure is non-terminating, powershell exits 0, and the disk is left silently offline.
+						"$ErrorActionPreference='Stop'\r\n" +
+						"$vm='" + TestBootVmName + "'\r\n" +
+						"Get-VM -Name $vm -ErrorAction SilentlyContinue | ForEach-Object { Stop-VM -VM $_ -TurnOff -Force -ErrorAction SilentlyContinue; Remove-VM -VM $_ -Force -ErrorAction SilentlyContinue }\r\n" +
+						"Set-Disk -Number " + disk.Number + " -IsOffline $false\r\n");
+					// If bringing the disk back online failed, the user must know — otherwise it silently vanishes from Explorer.
+					if (cleanup.ExitCode != 0)
+					{
+						Log("Test-boot cleanup returned " + cleanup.ExitCode + ": " + cleanup.Output);
+						MessageBox.Show(string.Format(L("MbBootTestOfflineWarn"), disk.Number),
+							L("MbTestBootTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+					}
+					else
+					{
+						ClearTestBootOfflineMarker();   // re-online confirmed — the crash-recovery breadcrumb is no longer needed
+					}
+				}
+				catch (Exception cex)
+				{
+					// The cleanup script itself threw (powershell launch / temp write / await fault) — the disk is still
+					// offline. Try once more to re-online it, and warn the user so it doesn't silently vanish.
+					Log("Test-boot cleanup error: " + cex.Message);
+					try { await RunPowerShellScriptAsync("$ErrorActionPreference='SilentlyContinue'\r\nSet-Disk -Number " + disk.Number + " -IsOffline $false\r\n"); } catch { }
+					MessageBox.Show(string.Format(L("MbBootTestOfflineWarn"), disk.Number),
+						L("MbTestBootTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+				}
+				SetBusy(busy: false);
+				if (started) { try { await RefreshDisksAsync(); } catch { } }
+			}
+		}
+		finally { _toolOpStarting = false; }
+	}
+
+	private static string TestBootMarkerPath =>
+		Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DriveForge", "testboot-offline.txt");
+
+	// Records (disk number | serial) before Test-boot takes the disk offline, so a crash/kill before the re-online can
+	// be reconciled at the next launch. Best-effort.
+	private void WriteTestBootOfflineMarker(DiskItem disk)
+	{
+		try
+		{
+			string p = TestBootMarkerPath;
+			Directory.CreateDirectory(Path.GetDirectoryName(p)!);
+			File.WriteAllText(p, disk.Number + "|" + (disk.Serial ?? "").Trim());
+		}
+		catch { }
+	}
+
+	private void ClearTestBootOfflineMarker() { try { File.Delete(TestBootMarkerPath); } catch { } }
+
+	// At startup: if a previous Test-boot was interrupted before it could re-online the disk, remove any stranded
+	// boot-test VM and bring that disk back online (prefer matching by serial — numbers can change). Best-effort.
+	private async Task RecoverStrandedTestBootDiskAsync()
+	{
+		try
+		{
+			string p = TestBootMarkerPath;
+			if (!File.Exists(p)) return;
+			string content = "";
+			try { content = File.ReadAllText(p).Trim(); } catch { }
+			var parts = content.Split('|');
+			string num = parts.Length > 0 ? parts[0].Trim() : "";
+			string serial = parts.Length > 1 ? parts[1].Trim() : "";
+			string script = "$ErrorActionPreference='SilentlyContinue'\r\n" +
+				"$vm='" + TestBootVmName + "'\r\n" +
+				"Get-VM -Name $vm | ForEach-Object { Stop-VM -VM $_ -TurnOff -Force; Remove-VM -VM $_ -Force }\r\n" +
+				(serial.Length > 0 ? "Get-Disk | Where-Object { $_.SerialNumber.Trim() -eq '" + serial.Replace("'", "''") + "' } | Set-Disk -IsOffline $false\r\n" : "") +
+				(int.TryParse(num, out _) ? "Set-Disk -Number " + num + " -IsOffline $false\r\n" : "");
+			await RunPowerShellScriptAsync(script);
+			Log("Recovered a disk left offline by a previous, interrupted Test-boot.");
+		}
+		catch (Exception ex) { Log("Test-boot startup recovery error: " + ex.Message); }
+		finally { ClearTestBootOfflineMarker(); }
+	}
+
+	private static string ImageWriteMarkerPath =>
+		Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DriveForge", "imagewrite-offline.txt");
+
+	// Records (disk number | device path) before the raw image write takes the disk offline. The PATH is what
+	// recovery actually uses; the number is kept only as a fallback for a drive that exposes no path.
+	// Best-effort: a breadcrumb that cannot be written must not stop a write the user asked for.
+	private void WriteImageOfflineMarker(DiskItem disk)
+	{
+		try
+		{
+			string p = ImageWriteMarkerPath;
+			Directory.CreateDirectory(Path.GetDirectoryName(p)!);
+			File.WriteAllText(p, disk.Number + "|" + (disk.DevicePath ?? "").Trim());
+		}
+		catch { }
+	}
+
+	private void ClearImageOfflineMarker() { try { File.Delete(ImageWriteMarkerPath); } catch { } }
+
+	// At startup: if a raw image write was interrupted before it could re-online the disk, bring that disk back.
+	// Matched by DEVICE PATH first. After an interrupted multi-drive run the recorded NUMBER can point at a
+	// completely different drive, and onlining an innocent disk while leaving the stranded one hidden is worse
+	// than doing nothing. The marker is dropped either way afterwards: a drive that cannot be recovered must not
+	// make every future launch run this script. Best-effort.
+	private async Task RecoverStrandedImageWriteDiskAsync()
+	{
+		try
+		{
+			string p = ImageWriteMarkerPath;
+			if (!File.Exists(p)) return;
+			string content = "";
+			try { content = File.ReadAllText(p).Trim(); } catch { }
+			var parts = content.Split('|');
+			string num = parts.Length > 0 ? parts[0].Trim() : "";
+			string devicePath = parts.Length > 1 ? parts[1].Trim() : "";
+			string match = devicePath.Length > 0
+				? "Get-Disk | Where-Object { $_.Path -eq '" + devicePath.Replace("'", "''") + "' }"
+				: int.TryParse(num, out _) ? "Get-Disk -Number " + num : "";
+			if (match.Length == 0) return;
+			// Read-only as well as offline: the write clears both on the way out, so a run that died mid-way can have
+			// left either set.
+			await RunPowerShellScriptAsync("$ErrorActionPreference='SilentlyContinue'\r\n" +
+				match + " | Set-Disk -IsOffline $false\r\n" +
+				match + " | Set-Disk -IsReadOnly $false\r\n");
+			Log("Re-onlined a disk left offline by a previous, interrupted image write.");
+		}
+		catch (Exception ex) { Log("Image-write startup recovery error: " + ex.Message); }
+		finally { ClearImageOfflineMarker(); }
+	}
+
+	// Runs a small PowerShell script (written to a temp .ps1) and returns its exit code + combined output.
+	private async Task<ProcessResult> RunPowerShellScriptAsync(string script)
+	{
+		string path = Path.Combine(Path.GetTempPath(), $"driveforge-ps-{Guid.NewGuid():N}.ps1");
+		// UTF-8 WITH BOM: Windows PowerShell 5.1 reads a BOM-less .ps1 as ANSI, which corrupts any non-ASCII byte
+		// (e.g. an em-dash) and breaks string parsing. The BOM makes 5.1 (and PowerShell 7) read it as UTF-8.
+		await File.WriteAllTextAsync(path, script, new UTF8Encoding(true));
+		try
+		{
+			return await RunProcessInternalAsync("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File " + QuoteArgument(path));
+		}
+		finally
+		{
+			try { File.Delete(path); } catch { }
+		}
+	}
+
+	// ---------- Export this PC to a bootable VHDX (Hyper-V Gen 2 / UEFI) ----------
+	// Produces a single self-contained bootable .vhdx (GPT: ESP + MSR + Windows, with an internal BCD) that a
+	// Hyper-V Generation 2 VM boots directly. Reuses the clone machinery: VSS snapshot -> wimlib capture/apply ->
+	// portable-registry post-processing (which flips the inbox storage drivers, incl. the Hyper-V synthetic
+	// vmbus/storvsc, to boot-start so the guest doesn't bugcheck 0x7B) -> bcdboot /f UEFI into the VHDX's own ESP.
+	// The host PC is never modified; the whole capture runs off a read-only VSS snapshot.
+	private async void ExportVhdx_Click(object sender, RoutedEventArgs e)
+	{
+		if (isBusy) { MessageBox.Show(L("MsgBusyWait"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		if (!IsAdministrator()) { MessageBox.Show(L("Mb032"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+
+		// Hold the busy state across the WHOLE flow, including the confirm / save / size modals below. Those modals
+		// pump the WPF Dispatcher, so without this a WM_DEVICECHANGE during them would let the passive auto-refresh
+		// timer run RefreshDisksAsync and clear busy mid-export. Cleared on every early-return here and in the finally.
+		SetBusy(true, L("BzExportVhdx"));
+
+		if (MessageBox.Show(L("MbExportVhdxConfirm"), "DriveForge", MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK)
+		{ SetBusy(false); return; }
+
+		var dlg = new Microsoft.Win32.SaveFileDialog
+		{
+			Title = L("TbExportVhdx"),
+			// The file-type dropdown IS the format chooser: VHDX (Hyper-V), VHD (VirtualBox / QEMU), VMDK (VMware).
+			Filter = L("FltExportVhdx"),
+			DefaultExt = ".vhdx",
+			AddExtension = true,
+			OverwritePrompt = true,
+			FileName = "DriveForge-" + Environment.MachineName + "-" + DateTime.Now.ToString("yyyyMMdd") + ".vhdx",
+			InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
+		};
+		if (dlg.ShowDialog() != true) { SetBusy(false); return; }
+		string vhdPath = dlg.FileName;
+		string chosenExt = Path.GetExtension(vhdPath).ToLowerInvariant();
+		if (chosenExt != ".vhdx" && chosenExt != ".vhd" && chosenExt != ".vmdk") { vhdPath += ".vhdx"; chosenExt = ".vhdx"; }
+		// Network / UNC destinations can't be built by diskpart's create vdisk — reject up front with a clear message.
+		if (vhdPath.StartsWith(@"\\", StringComparison.Ordinal))
+		{ MessageBox.Show(L("MbExportVhdxNoUnc"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); SetBusy(false); return; }
+
+		// Virtual-disk size cap. The VHDX is expandable, so a bigger cap does NOT use more disk now — it only lets the
+		// VM's Windows grow larger later. "Auto" = current used data + 40 GB headroom (never smaller than the data).
+		// "Auto" was a bare English literal, and the prompt beside it explains the option in each language's
+		// OWN word — which for eight of the seventeen is a different word (ru «Авто», tr "Otomatik", zh 自动,
+		// ja 自動, hi ऑटो, id "Otomatis", ar تلقائي, uk «Авто»). So the prompt named a button that was not
+		// there: the mirror of the reference sweep, in the one place [[Key]] had never reached, because a
+		// chooser option is not a keyed control — it is a literal in an array. The sizes stay literal: they
+		// are numbers and a unit.
+		// Do not offer a size the run will silently replace. The core computes
+		// Math.Max(maxMbOverride, EstimateExportVhdxMaximumMb()), so any choice under that estimate was
+		// never honoured. Measured on a machine with 442.6 GB of data: "128 GB" picked from this list,
+		// 483.5 GB created - read back from Get-Disk, not from the app - and nothing on screen said so.
+		// The only record was a log line, which lives on the diagnostics page inside a collapsed
+		// expander: a surface the person is not looking at while choosing a size.
+		//
+		// Dropping the impossible sizes and giving Auto its real number needs no new translated text:
+		// both are a number and a unit. The prompt beside them already explains what Auto means.
+		long autoMb = EstimateExportVhdxMaximumMb();
+		var sizeLabels = new List<string> { L("AmExportSizeAuto") + " (" + (autoMb / 1024) + " GB)" };
+		var sizeValues = new List<long> { 0 };
+		foreach (long gb in new[] { 128L, 256L, 512L, 1024L })
+		{
+			if (gb * 1024 < autoMb) continue;
+			sizeLabels.Add(gb + " GB");
+			sizeValues.Add(gb * 1024);
+		}
+		int? sizePick = ShowChooserDialog(L("TbExportVhdx"), L("MbExportVhdxSizePrompt"), sizeLabels.ToArray(), 0);
+		if (sizePick == null) { SetBusy(false); return; }
+		long maxMbChoice = sizeValues[sizePick.Value];
+
+		// NOTE: do NOT delete an existing destination file up front. The VHDX is built at a fresh-GUID WORK path and
+		// only renamed onto the user's path (File.Move overwrite:true) AFTER it is complete — so a failed export can
+		// never destroy the user's existing file. (The old code deleted here because diskpart used to create directly
+		// at the final path; that is no longer the case.)
+
+		// diskpart's script writer is ASCII, which corrupts any non-ASCII destination path (e.g. an accented profile
+		// folder like C:\Users\Ștefan, or a typed name like Clonă.vhdx) into '?'. So build the VHDX at an ASCII-only
+		// temp path on the SAME volume, then rename it to the user's chosen path at the end (File.Move is Unicode-safe;
+		// same volume = instant rename). This keeps every diskpart script pure-ASCII regardless of the user's path.
+		// diskpart only creates .vhd/.vhdx. For a .vmdk target, build a .vhd work file and convert it afterwards.
+		string workExt = (chosenExt == ".vhdx") ? ".vhdx" : ".vhd";
+		string workVhdPath = BuildAsciiWorkVhdPath(vhdPath, workExt);
+
+		// Clear any stale Stop left over from an earlier operation in this session, exactly like every other
+		// operation's entry point (e.g. the clone at ~2450). Otherwise a leftover stopRequested would make the
+		// export throw "stopped" AFTER the full snapshot + multi-GB apply, discarding all the work.
+		stopRequested = false;
+		internalOperationStopped = false;
+		// The export panel hides the whole footer; show the Stop button so a running export can be cancelled
+		// (the raw engine polls stopRequested). Restore it hidden in the finally.
+		StopButton.Visibility = Visibility.Visible;
+		try
+		{
+			await ExportBootableVhdxCoreAsync(workVhdPath, vhdPath, maxMbChoice);
+		}
+		catch (Exception ex)
+		{
+			// A failed export otherwise sits at its last stage percentage (88 / 95), still captioned as an export in
+			// progress, with an ETA the stats line invents from the bar alone. Deliberately no SetBusy here: the
+			// core leaves busy raised so the report offer still appears, and the caller's finally lowers it.
+			operationTimer.Stop(); operationStopwatch.Stop();
+			ResetProgressWidgets();
+			StatusText.Text = L("SxReady");
+			ShowError(L("ErrExportVhdx"), ex);
+		}
+		finally
+		{
+			// isBusy is held true across the whole chain (core + VM offer); release it only here so a second
+			// Export click can't slip in during the VM-offer's async Hyper-V probe and launch a concurrent pipeline.
+			SetBusy(false);
+			StopButton.Visibility = Visibility.Collapsed;
+		}
+	}
+
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+	private static extern bool GetVolumePathName(string lpszFileName, System.Text.StringBuilder lpszVolumePathName, uint cchBufferLength);
+
+	private static bool IsPureAscii(string s) { foreach (char c in s) if (c > '\x7f') return false; return true; }
+
+	// Builds the ASCII-only WORK path for the VHDX build. Two hard constraints: (1) diskpart's script writer is ASCII,
+	// so the path must contain no non-ASCII characters; (2) it must sit on the SAME PHYSICAL VOLUME as the final
+	// destination, so the closing File.Move is an instant same-volume rename instead of a slow cross-volume copy that
+	// could fill the wrong disk. Path.GetPathRoot is purely lexical — it returns "C:\" even when the destination folder
+	// is a mount point for a different physical disk (e.g. a 2 TB HDD mounted at C:\Storage), which would put the work
+	// file on the system SSD. GetVolumePathName resolves the true volume mount root; we use it when it is ASCII and fall
+	// back to the drive-letter root (always ASCII) otherwise.
+	private static string BuildAsciiWorkVhdPath(string finalPath, string workExt)
+	{
+		string full = Path.GetFullPath(finalPath);
+		string dir = Path.GetPathRoot(full) ?? @"C:\";
+		try
+		{
+			var sb = new System.Text.StringBuilder(1024);
+			if (GetVolumePathName(full, sb, 1024) && sb.Length > 0)
+			{
+				string mount = sb.ToString();
+				if (IsPureAscii(mount)) dir = mount;   // real volume root (handles folder mount points); keep ASCII for diskpart
+			}
+		}
+		catch { /* fall back to the lexical drive-letter root */ }
+		if (!IsPureAscii(dir)) dir = Path.GetPathRoot(full) ?? @"C:\";
+		return Path.Combine(dir, "DriveForge-export-" + Guid.NewGuid().ToString("N") + workExt);
+	}
+
+	// vhdPath = the ASCII WORK path (all diskpart/detach ops use it); finalVhdPath = the user's chosen (possibly
+	// non-ASCII) path the finished VHDX is renamed to on success.
+	private async Task ExportBootableVhdxCoreAsync(string vhdPath, string finalVhdPath, long maxMbOverride = 0)
+	{
+		char shadowLetter = GetFreeDriveLetter();
+		char espLetter = GetFreeDriveLetter(shadowLetter);
+		char windowsLetter = GetFreeDriveLetter(shadowLetter, espLetter);
+		string realRoot = windowsLetter + ":\\";
+		string realWindowsFolder = Path.Combine(realRoot, "Windows");
+		ShadowCopyInfo? shadowCopy = null;
+		string? shadowDosTarget = null;
+		bool attached = false;
+		bool success = false;
+		long efsSkipped = 0;
+		long rawErrors = 0;
+		long rawZeroFilled = 0;
+		try
+		{
+			TryEnablePrivilege("SeBackupPrivilege");
+			TryEnablePrivilege("SeRestorePrivilege");
+			TryEnablePrivilege("SeSecurityPrivilege");            // Fast Clone reproduces SACLs
+			TryEnablePrivilege("SeTakeOwnershipPrivilege");       // Fast Clone restores owners
+			TryEnablePrivilege("SeCreateSymbolicLinkPrivilege");  // Fast Clone replays symlink reparse points
+			SetBusy(true, L("BzExportVhdx"));
+			Log("Export bootable VHDX -> " + vhdPath);
+
+			// 1. Read-only VSS snapshot of the running Windows (consistent, open-file safe; the host is untouched).
+			string systemDrive = Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
+			shadowCopy = await CreateShadowCopyAsync(systemDrive);
+			shadowDosTarget = GetDosDeviceTarget(shadowCopy.DeviceObject);
+			MapSnapshotDrive(shadowLetter, shadowDosTarget);
+			NoteLiveSnapshot(shadowCopy.Id, shadowLetter, shadowDosTarget);   // so closing the window can still undo it
+			string sourceRoot = shadowLetter + ":\\";
+
+			// 2. Create + attach an expandable VHDX, laid out GPT: ESP (FAT32) + MSR + Windows (NTFS) — self-contained.
+			// User-chosen virtual size (0 = auto), but never smaller than the data + headroom so the copy always fits.
+			long maxMb = Math.Max(maxMbOverride, EstimateExportVhdxMaximumMb());
+			// The .vhd format (used for .vhd and the intermediate for .vmdk) is capped at 2 TB — clamp so create vdisk succeeds.
+			if (!vhdPath.EndsWith(".vhdx", StringComparison.OrdinalIgnoreCase)) maxMb = Math.Min(maxMb, 2040L * 1024);
+			// Set BEFORE the diskpart call: the script attaches the vdisk early, so if a later (non-noerr) command
+			// fails and diskpart throws, the finally must still try to detach it. DetachVhdxAsync is harmless (and
+			// caught) if the vdisk was never actually attached.
+			attached = true;
+			string createOut = await RunDiskpartAsync(BuildAttachBlankVhdxDiskpartScript(vhdPath, maxMb));
+			// A new vdisk is RAW, and `convert gpt` refuses a disk with no partition table on some builds. Measured:
+			// tolerating that leaves the disk MBR and the EFI partition below fails with 0x80070057. So the style is
+			// obtained explicitly and checked before anything is created on it.
+			int vhdDiskNumber;
+			try { vhdDiskNumber = VirtDisk.GetAttachedDiskNumber(vhdPath); }
+			catch (Exception ex)
+			{
+				throw new InvalidOperationException("DriveForge could not tell which disk number Windows gave the new "
+					+ "virtual disk, so it stopped rather than partition the wrong one.\r\n\r\n" + ex.Message
+					+ "\r\n\r\ndiskpart output:\r\n" + createOut, ex);
+			}
+			if (!await EnsureDiskPartitionStyleAsync(vhdDiskNumber, "GPT"))
+				throw new InvalidOperationException("The new virtual disk could not be given a GPT partition table, "
+					+ "which the bootable layout requires.\r\n\r\ndiskpart output:\r\n" + createOut);
+			createOut += await RunDiskpartAsync(BuildLayOutBootableVhdxDiskpartScript(vhdDiskNumber, espLetter, windowsLetter));
+			Log("VHDX created + attached (GPT ESP+MSR+Windows), virtual size " + (maxMb / 1024) + " GB.");
+			if (!Directory.Exists(realRoot))
+				throw new InvalidOperationException("The VHDX Windows partition (" + windowsLetter + ":) did not mount.\r\n\r\ndiskpart output:\r\n" + createOut);
+
+			// Suppress NTFS 8.3 short-name creation on the target for the many-small-file apply (pure metadata overhead).
+			await RunProcessAsync("fsutil.exe", $"8dot3name set {windowsLetter}: 1", allowFailure: true);
+
+			// 3. Apply the current Windows into the VHDX with the Fast Clone (raw NTFS) engine: it reads the file table
+			//    straight off the VSS snapshot (no per-file open, so antivirus never scans it and there is no slow wimlib
+			//    metadata scan pass) and writes files directly to the VHDX. A poller drives the live progress bar / ETA
+			//    off the VHDX partition's growing used space. Much faster than wimlib on a USB source with antivirus on.
+			SetBusy(true, L("BzExportVhdx"));
+			Log("Applying Windows into the VHDX (Fast Clone raw engine, antivirus-transparent). " + sourceRoot + " -> " + realRoot);
+			progressDoneGiB = 0.0;
+			progressPrevGiB = 0.0;
+			progressTotalGiB = Math.Max(1.0, GetCurrentWindowsUsedBytes() / 1073741824.0);
+			ProgressBar.Value = 0.0; // start the bar empty (UpdateProgressStats only advances it, never retreats)
+			progressSpeedMb = 0.0; _speedWindow.Clear();
+			operationStopwatch.Restart();
+			operationTimer.Start();
+			RawCloneStats? rawStats = null;
+			using (var rawPollCts = new CancellationTokenSource())
+			{
+				Task rawPoll = PollPartitionUsedSpaceAsync(realRoot, rawPollCts.Token, rawEngine: true);
+				_suppressLineProgress = true;
+				try { rawStats = await RawNtfsWriteCloneAsync(shadowLetter, windowsLetter, realRoot); }
+				finally { _suppressLineProgress = false; rawPollCts.Cancel(); try { await rawPoll; } catch { } }
+			}
+
+			if (stopRequested || internalOperationStopped)
+				throw new StoppedException(L("OpStoppedPartial"));
+			if (rawStats != null && rawStats.DiskFull > 0)
+				throw new UserFacingException(L("ErrOutOfSpaceTarget"));
+			// The Fast Clone engine cannot read EFS-encrypted files (it has no key), so it SKIPS them. Surface the
+			// count so the user is warned the VHDX is missing those files instead of silently losing them.
+			efsSkipped = rawStats?.EfsSkipped ?? 0;
+			if (efsSkipped > 0)
+				Log($"WARNING: {efsSkipped} EFS-encrypted file(s) were skipped by the Fast Clone engine — they are NOT in the VHDX.");
+			// A raw-engine copy that DROPPED files (unreadable/torn source records or target write errors -> stats.Errors)
+			// produced an INCOMPLETE VHDX that may be missing arbitrary system files and may not boot. The 3-anchor copyOk
+			// spot-check below cannot detect that. Mirror the portable USB-clone path (which folds rawStats.Errors into its
+			// "review, not clean success" gate at ~3213): keep the file but warn the user loudly in the completion dialog —
+			// and before the VM offer — instead of reporting a plain success and auto-booting an incomplete image.
+			rawErrors = rawStats?.Errors ?? 0;
+			if (rawErrors > 0)
+				Log($"WARNING: {rawErrors} file(s) could not be copied into the VHDX (torn source records / write errors) — the VHDX is INCOMPLETE and may not boot correctly.");
+			// Regions of real data that couldn't be read from the SOURCE (bad sectors / truncated run-list) and were
+			// zero-filled to keep file lengths correct — the VHDX is complete in size but those bytes are lost/corrupt.
+			rawZeroFilled = rawStats != null ? rawStats.RunShortfalls + rawStats.ReadShortfalls : 0;
+			if (rawZeroFilled > 0)
+				Log($"WARNING: {rawZeroFilled} region(s) could not be read from the source and were zero-filled — the source drive may have bad sectors; the VHDX is not byte-faithful.");
+			bool copyOk = File.Exists(Path.Combine(realWindowsFolder, "System32", "winload.efi"))
+				&& File.Exists(Path.Combine(realWindowsFolder, "System32", "config", "SYSTEM"))
+				&& Directory.Exists(Path.Combine(realRoot, "Users"));
+			if (!copyOk)
+				throw new InvalidOperationException("The Windows apply did not produce a complete root inside the VHDX.");
+
+			// The copy poller caps below 100% because the source's reported "used" includes pagefile/hiberfil/temp/
+			// caches that are EXCLUDED from the copy — so drive the bar up through the finalization steps to reach 100%.
+			// The raw-copy poller maps progress through a partial write-band (never 100%), so set the bar explicitly
+			// through the finalization steps (UpdateProgressStats' advance-only guard keeps these higher values).
+			ProgressBar.Value = 88.0;
+
+			// 4. Portable-registry post-processing: mark the image as a portable OS and force the inbox storage drivers
+			//    (incl. the Hyper-V synthetic vmbus/storvsc) to boot-start, so the guest boots on the VM's virtual
+			//    controller instead of bugchecking INACCESSIBLE_BOOT_DEVICE (0x7B). Same pass the portable USB clone uses.
+			SetBusy(true, L("BzExportVhdx"));
+			string regOut = await ApplyPortableRegistrySettingsToRealCloneAsync(realWindowsFolder,
+				// This panel collapses the whole left column, so neither option is on screen here.
+				BypassRequirementsWanted, BypassAccountWanted,
+				faithfulMode: true, portableMode: true);
+			if (regOut.Contains("FAILED", StringComparison.OrdinalIgnoreCase))
+				throw new InvalidOperationException("Portable registry preparation failed:\r\n" + regOut);
+
+			// 5. First-boot answer file (keep every device install, skip the OOBE hardware re-detect prompts).
+			WritePortableUnattend(realWindowsFolder);
+
+			// 6. Make the VHDX self-bootable: write the UEFI boot files + BCD into the VHDX's OWN ESP.
+			ProgressBar.Value = 95.0;
+			Log("Making the VHDX bootable (UEFI). bcdboot -> ESP " + espLetter + ":");
+			string bcdOut = await RunBcdbootAsync(realWindowsFolder, espLetter, "UEFI");
+			EnsureUefiRemovableFallback(espLetter);
+			if (!File.Exists(espLetter + ":\\EFI\\Microsoft\\Boot\\bootmgfw.efi"))
+				throw new InvalidOperationException("bcdboot did not write the UEFI boot files to the VHDX ESP.\r\n" + bcdOut);
+
+			// 7. Fast Clone engine: apply owners/ACLs LAST — after registry + bcdboot — so a restrictive source ACL on
+			//    the hive/config files can't block those steps. The snapshot is still mapped (released in the finally).
+			SetBusy(true, L("BzExportVhdx"));
+			try { await RawNtfsApplySecurityAsync(shadowLetter, realRoot); }
+			catch (Exception secEx) { Log("WARNING: Fast Clone permission pass failed: " + secEx.Message + " (the VHDX is usable; permissions may be default)."); }
+			// The total was only ever an estimate - the used space of C: - and the engine skips the pagefile, the
+			// hibernation file and the temp tree, so it ran high (measured: 418.7 GiB estimated, 219.7 GiB written).
+			// The poller has been measuring the real used space inside the image all along, and the copy has now
+			// stopped, so that measurement is simply the better number. Pin the TOTAL to it rather than overwriting
+			// it with the guess, and the finished line reports the size that was actually written.
+			double measuredGiB = progressDoneGiB;
+			if (measuredGiB > 0.5) progressTotalGiB = measuredGiB;   // a plausible measurement wins
+			else progressDoneGiB = progressTotalGiB;                 // nothing was measured: keep the old behaviour
+			ProgressBar.Value = 100.0;                                              // finished — show a full bar
+			if (ProgressPercentText != null) ProgressPercentText.Text = "100%";
+			success = true;                     // a complete, bootable VHDX was produced — keep the file
+		}
+		finally
+		{
+			operationTimer.Stop();
+			operationStopwatch.Stop();
+			UpdateProgressStats();
+			// Detach the VHDX FIRST (flushes the file, frees the esp/windows letters), then release the snapshot.
+			if (attached)
+			{
+				try { await DetachVhdxAsync(vhdPath); }
+				catch (Exception dex) { Log("WARNING: could not detach the VHDX cleanly: " + dex.Message); }
+			}
+			// On failure/cancel the .vhdx is an incomplete, non-bootable multi-GB orphan (and diskpart already
+			// detached it above), so delete it — otherwise failed attempts pile up and can fill the disk. Only the
+			// fully-built VHDX (success) is kept for the VM.
+			if (!success)
+			{
+				try { File.Delete(vhdPath); Log("Deleted the incomplete VHDX: " + vhdPath); }
+				catch (Exception delEx) { Log("Note: could not delete the incomplete VHDX '" + vhdPath + "': " + delEx.Message); }
+			}
+			if (!string.IsNullOrWhiteSpace(shadowDosTarget)) UnmapSnapshotDrive(shadowLetter, shadowDosTarget);
+			if (shadowCopy != null) await DeleteShadowCopyAsync(shadowCopy.Id);
+			ClearLiveSnapshot();   // this finally did the work; nothing is left for the close path to undo
+			// NOTE: SetBusy(false) is deliberately NOT called here. isBusy must stay true through the Hyper-V VM
+			// offer below (which awaits an out-of-process PowerShell probe) so the "if (isBusy) return" guard keeps
+			// blocking a second Export click. The caller (ExportVhdx_Click) clears busy in its own finally.
+		}
+
+		// Success (an exception above would have propagated past the finally, skipping this). Deliver in the user's
+		// chosen format: .vhdx/.vhd = rename the ASCII work file to the user's (possibly non-ASCII) path (the disk is
+		// already detached; File.Move is Unicode-safe, same volume => instant); .vmdk = convert the work .vhd.
+		string finalExt = Path.GetExtension(finalVhdPath).ToLowerInvariant();
+		string readyPath = finalVhdPath;
+		if (finalExt == ".vmdk")
+		{
+			SetBusy(true, L("BzExportVhdx"));
+			Log("Converting the VHD to a VMware VMDK...");
+			if (await ConvertVhdToVmdkAsync(vhdPath, finalVhdPath)) TryDeleteFile(vhdPath);
+			else
+			{
+				// No qemu-img: keep the .vhd, but deliver it at the user's chosen name/location — NOT the GUID work
+				// path at the volume root (which they'd never find). VMware can import a .vhd directly, or they can
+				// install qemu and re-run to get a true .vmdk.
+				// Never clobber a pre-existing unrelated .vhd here: the SaveFileDialog's OverwritePrompt only validated the
+				// .vmdk name the user typed, NOT this derived .vhd path. Pick a free name so an earlier export at the same
+				// base name is preserved, and move with overwrite:false as a belt-and-suspenders guard.
+				string keptVhd = Path.ChangeExtension(finalVhdPath, ".vhd");
+				for (int n = 1; File.Exists(keptVhd); n++)
+					keptVhd = Path.Combine(Path.GetDirectoryName(finalVhdPath) ?? "", Path.GetFileNameWithoutExtension(finalVhdPath) + " (" + n + ").vhd");
+				try { File.Move(vhdPath, keptVhd, overwrite: false); readyPath = keptVhd; }
+				catch (Exception mvEx) { readyPath = vhdPath; Log("Could not move the .vhd to '" + keptVhd + "': " + mvEx.Message + " — it remains at " + vhdPath); }
+				Log("No VMDK converter (qemu-img) found — kept a .vhd instead: " + readyPath + " (VMware can import it, or install qemu and re-run).");
+			}
+		}
+		else
+		{
+			try { File.Move(vhdPath, finalVhdPath, overwrite: true); }
+			catch (Exception mvEx) { Log("WARNING: could not rename to '" + finalVhdPath + "': " + mvEx.Message + " — it remains at " + vhdPath); readyPath = vhdPath; }
+		}
+		Log("Bootable virtual disk ready: " + readyPath);
+		if (finalExt == ".vhdx")
+		{
+			await MaybeCreateHyperVGen2VmAsync(readyPath, efsSkipped, rawErrors, rawZeroFilled);   // only VHDX gets the Hyper-V Gen 2 auto-VM offer
+		}
+		else
+		{
+			string efsNote = (rawErrors > 0 ? string.Format(L("MbExportFilesSkipped"), rawErrors) : "")
+				+ (rawZeroFilled > 0 ? string.Format(L("MbRawZeroFilled"), rawZeroFilled) : "")
+				+ (efsSkipped > 0 ? string.Format(L("MbExportVhdxEfsWarn"), efsSkipped) : "");
+			MessageBox.Show(string.Format(L("MbExportOtherDone"), readyPath) + efsNote, "DriveForge", MessageBoxButton.OK, (rawErrors > 0 || rawZeroFilled > 0 || efsSkipped > 0) ? MessageBoxImage.Warning : MessageBoxImage.Information);
+		}
+	}
+
+	// Offers to spin up a persistent Hyper-V Generation 2 VM from the freshly-built VHDX. If Hyper-V is not
+	// installed, just tells the user how to attach the VHDX themselves. The VHDX is already complete either way.
+	private async Task MaybeCreateHyperVGen2VmAsync(string vhdPath, long efsSkipped = 0, long rawErrors = 0, long rawZeroFilled = 0)
+	{
+		// Warn the user so missing/corrupt data isn't a silent surprise: rawErrors = files the Fast Clone engine could NOT
+		// copy (torn source records / write errors -> INCOMPLETE); rawZeroFilled = regions unreadable from the source and
+		// zero-filled (bad sectors -> not byte-faithful); efsSkipped = EFS-encrypted files it can't read. Each note carries
+		// a leading blank line, so they stack cleanly after any message and show BEFORE the VM offer.
+		string efsNote = (rawErrors > 0 ? string.Format(L("MbExportFilesSkipped"), rawErrors) : "")
+			+ (rawZeroFilled > 0 ? string.Format(L("MbRawZeroFilled"), rawZeroFilled) : "")
+			+ (efsSkipped > 0 ? string.Format(L("MbExportVhdxEfsWarn"), efsSkipped) : "");
+		bool hyperV = false;
+		try
+		{
+			string probe = await RunProcessCaptureAsync("powershell.exe",
+				"-NoProfile -Command \"if (Get-Command New-VM -ErrorAction SilentlyContinue) { 'OK' }\"");
+			hyperV = probe.Contains("OK");
+		}
+		catch { hyperV = false; }
+
+		if (!hyperV || MessageBox.Show(string.Format(L("MbExportVhdxVmOffer"), vhdPath) + efsNote, "DriveForge",
+				MessageBoxButton.YesNo, (rawErrors > 0 || rawZeroFilled > 0 || efsSkipped > 0) ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
+		{
+			MessageBox.Show(string.Format(L("MbExportVhdxDone"), vhdPath) + efsNote, "DriveForge", MessageBoxButton.OK, (rawErrors > 0 || rawZeroFilled > 0 || efsSkipped > 0) ? MessageBoxImage.Warning : MessageBoxImage.Information);
+			return;
+		}
+
+		string vmName = "DriveForge " + Path.GetFileNameWithoutExtension(vhdPath);
+		string vmNameEsc = vmName.Replace("'", "''");
+		string vhdEsc = vhdPath.Replace("'", "''");
+		string script =
+			"$ErrorActionPreference='Stop'\r\n" +
+			"$vm='" + vmNameEsc + "'\r\n" +
+			"if (Get-VM -Name ([System.Management.Automation.WildcardPattern]::Escape($vm)) -ErrorAction SilentlyContinue) { throw \"A virtual machine named '$vm' already exists - remove it or rename the VHDX.\" }\r\n" +
+			"$v = New-VM -Name $vm -Generation 2 -MemoryStartupBytes 4GB -VHDPath '" + vhdEsc + "'\r\n" +
+			"Set-VM -VM $v -AutomaticCheckpointsEnabled $false -ErrorAction SilentlyContinue\r\n" +
+			"Set-VMProcessor -VM $v -Count 2 -ErrorAction SilentlyContinue\r\n" +
+			"Set-VMMemory -VM $v -DynamicMemoryEnabled $true -MinimumBytes 2GB -MaximumBytes 8GB -ErrorAction SilentlyContinue\r\n" +
+			"Set-VMFirmware -VM $v -EnableSecureBoot Off\r\n" +
+			"$hd = $v | Get-VMHardDiskDrive\r\n" +
+			"Set-VMFirmware -VM $v -FirstBootDevice $hd\r\n" +
+			"Start-VM -VM $v\r\n";
+		// isBusy is already held true by the caller for the whole export chain, so the async PowerShell calls
+		// below can't be re-entered by a second Export click. Busy is released in ExportVhdx_Click's finally.
+		try
+		{
+			var res = await RunPowerShellScriptAsync(script);
+			if (res.ExitCode != 0)
+			{
+				MessageBox.Show(string.Format(L("MbExportVhdxDone"), vhdPath) + efsNote + "\r\n\r\n(" + res.Output.Trim() + ")",
+					"DriveForge", MessageBoxButton.OK, MessageBoxImage.Warning);
+				return;
+			}
+			try { Process.Start(new ProcessStartInfo("vmconnect.exe", "localhost \"" + vmName + "\"") { UseShellExecute = true }); } catch { }
+			MessageBox.Show(string.Format(L("MbExportVhdxVmDone"), vmName, vhdPath) + efsNote, "DriveForge", MessageBoxButton.OK, (rawErrors > 0 || rawZeroFilled > 0 || efsSkipped > 0) ? MessageBoxImage.Warning : MessageBoxImage.Information);
+		}
+		catch (Exception ex)
+		{
+			MessageBox.Show(string.Format(L("MbExportVhdxDone"), vhdPath) + efsNote + "\r\n\r\n(" + ex.Message + ")",
+				"DriveForge", MessageBoxButton.OK, MessageBoxImage.Warning);
+		}
+	}
+
+	// Converts the just-built .vhd to a VMware .vmdk using qemu-img if it is installed (the clean, standard tool).
+	// Not bundled — if qemu-img isn't found the caller keeps the .vhd (VMware can import a VHD, or the user installs qemu).
+	private async Task<bool> ConvertVhdToVmdkAsync(string vhdPath, string vmdkPath)
+	{
+		// Probe FIRST — never touch the user's existing destination unless we can actually produce a replacement.
+		string? qemu = FindExternalTool("qemu-img.exe", new[] { @"C:\Program Files\qemu", @"C:\Program Files (x86)\qemu", @"C:\qemu" });
+		if (qemu == null) { Log("qemu-img not found (PATH or C:\\Program Files\\qemu) — cannot produce a .vmdk."); return false; }
+		// Convert to an ASCII temp path on the same volume, then move onto the destination ONLY after a verified
+		// convert — so a missing qemu-img / failed convert can never destroy an existing .vmdk at vmdkPath.
+		string tmpVmdk = Path.Combine(Path.GetPathRoot(vmdkPath) ?? @"C:\", "DriveForge-convert-" + Guid.NewGuid().ToString("N") + ".vmdk");
+		try
+		{
+			// monolithicSparse = a single growable .vmdk that VMware Workstation/Player opens directly.
+			string args = "convert -O vmdk -o subformat=monolithicSparse " + QuoteArgument(vhdPath) + " " + QuoteArgument(tmpVmdk);
+			string outp = await RunProcessCaptureAsync(qemu, args);
+			if (!string.IsNullOrWhiteSpace(outp)) Log("qemu-img: " + outp.Trim());
+			if (File.Exists(tmpVmdk) && new FileInfo(tmpVmdk).Length > 0)
+			{
+				File.Move(tmpVmdk, vmdkPath, overwrite: true);   // replace the destination only now that a valid .vmdk exists
+				return true;
+			}
+			return false;
+		}
+		catch (Exception ex) { Log("qemu-img convert failed: " + ex.Message); return false; }
+		finally { try { if (File.Exists(tmpVmdk)) File.Delete(tmpVmdk); } catch { } }
+	}
+
+	// Locates an external .exe: first on PATH, then in a few common install directories (shallow recursive). Null if absent.
+	private static string? FindExternalTool(string exeName, string[] dirs)
+	{
+		try
+		{
+			foreach (string d in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'))
+			{
+				try { if (!string.IsNullOrWhiteSpace(d)) { string cand = Path.Combine(d.Trim(), exeName); if (File.Exists(cand)) return cand; } } catch { }
+			}
+		}
+		catch { }
+		foreach (string dir in dirs)
+		{
+			try
+			{
+				if (!Directory.Exists(dir)) continue;
+				string direct = Path.Combine(dir, exeName);
+				if (File.Exists(direct)) return direct;
+				string? hit = Directory.GetFiles(dir, exeName, SearchOption.AllDirectories).FirstOrDefault();
+				if (hit != null) return hit;
+			}
+			catch { }
+		}
+		return null;
+	}
+
+	// GPT layout for a self-contained bootable VHDX: ESP (FAT32, holds \EFI\Microsoft\Boot\bootmgfw.efi + BCD) +
+	// MSR + a 64K-cluster NTFS Windows partition. The vdisk is created expandable so the file only grows with data.
+	// Step 1 of the export: make the vdisk and bring it online. It stops before any partition is created, because
+	// a freshly attached vdisk is RAW and the layout below needs GPT — see BuildLayOutBootableVhdxDiskpartScript.
+	// `detail vdisk` is only there so a failure report shows what diskpart attached. Its text is localised, so
+	// nothing is parsed from it: the caller asks the Virtual Disk API for the disk number.
+	private static string BuildAttachBlankVhdxDiskpartScript(string vhdPath, long maximumMb)
+	{
+		return string.Join(Environment.NewLine, new string[]
+		{
+			// NOTE: no "san policy=OnlineAll" here — that writes the PERSISTENT machine-wide VDS SAN policy and would
+			// outlive the export (auto-onlining deliberately-offline SAN/iSCSI LUNs on Server/offline-policy hosts). The
+			// explicit "online disk noerr" below already brings THIS freshly-attached vdisk online regardless of policy.
+			$"create vdisk file=\"{vhdPath}\" maximum={maximumMb} type=expandable",
+			$"select vdisk file=\"{vhdPath}\"",
+			"attach vdisk",
+			"attributes disk clear readonly noerr",
+			"online disk noerr",
+			"attributes disk clear readonly noerr",
+			"detail vdisk",
+			"exit"
+		});
+	}
+
+	// Step 2: the GPT layout — ESP + MSR + Windows. Only called once the disk is known to BE GPT, because
+	// `create partition efi` on anything else fails with 0x80070057 ("MSR and EFI partitions are only supported on
+	// GPT disks"), which is the same failure a user hit on the SSD erase.
+	private static string BuildLayOutBootableVhdxDiskpartScript(int diskNumber, char espLetter, char windowsLetter)
+	{
+		return string.Join(Environment.NewLine, new string[]
+		{
+			$"select disk {diskNumber}",
+			"create partition efi size=100",
+			"format quick fs=fat32 label=\"System\"",
+			$"assign letter={espLetter}",
+			"create partition msr size=128",
+			"create partition primary",
+			// Default 4K NTFS clusters to MATCH the source volume (Windows is 4K). 64K would round every one of the
+			// ~hundreds-of-thousands of small Windows files up to a 64K cluster, writing far MORE than the source uses.
+			"format quick fs=ntfs label=\"Windows\"",
+			$"assign letter={windowsLetter}",
+			"exit"
+		});
+	}
+
+	// Virtual size cap for the expandable VHDX: current Windows used space + 40 GB headroom, at least 64 GB.
+	private long EstimateExportVhdxMaximumMb()
+	{
+		long gib = 1024L * 1024 * 1024;
+		long bytes = Math.Max(64L * gib, GetCurrentWindowsUsedBytes() + 40L * gib);
+		return bytes / (1024L * 1024L);
+	}
+
+}

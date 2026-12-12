@@ -142,4 +142,63 @@ public partial class MainWindow
 		public IntPtr InheritedFromUniqueProcessId;
 	}
 
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+	private static extern bool DefineDosDevice(uint dwFlags, string lpDeviceName, string lpTargetPath);
+
+	[DllImport("user32.dll")]
+	private static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
+
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+	private static extern SafeFileHandle CreateFile(string lpFileName, uint dwDesiredAccess, uint dwShareMode, IntPtr lpSecurityAttributes, uint dwCreationDisposition, uint dwFlagsAndAttributes, IntPtr hTemplateFile);
+
+	// FILE_FLAG_NO_BUFFERING: reads bypass the OS/filesystem cache and hit the actual media. A verify MUST use this, or a
+	// counterfeit/fake-capacity or failing drive whose just-written bytes are still in RAM would falsely pass. It requires
+	// the file offset, the read length AND the buffer address to all be sector-aligned; callers align to 4096 (a multiple
+	// of both 512-byte and 4Kn sectors).
+	private const uint FileFlagNoBuffering = 0x20000000;
+
+	[DllImport("kernel32.dll", SetLastError = true)]
+	private static extern bool ReadFile(SafeFileHandle hFile, IntPtr lpBuffer, uint nNumberOfBytesToRead, out uint lpNumberOfBytesRead, IntPtr lpOverlapped);
+
+	[DllImport("kernel32.dll", SetLastError = true)]
+	private static extern bool SetFilePointerEx(SafeFileHandle hFile, long liDistanceToMove, out long lpNewFilePointer, uint dwMoveMethod);
+
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+	private static extern bool CreateHardLink(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
+
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+	private static extern SafeFileHandle CreateFile(string lpFileName, uint dwDesiredAccess, FileShare dwShareMode, IntPtr lpSecurityAttributes, FileMode dwCreationDisposition, uint dwFlagsAndAttributes, IntPtr hTemplateFile);
+
+	[DllImport("kernel32.dll", SetLastError = true)]
+	private static extern bool DeviceIoControl(SafeFileHandle hDevice, uint dwIoControlCode, byte[]? lpInBuffer, int nInBufferSize, byte[]? lpOutBuffer, int nOutBufferSize, out int lpBytesReturned, IntPtr lpOverlapped);
+
+	[DllImport("kernel32.dll")]
+	private static extern IntPtr GetCurrentProcess();
+
+	[DllImport("advapi32.dll", SetLastError = true)]
+	private static extern bool OpenProcessToken(IntPtr processHandle, uint desiredAccess, out SafeFileHandle tokenHandle);
+
+	[DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+	private static extern bool LookupPrivilegeValue(string? lpSystemName, string lpName, out Luid lpLuid);
+
+	[DllImport("advapi32.dll", SetLastError = true)]
+	private static extern bool AdjustTokenPrivileges(SafeFileHandle tokenHandle, bool disableAllPrivileges, ref TokenPrivileges newState, uint bufferLength, IntPtr previousState, IntPtr returnLength);
+
+	[DllImport("kernel32.dll", SetLastError = true)]
+	private static extern SafeProcessHandle OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
+
+	[DllImport("ntdll.dll")]
+	private static extern int NtSuspendProcess(SafeProcessHandle processHandle);
+
+	[DllImport("ntdll.dll")]
+	private static extern int NtResumeProcess(SafeProcessHandle processHandle);
+
+	[DllImport("ntdll.dll")]
+	private static extern int NtQueryInformationProcess(SafeProcessHandle processHandle, int processInformationClass, ref ProcessBasicInformation processInformation, int processInformationLength, out int returnLength);
+
+	// SetFileTime — set creation + lastwrite timestamps on an already-open file handle,
+	// avoiding a separate CreateFile/CloseHandle round-trip per timestamp.
+	[DllImport("kernel32.dll", SetLastError = true)]
+	private static extern bool SetFileTime(SafeFileHandle hFile, ref FFileTime lpCreationTime, IntPtr lpLastAccessTime, ref FFileTime lpLastWriteTime);
+
 }

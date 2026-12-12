@@ -2179,4 +2179,228 @@ exit 0
 		}
 	}
 
+	// Sets every EXISTING driver from UniversalBootStorageDrivers to Start=0 (boot-start) in one control
+	// set of an offline SYSTEM hive. Never creates a service key — only flips drivers already present on
+	// the image, so it can't introduce a phantom boot driver that would itself bugcheck.
+	private async Task ApplyUniversalBootStorageDriversAsync(string hiveRoot, string controlSet)
+	{
+		int flipped = 0;
+		string servicesPrefix = hiveRoot + "\\" + controlSet + "\\Services\\";
+		foreach (string driver in UniversalBootStorageDrivers)
+		{
+			string driverKey = servicesPrefix + driver;
+			ProcessResult exists = await RunProcessInternalAsync("reg.exe", "query " + QuoteArgument(driverKey) + " /v Start");
+			if (exists.ExitCode != 0)
+			{
+				continue; // driver not present on this image — skip (do NOT create it)
+			}
+			await RunProcessAsync("reg.exe", "add " + QuoteArgument(driverKey) + " /v Start /t REG_DWORD /d 0 /f", allowFailure: true);
+			flipped++;
+		}
+		Log($"Universal boot: set {flipped} storage/USB drivers to boot-start in {controlSet} (portable Windows can boot on other hardware).");
+	}
+
+	// Third-party antivirus service/driver key names. On the CLONE these would wake up at first boot and
+	// interrupt the AppX first-boot repair (behavioral protection may quarantine the repair scripts before
+	// the packages are re-registered). We temporarily disable them OFFLINE (Start=4) so the first boots run
+	// unblocked; a generated Re-Enable-Antivirus.cmd lets the user turn protection back on (or reinstall)
+	// once the clone is set up. We deliberately do NOT touch Windows Defender. Editing the offline hive only
+	// changes the clone's startup configuration and does not affect any running system; Windows Defender is
+	// left fully intact.
+	private static readonly string[] AntivirusBootServices = new[]
+	{
+		// Bitdefender
+		"bdservicehost", "vsserv", "VSSERV", "bdredline", "BDPredeploy", "gzserv", "UpdateSrv", "bdfwfpf",
+		"bdfsfltr", "bdvedisk", "trufos", "gzflt", "AvcKf", "BDSandBox", "bdelam", "BdfNdisf", "bddci",
+		"EPSecurityService", "EPRedline", "EPProtectedService", "EPIntegrationService", "ProductAgentService",
+		// Kaspersky
+		"AVP", "klam", "klflt", "klif", "klbackupflt", "klkbdflt", "klmouflt", "kltap", "klpd", "klhk", "klupd", "klpnpflt",
+		// Norton / Symantec
+		"NortonSecurity", "nsly", "SymELAM", "BHDrvx64", "ccSetMgr", "ccEvtMgr", "SepMasterService", "SymEvent",
+		"SRTSP", "SYMEFA", "eeCtrl", "EraserUtilRebootDrv",
+		// McAfee
+		"McAfeeFramework", "mfemms", "mfevtp", "McAPExe", "mfeelamk", "mfewfpk", "mfefirek", "McShield", "mfehidk",
+		// Avast
+		"avastsvc", "aswbIDSAgent", "aswSP", "aswSnx", "aswStm", "aswMonFlt", "aswbidsdriver", "aswbidsh", "aswelam",
+		"aswArPot", "aswbuniv", "aswVmm", "aswRvrt",
+		// AVG
+		"avgsvc", "avgsvca", "avgwd", "AvgArPbk", "avgSP", "avgbIDSAgent", "avgbidsdriver", "avgbidsh", "avgArPot",
+		// ESET
+		"ekrn", "eelam", "eamonm", "edevmon", "ehdrv", "epfwwfp", "epfw",
+		// Malwarebytes
+		"MBAMService", "MBAMProtection", "mbam", "mbae", "MBAMSwissArmy", "mbamchameleon", "MBAMWebProtection", "mwac", "farflt",
+		// Webroot
+		"WRSVC", "WRkrn", "WRBoot", "WRCore",
+		// Sophos
+		"SophosAgent", "savservice", "sophosssp", "hmpalertsvc", "SAVOnAccess", "sophosWa", "Sophos Endpoint Defense Service", "SntpService",
+		// Trend Micro
+		"Amsp", "AMSP", "TmFilter", "TMLWCSService", "tmcomm", "tmevtmgr", "tmactmon", "coreServiceShell", "TmPreFilter",
+		// Avira
+		"Avira.ServiceHost", "Avira.Spotlight.Service", "antivirservice", "avgntflt", "avipbb", "avkmgr", "avnetflt",
+		// F-Secure / WithSecure
+		"FSMA", "fsbts", "fsdfw", "FSORSPClient", "fshoster", "F-Secure Gatekeeper Handler Starter",
+		// Comodo
+		"cmdAgent", "cmdvirth", "CmdCSS", "inspect", "cmderd", "cmdguard", "cmdhlp",
+		// Panda
+		"PSHost", "PavFnSvr", "PavPrSrv", "PSANHost", "NanoServiceMain"
+	};
+
+	// Disable every third-party-AV service that exists in the offline SYSTEM hive (across all control sets)
+	// and emit a Re-Enable-Antivirus.cmd onto the clone so the user can restore exact original Start values
+	// later. Captures each service's original Start so re-enabling is a faithful restore, not a guess.
+	private async Task NeutralizeAntivirusInHiveAsync(string hiveRoot, IReadOnlyList<string> controlSets, string cloneRoot, bool autoRestoreInstalled)
+	{
+		var restored = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); // service -> original Start
+		var toDisable = new List<string>(); // full service keys that exist AND whose original Start we captured
+		// Pass 1: capture the original Start for every AV service present. We ONLY disable what we can restore.
+		foreach (string controlSet in controlSets)
+		{
+			string servicesPrefix = hiveRoot + "\\" + controlSet + "\\Services\\";
+			foreach (string service in AntivirusBootServices)
+			{
+				string serviceKey = servicesPrefix + service;
+				ProcessResult query = await RunProcessInternalAsync("reg.exe", "query " + QuoteArgument(serviceKey) + " /v Start");
+				if (query.ExitCode != 0)
+				{
+					continue; // this AV is not on the image
+				}
+				Match m = Regex.Match(query.Output, @"Start\s+REG_DWORD\s+0x([0-9a-fA-F]+)", RegexOptions.IgnoreCase);
+				if (!m.Success)
+				{
+					// Can't read the original value -> can't faithfully restore it -> don't disable it.
+					Log("Antivirus neutralization: could not read the original Start value for '" + service + "'; leaving it enabled to avoid an unrecoverable disable.");
+					continue;
+				}
+				if (!restored.ContainsKey(service)) { restored[service] = Convert.ToInt32(m.Groups[1].Value, 16); }
+				toDisable.Add(serviceKey); // 4 = SERVICE_DISABLED, applied below only after the restore scripts exist
+			}
+		}
+		if (restored.Count == 0)
+		{
+			Log("Antivirus neutralization: no third-party AV services found on the image (nothing to disable).");
+			return;
+		}
+		if (!autoRestoreInstalled)
+		{
+			// This path (e.g. Windows To Go from a WIM) installs no SYSTEM first-boot service to re-enable AV and
+			// runs no first-boot AppX repair that needs AV off — so leave AV ENABLED rather than disable it forever.
+			Log($"Antivirus neutralization: found {restored.Count} AV service(s) but left them ENABLED — this path has no automatic re-enable mechanism.");
+			return;
+		}
+		try
+		{
+			string repairFolder = Path.Combine(cloneRoot, "ProgramData", "DriveForge");
+			Directory.CreateDirectory(repairFolder);
+			StringBuilder cmd = new StringBuilder();
+			cmd.AppendLine("@echo off");
+			cmd.AppendLine("REM Re-enables the antivirus that DriveForge disabled on this clone so the first-boot");
+			cmd.AppendLine("REM app repair could run. Run as Administrator, then reboot. (Or just reinstall your AV.)");
+			cmd.AppendLine("net session >nul 2>&1 || (echo Right-click this file and choose \"Run as administrator\". & pause & exit /b)");
+			foreach (KeyValuePair<string, int> kv in restored)
+			{
+				cmd.AppendLine("reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Services\\" + kv.Key + "\" /v Start /t REG_DWORD /d " + kv.Value + " /f >nul 2>&1");
+			}
+			cmd.AppendLine("echo Antivirus services restored. Reboot to re-activate protection.");
+			cmd.AppendLine("pause");
+			string cmdPath = Path.Combine(repairFolder, "Re-Enable-Antivirus.cmd");
+			File.WriteAllText(cmdPath, cmd.ToString(), Encoding.ASCII);
+			// Also drop a copy on the all-users Desktop so the user can find it easily.
+			string publicDesktop = Path.Combine(cloneRoot, "Users", "Public", "Desktop");
+			if (Directory.Exists(publicDesktop))
+			{
+				File.WriteAllText(Path.Combine(publicDesktop, "Re-Enable-Antivirus.cmd"), cmd.ToString(), Encoding.ASCII);
+			}
+			// Non-interactive twin used by the first-boot SYSTEM service to re-enable the antivirus
+			// AUTOMATICALLY and UNCONDITIONALLY (no admin-check, no pause) regardless of whether the AppX
+			// repair succeeded. Changing a service's Start value takes effect on the next reboot.
+			StringBuilder auto = new StringBuilder();
+			auto.AppendLine("@echo off");
+			auto.AppendLine("REM Auto-restore of the third-party antivirus DriveForge temporarily disabled on this clone.");
+			foreach (KeyValuePair<string, int> kv in restored)
+			{
+				auto.AppendLine("reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Services\\" + kv.Key + "\" /v Start /t REG_DWORD /d " + kv.Value + " /f >nul 2>&1");
+			}
+			File.WriteAllText(Path.Combine(repairFolder, "Restore-Antivirus-Auto.cmd"), auto.ToString(), Encoding.ASCII);
+		}
+		catch (Exception ex)
+		{
+			// If we cannot lay down the auto-restore, do NOT disable anything — never leave AV off with no way back.
+			Log("Antivirus neutralization: restore script not written, so the disable was skipped entirely: " + ex.Message);
+			return;
+		}
+		// Restore scripts are in place — only now is it safe to commit the disable.
+		foreach (string serviceKey in toDisable)
+		{
+			await RunProcessAsync("reg.exe", "add " + QuoteArgument(serviceKey) + " /v Start /t REG_DWORD /d 4 /f", allowFailure: true);
+		}
+		Log($"Antivirus neutralization: disabled {restored.Count} third-party AV service(s) on the clone so first-boot repair is not blocked. The clone's SYSTEM first-boot service re-enables them automatically and unconditionally (takes effect after a reboot); a manual Re-Enable-Antivirus.cmd is also placed on the clone Desktop as a fallback.");
+	}
+
+	private async Task MarkPortableWindowsAsync(char windowsLetter)
+	{
+		string value = $"{windowsLetter}:\\Windows\\System32\\config\\SYSTEM";
+		string text = "DriveForgeSystem" + Guid.NewGuid().ToString("N");
+		string hiveRoot = "HKLM\\" + text;
+		bool loaded = false;
+		try
+		{
+			if (!await TryLoadRegistryHiveAsync(hiveRoot, value, L("HiveStepPortable"))) return;
+			loaded = true;
+			// Clear stale drive-letter mappings — on the clone the disk has a new GUID so old entries
+			// cause drive-letter confusion. Windows rebuilds MountedDevices cleanly at first boot.
+			await RunProcessAsync("reg.exe", $"delete \"{hiveRoot}\\MountedDevices\" /f", allowFailure: true);
+			string[] array = new string[2] { "ControlSet001", "ControlSet002" };
+			foreach (string controlSet in array)
+			{
+				await RunProcessAsync("reg.exe", $"add \"{hiveRoot}\\{controlSet}\\Control\" /v PortableOperatingSystem /t REG_DWORD /d 1 /f", allowFailure: true);
+				await RunProcessAsync("reg.exe", $"add \"{hiveRoot}\\{controlSet}\\Services\\partmgr\\Parameters\" /v SanPolicy /t REG_DWORD /d 4 /f", allowFailure: true);
+				await RunProcessAsync("reg.exe", $"add \"{hiveRoot}\\{controlSet}\\Policies\\Microsoft\\PortableOperatingSystem\" /v Sleep /t REG_DWORD /d 1 /f", allowFailure: true);
+				// ServicesPipeTimeout: 60 s — prevents service-start failures on slow USB 2.0 drives (default 30 s)
+				await RunProcessAsync("reg.exe", $"add \"{hiveRoot}\\{controlSet}\\Control\" /v ServicesPipeTimeout /t REG_DWORD /d 60000 /f", allowFailure: true);
+				// Disable crash dump — prevents Windows writing multi-GB MEMORY.DMP files to the USB drive
+				await RunProcessAsync("reg.exe", $"add \"{hiveRoot}\\{controlSet}\\Control\\CrashControl\" /v CrashDumpEnabled /t REG_DWORD /d 0 /f", allowFailure: true);
+				// Universal-hardware boot: force inbox storage + USB drivers to boot-start (portable Windows on any PC).
+				await ApplyUniversalBootStorageDriversAsync(hiveRoot, controlSet);
+			}
+			// Neutralize any third-party antivirus on the clone so the first-boot AppX repair runs unblocked.
+			await NeutralizeAntivirusInHiveAsync(hiveRoot, new[] { "ControlSet001", "ControlSet002" }, $"{windowsLetter}:\\", autoRestoreInstalled: false);
+			Log("PortableOperatingSystem, SAN policy, portable sleep, service timeout, and crash-dump settings applied.");
+		}
+		finally
+		{
+			if (loaded)
+			{
+				if (!await UnloadRegistryHiveRobustAsync(hiveRoot)) Log("WARNING: could not unload the portable SYSTEM hive '" + hiveRoot + "' after retries — the portable settings may not have committed.");
+			}
+		}
+	}
+
+	private async Task ConfigurePortablePagefileAsync(char windowsLetter)
+	{
+		string systemHive = $"{windowsLetter}:\\Windows\\System32\\config\\SYSTEM";
+		string hiveName = "DriveForgePaging" + Guid.NewGuid().ToString("N");
+		string hiveRoot = "HKLM\\" + hiveName;
+		bool loaded = false;
+		try
+		{
+			if (!await TryLoadRegistryHiveAsync(hiveRoot, systemHive, L("HiveStepPortable"))) return;
+			loaded = true;
+			foreach (string controlSet in new[] { "ControlSet001", "ControlSet002" })
+			{
+				string memoryManagement = $"{hiveRoot}\\{controlSet}\\Control\\Session Manager\\Memory Management";
+				await RunProcessAsync("reg.exe", $"add \"{memoryManagement}\" /v PagingFiles /t REG_MULTI_SZ /d \"C:\\pagefile.sys 0 0\" /f", allowFailure: true);
+				await RunProcessAsync("reg.exe", $"delete \"{memoryManagement}\" /v ExistingPageFiles /f", allowFailure: true);
+				await RunProcessAsync("reg.exe", $"add \"{memoryManagement}\" /v TempPageFile /t REG_DWORD /d 0 /f", allowFailure: true);
+			}
+			Log("Portable pagefile configured. The cloned Windows will create a fresh pagefile on first boot.");
+		}
+		finally
+		{
+			if (loaded)
+			{
+				if (!await UnloadRegistryHiveRobustAsync(hiveRoot)) Log("WARNING: could not unload the portable SYSTEM hive '" + hiveRoot + "' after retries — the portable settings may not have committed.");
+			}
+		}
+	}
+
 }
