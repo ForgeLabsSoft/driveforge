@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using Xunit;
@@ -65,5 +66,30 @@ public class DiskpartScriptTests
 			.Select(x => $"{x.File}:{x.Line}")
 			.ToList();
 		Assert.True(offenders.Count == 0, "Diskpart script text repeated outside DiskpartScript.cs at: " + string.Join(", ", offenders));
+	}
+
+	[Fact]
+	public void ShrinkVolume_SelectsByLetterAndShrinksByTheAskedAmount() =>
+		Assert.Equal("select volume E\r\nshrink desired=2048\r\nexit\r\n", DiskpartScript.ShrinkVolume('E', 2048));
+
+	[Theory]
+	[InlineData("extend")]
+	[InlineData("extend size=512")]
+	public void ExtendVolume_SelectsByLetterAndUsesTheGivenClause(string clause) =>
+		Assert.Equal("select volume F\r\n" + clause + "\r\nexit\r\n", DiskpartScript.ExtendVolume('F', clause));
+
+	/// <summary>The scripts the app sends for a volume or a disk's state are built here and nowhere else, so each is
+	/// pinned by a test above. A copy pasted into a flow would escape those pins.</summary>
+	[Fact]
+	public void NoFlowBuildsTheseScriptsByHand()
+	{
+		string[] pinned = { "shrink desired=", "delete volume override", "attributes disk clear readonly\\r\\nexit", "offline disk\\r\\nexit" };
+		var offenders = SourceModel.SourceFiles
+			.Where(f => Path.GetFileName(f) != "DiskpartScript.cs")
+			.SelectMany(f => File.ReadAllLines(f).Select((line, n) => (f, n: n + 1, line)))
+			.Where(x => !x.line.TrimStart().StartsWith("//", StringComparison.Ordinal) && pinned.Any(p => x.line.Contains(p, StringComparison.Ordinal)))
+			.Select(x => $"{Path.GetFileName(x.f)}:{x.n}")
+			.ToList();
+		Assert.True(offenders.Count == 0, "Use DiskpartScript for these, so DiskpartScriptTests pins them:\n  " + string.Join("\n  ", offenders));
 	}
 }

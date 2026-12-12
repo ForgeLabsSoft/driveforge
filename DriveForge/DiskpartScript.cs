@@ -36,4 +36,12 @@ internal static class DiskpartScript
 
 	internal static string FormatPartition(int disk, int partition, string fs, string label) =>
 		$"select disk {disk}\r\nselect partition {partition}\r\nformat fs={fs} quick label={label}\r\nassign\r\nexit\r\n";
+
+	/// <summary>Shrinks the volume holding <paramref name="letter"/> by <paramref name="megabytes"/>. Disk-agnostic: it selects by letter.</summary>
+	internal static string ShrinkVolume(char letter, long megabytes) =>
+		$"select volume {letter}\r\nshrink desired={megabytes}\r\nexit\r\n";
+
+	/// <summary>Extends the volume holding <paramref name="letter"/>. <paramref name="extendClause"/> is "extend" (all adjacent free space) or "extend size=N".</summary>
+	internal static string ExtendVolume(char letter, string extendClause) =>
+		$"select volume {letter}\r\n{extendClause}\r\nexit\r\n";
 }

@@ -430,7 +430,7 @@ public partial class MainWindow
 			if (!long.TryParse(amt.Trim(), out long mb) || mb <= 0) { MessageBox.Show(L("PtBadAmount"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 			if (MessageBox.Show(string.Format(L("PtShrinkConfirm"), letter, mb), "DriveForge", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
 			if (nowBytes > 0) targetBytes = nowBytes - mb * 1024L * 1024L;
-			cmd = $"select volume {letter}\r\nshrink desired={mb}\r\nexit\r\n";
+			cmd = DiskpartScript.ShrinkVolume(letter, mb);
 			working = string.Format(L("PtResizeWorking"), letter);
 		}
 		else // grow / extend
@@ -459,7 +459,7 @@ public partial class MainWindow
 			// Empty means "all the free space right after it", which is exactly the API's SizeMax.
 			if (amt.Length == 0) { if (growMax > 0) targetBytes = growMax; }
 			else if (growNow > 0 && long.TryParse(amt, out long addMb)) targetBytes = growNow + addMb * 1024L * 1024L;
-			cmd = $"select volume {letter}\r\n{extend}\r\nexit\r\n";
+			cmd = DiskpartScript.ExtendVolume(letter, extend);
 			working = string.Format(L("PtResizeWorking"), letter);
 		}
 
