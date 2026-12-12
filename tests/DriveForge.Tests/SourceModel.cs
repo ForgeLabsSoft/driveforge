@@ -23,10 +23,12 @@ namespace DriveForge.Tests;
 internal static class SourceModel
 {
 	internal static readonly string[] SourceFiles =
-		new[] { "NtfsRawClone.cs", "NtfsRecovery.cs", "UiCustomization.cs", "App.cs", "VirtDiskInterop.cs" }
-			.Select(f => Path.Combine(Mw.RepoRoot, "DriveForge", f))
-			.Where(File.Exists)
-			.Concat(Mw.MainWindowFiles)   // every MainWindow*.cs partial, found by glob so a new split needs no edit here
+		// Every .cs file in the app except the translation table (UiStrings.cs is data, and the localization tests
+		// read it themselves). Found by glob so a new file is scanned by every rule from its first commit, with no
+		// list to forget to edit.
+		Directory.GetFiles(Path.Combine(Mw.RepoRoot, "DriveForge"), "*.cs")
+			.Where(f => Path.GetFileName(f) != "UiStrings.cs")
+			.OrderBy(f => f, StringComparer.Ordinal)
 			.ToArray();
 
 	private static List<(string File, SyntaxNode Root)> _parsed;

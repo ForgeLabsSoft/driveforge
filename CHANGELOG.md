@@ -13,6 +13,9 @@ format is touched.
   list the disks and report their health without opening the window, plus `version` and `help`. `health`
   exits 2 when a disk is not `Healthy`, so a script or a scheduled task can act on it. Exit codes and usage are
   in the README.
+- **`health --smart`.** Adds each drive's reliability counters (temperature, wear, power-on hours, read/write errors)
+  and the same failure prediction the window shows, from rules now shared by both. A drive that exposes no counters
+  is reported as such, never as healthy; exit 2 also on `REPLACE SOON`. Needs an elevated prompt.
 
 ### Internal
 

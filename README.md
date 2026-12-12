@@ -160,7 +160,9 @@ scheduled checks; nothing here erases or writes anything.
 
 ```
 DriveForge list-disks [--json]          List the disks Windows reports.
-DriveForge health [--disk N] [--json]   Report each disk's health status.
+DriveForge health [--disk N] [--smart] [--json]
+                                        Report each disk's health status. --smart adds temperature,
+                                        wear, errors and a failure prediction (exit 2 on REPLACE SOON).
 DriveForge version                      Print the version.
 DriveForge help                         Print the usage text.
 ```

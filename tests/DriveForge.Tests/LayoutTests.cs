@@ -28,21 +28,4 @@ public class LayoutTests
 			$"These files are over {MaxLines} lines: {string.Join(", ", tooBig)}. Move a feature into its own " +
 			"MainWindow.<Subject>.cs partial (see CONTRIBUTING.md) rather than raising the cap.");
 	}
-
-	[Fact]
-	public void EveryMainWindowPartialIsFoundByTheSourceScanningTests()
-	{
-		// The invariant tests read MainWindow*.cs by glob plus the files SourceModel names. A partial that is in
-		// neither would escape every rule that reads the source, silently. UiStrings.cs is the translation table,
-		// read by the localization tests directly.
-		string dir = Path.Combine(Mw.RepoRoot, "DriveForge");
-		var read = SourceModel.SourceFiles.Select(Path.GetFileName).ToHashSet();
-		var strays = Directory.GetFiles(dir, "*.cs")
-			.Where(f => File.ReadAllText(f).Contains("partial class MainWindow"))
-			.Select(Path.GetFileName)
-			.Where(n => n != "UiStrings.cs" && !read.Contains(n))
-			.ToList();
-		Assert.True(strays.Count == 0, "Partial MainWindow files that no source-scanning test reads: " + string.Join(", ", strays)
-			+ ". Name it MainWindow.<Subject>.cs, or add it to SourceModel.SourceFiles.");
-	}
 }

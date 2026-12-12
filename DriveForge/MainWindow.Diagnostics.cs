@@ -258,41 +258,15 @@ public partial class MainWindow
 	private (int Level, string Text) FailurePrediction(DiskItem disk, string report)
 	{
 		long Get(string k) => long.TryParse(ExtractReportValue(report, k)?.Trim(), out long n) ? n : -1;
-		long ruc = Get("ReadErrorsUncorrected"), wuc = Get("WriteErrorsUncorrected");
-		long rtot = Get("ReadErrorsTotal"), wtot = Get("WriteErrorsTotal");
-		// NOTE: classic ATA SMART "Reallocated Sector Count" / "Current Pending Sector Count" (attrs 5/197) are NOT
-		// exposed by MSFT_StorageReliabilityCounter (confirmed against real Get-StorageReliabilityCounter output —
-		// it has no ReallocatedSectors/PendingSectors property on any bus), so a lookup for them here would always
-		// return the "not present" sentinel and never actually escalate anything. Not attempted; the app already
-		// points users at a dedicated third-party SMART tool for attribute-level detail it doesn't have access to.
-		int wear = (int)Get("Wear"), temp = (int)Get("Temperature");
-		string h = disk.RawHealth.ToLowerInvariant();
-		// Require REAL reliability data before returning a confident verdict. This once read DiskItem.HealthText, a
-		// computed property that is NEVER empty (it always starts with "Health: "), so including it here made anyData
-		// unconditionally true, turned the "not enough data" branch below into dead code, and let a drive that exposes
-		// NO counters at all — a USB bridge that hides SMART, say — be painted green with "No failure signs". A bad OS
-		// health label still counts as data (it alone is enough to say "replace"), but a good one no longer substitutes
-		// for counters we never read.
-		//
-		// It reads the RAW status now, which keeps that property: a drive reporting no status at all gives an empty
-		// string here rather than a translated "Health: ..." sentence, so it correctly counts as no data.
-		bool badHealthLabel = h.Contains("unhealthy") || h.Contains("warn") || h.Contains("caution") || h.Contains("fail");
-		bool anyData = ruc >= 0 || wuc >= 0 || rtot >= 0 || wtot >= 0 || wear >= 0 || temp >= 0 || badHealthLabel;
-		var reasons = new List<string>();
-		bool replace = false, watch = false;
-
-		if (h.Contains("unhealthy") || h.Contains("warn") || h.Contains("caution") || h.Contains("fail"))
-		{ replace = true; reasons.Add(string.Format(L("PredReasonHealth"), disk.HealthText)); }
-		if (ruc > 0 || wuc > 0) { replace = true; reasons.Add(string.Format(L("PredReasonUncorrected"), Math.Max(ruc, 0), Math.Max(wuc, 0))); }
-		if (wear >= 90) { replace = true; reasons.Add(string.Format(L("PredReasonWear"), wear)); }
-		else if (wear >= 70) { watch = true; reasons.Add(string.Format(L("PredReasonWear"), wear)); }
-		if (!replace && (rtot > 100 || wtot > 100)) { watch = true; reasons.Add(string.Format(L("PredReasonErrors"), Math.Max(rtot, 0) + Math.Max(wtot, 0))); }
-		if (temp >= 60) { watch = true; reasons.Add(string.Format(L("PredReasonTemp"), temp)); }
-
-		if (!anyData) return (-1, L("PredUnknown"));
-		int level = replace ? 2 : watch ? 1 : 0;
-		string verdict = level == 2 ? "⚠ " + L("PredReplace") : level == 1 ? "● " + L("PredWatch") : "✓ " + L("PredHealthy");
-		return (level, reasons.Count > 0 ? verdict + " — " + string.Join("; ", reasons) : verdict);
+		// The rules themselves are in SmartAssessment, shared with the command line; this method only reads the
+		// counters out of the report text and words the result in the current language.
+		SmartVerdict v = SmartAssessment.Evaluate(disk.RawHealth, disk.HealthText,
+			Get("ReadErrorsUncorrected"), Get("WriteErrorsUncorrected"), Get("ReadErrorsTotal"), Get("WriteErrorsTotal"),
+			(int)Get("Wear"), (int)Get("Temperature"));
+		if (v.Level < 0) return (-1, L("PredUnknown"));
+		var reasons = v.Reasons.Select(r => string.Format(L(r.Key), r.Args)).ToList();
+		string verdict = v.Level == 2 ? "⚠ " + L("PredReplace") : v.Level == 1 ? "● " + L("PredWatch") : "✓ " + L("PredHealthy");
+		return (v.Level, reasons.Count > 0 ? verdict + " — " + string.Join("; ", reasons) : verdict);
 	}
 
 	private string _trendSerial = "";

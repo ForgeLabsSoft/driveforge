@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Win32.SafeHandles;
 using System.Threading.Tasks;
 
 namespace DriveForge;
@@ -17,7 +18,7 @@ namespace DriveForge;
 /// (and in the existing --auto-clone Task Scheduler entry), where they ask first.
 ///
 ///   DriveForge list-disks [--json]
-///   DriveForge health [--disk N] [--json]
+///   DriveForge health [--disk N] [--smart] [--json]
 ///   DriveForge version | help
 ///
 /// Exit codes: 0 ok; 1 usage error; 2 a disk reports a health problem; 3 the disks could not be read; 4 no such disk.
@@ -35,7 +36,7 @@ internal static class Cli
 	internal static bool IsCliRequest(string[] args) =>
 		args.Length > 0 && Verbs.Contains(args[0], StringComparer.OrdinalIgnoreCase);
 
-	internal static int Run(string[] args, TextWriter output, TextWriter error, Func<string> readDiskJson)
+	internal static int Run(string[] args, TextWriter output, TextWriter error, Func<string> readDiskJson, Func<string>? readSmartJson = null)
 	{
 		string verb = args.Length > 0 ? args[0].ToLowerInvariant() : "help";
 		string[] rest = args.Skip(1).ToArray();
@@ -50,7 +51,7 @@ internal static class Cli
 			case "list-disks":
 				return ListDisks(rest, output, error, readDiskJson);
 			case "health":
-				return Health(rest, output, error, readDiskJson);
+				return Health(rest, output, error, readDiskJson, readSmartJson);
 			default:
 				error.WriteLine("Unknown command: " + args[0]);
 				error.Write(Usage());
@@ -60,31 +61,103 @@ internal static class Cli
 
 	private static int ListDisks(string[] rest, TextWriter output, TextWriter error, Func<string> readDiskJson)
 	{
-		if (!ParseFlags(rest, error, allowDisk: false, out bool json, out _)) return ExitUsage;
+		if (!ParseFlags(rest, error, allowHealthOptions: false, out bool json, out _, out _)) return ExitUsage;
 		if (!TryRead(readDiskJson, error, out List<DiskInfo> disks)) return ExitNoDisks;
 		if (json) { output.WriteLine(ToJson(disks)); return ExitOk; }
 		WriteTable(output, disks);
 		return ExitOk;
 	}
 
-	private static int Health(string[] rest, TextWriter output, TextWriter error, Func<string> readDiskJson)
+	private static int Health(string[] rest, TextWriter output, TextWriter error, Func<string> readDiskJson, Func<string>? readSmartJson)
 	{
-		if (!ParseFlags(rest, error, allowDisk: true, out bool json, out int? only)) return ExitUsage;
+		if (!ParseFlags(rest, error, allowHealthOptions: true, out bool json, out int? only, out bool smart)) return ExitUsage;
 		if (!TryRead(readDiskJson, error, out List<DiskInfo> disks)) return ExitNoDisks;
 		if (only is int n)
 		{
 			disks = disks.Where(d => d.Number == n).ToList();
 			if (disks.Count == 0) { error.WriteLine("No disk numbered " + n + "."); return ExitNoSuchDisk; }
 		}
-		bool problem = disks.Any(d => Classify(d.HealthStatus) == HealthVerdict.Problem);
-		if (json) output.WriteLine(ToJson(disks, includeVerdict: true));
+
+		// --smart adds the drive's reliability counters and a failure prediction from the same rules the window uses.
+		// A disk that exposes no counters is reported as such, never as healthy: no data is not good news.
+		var smartByDisk = new Dictionary<int, SmartInfo>();
+		if (smart)
+		{
+			if (!TryReadSmart(readSmartJson, error, out List<SmartInfo> infos)) return ExitNoDisks;
+			foreach (SmartInfo s in infos) smartByDisk[s.Number] = s;
+		}
+		SmartVerdict? Predict(DiskInfo d) => smart ? SmartQuery.Assess(d, smartByDisk.GetValueOrDefault(d.Number)) : null;
+
+		bool problem = disks.Any(d => Classify(d.HealthStatus) == HealthVerdict.Problem || Predict(d)?.Level == 2);
+		if (json) output.WriteLine(ToJson(disks, includeVerdict: true, smart ? smartByDisk : null));
 		else
 		{
 			foreach (DiskInfo d in disks)
+			{
 				output.WriteLine($"Disk {d.Number}  {d.FriendlyName}  {d.HealthStatus}  [{Verdict(d.HealthStatus)}]");
+				if (!smart) continue;
+				smartByDisk.TryGetValue(d.Number, out SmartInfo? info);
+				output.WriteLine("        SMART: " + DescribeSmart(info));
+				output.WriteLine("        Prediction: " + DescribePrediction(Predict(d)!));
+			}
 		}
 		return problem ? ExitProblem : ExitOk;
 	}
+
+	private static bool TryReadSmart(Func<string>? readSmartJson, TextWriter error, out List<SmartInfo> infos)
+	{
+		infos = new List<SmartInfo>();
+		try
+		{
+			if (readSmartJson == null) { error.WriteLine("SMART data is not available in this build."); return false; }
+			string raw = readSmartJson();
+			string payload = DiskQuery.ExtractJsonPayload(raw);
+			if (DiskQuery.LooksLikeNoAnswer(raw, payload))
+			{
+				error.WriteLine("Windows did not return SMART data. Run this from an elevated prompt.");
+				return false;
+			}
+			infos = SmartQuery.Parse(payload);
+			return true;
+		}
+		catch (Exception ex)
+		{
+			error.WriteLine("Could not read SMART data: " + ex.Message);
+			return false;
+		}
+	}
+
+	internal static string DescribeSmart(SmartInfo? s)
+	{
+		if (s == null || s.Status == "none") return "not exposed by this drive or its controller";
+		if (s.Status == "denied") return "access denied - run from an elevated (Administrator) prompt";
+		var parts = new List<string>();
+		if (s.Temperature is long t) parts.Add($"temperature {t} C");
+		if (s.Wear is long w) parts.Add($"wear {w}%");
+		if (s.PowerOnHours is long h) parts.Add($"power-on {h} h");
+		if (s.ReadErrorsTotal is long re) parts.Add($"read errors {re}" + (s.ReadErrorsUncorrected is long ru ? $" ({ru} uncorrected)" : ""));
+		if (s.WriteErrorsTotal is long we) parts.Add($"write errors {we}" + (s.WriteErrorsUncorrected is long wu ? $" ({wu} uncorrected)" : ""));
+		return parts.Count == 0 ? "the drive reports no counters" : string.Join(", ", parts);
+	}
+
+	/// <summary>The window's prediction texts (PredReplace, PredWatch, PredHealthy, PredReason*), in English and ASCII.</summary>
+	internal static string DescribePrediction(SmartVerdict v)
+	{
+		if (v.Level < 0) return "not enough SMART data to predict";
+		string verdict = v.Level == 2 ? "REPLACE SOON" : v.Level == 1 ? "watch this drive" : "no failure signs";
+		if (v.Reasons.Count == 0) return verdict;
+		return verdict + " - " + string.Join("; ", v.Reasons.Select(r => string.Format(ReasonFormat(r.Key), r.Args)));
+	}
+
+	private static string ReasonFormat(string key) => key switch
+	{
+		"PredReasonHealth" => "reported {0}",
+		"PredReasonUncorrected" => "{0} read / {1} write uncorrectable errors",
+		"PredReasonWear" => "{0}% wear",
+		"PredReasonErrors" => "{0} logged errors",
+		"PredReasonTemp" => "running hot ({0} C)",
+		_ => key,
+	};
 
 	internal enum HealthVerdict { Ok, Unknown, Problem }
 
@@ -108,14 +181,15 @@ internal static class Cli
 		_ => "PROBLEM",
 	};
 
-	private static bool ParseFlags(string[] rest, TextWriter error, bool allowDisk, out bool json, out int? disk)
+	private static bool ParseFlags(string[] rest, TextWriter error, bool allowHealthOptions, out bool json, out int? disk, out bool smart)
 	{
-		json = false; disk = null;
+		json = false; disk = null; smart = false;
 		for (int i = 0; i < rest.Length; i++)
 		{
 			string a = rest[i];
 			if (a.Equals("--json", StringComparison.OrdinalIgnoreCase)) { json = true; continue; }
-			if (allowDisk && a.Equals("--disk", StringComparison.OrdinalIgnoreCase))
+			if (allowHealthOptions && a.Equals("--smart", StringComparison.OrdinalIgnoreCase)) { smart = true; continue; }
+			if (allowHealthOptions && a.Equals("--disk", StringComparison.OrdinalIgnoreCase))
 			{
 				if (i + 1 >= rest.Length || !int.TryParse(rest[i + 1], out int n) || n < 0)
 				{
@@ -175,7 +249,7 @@ internal static class Cli
 		return u == 0 ? bytes + " B" : v.ToString(v >= 100 ? "0" : "0.#", System.Globalization.CultureInfo.InvariantCulture) + " " + unit[u];
 	}
 
-	internal static string ToJson(IReadOnlyList<DiskInfo> disks, bool includeVerdict = false)
+	internal static string ToJson(IReadOnlyList<DiskInfo> disks, bool includeVerdict = false, IReadOnlyDictionary<int, SmartInfo>? smart = null)
 	{
 		var items = disks.Select(d =>
 		{
@@ -187,16 +261,34 @@ internal static class Cli
 				["driveLetters"] = d.DriveLetters.Select(c => c.ToString()).ToArray(), ["serial"] = d.Serial,
 			};
 			if (includeVerdict) o["verdict"] = Verdict(d.HealthStatus).ToLowerInvariant();
+			if (smart != null)
+			{
+				smart.TryGetValue(d.Number, out SmartInfo? s);
+				SmartVerdict v = SmartQuery.Assess(d, s);
+				o["smart"] = new Dictionary<string, object?>
+				{
+					["status"] = s?.Status ?? "none", ["temperatureC"] = s?.Temperature, ["temperatureMaxC"] = s?.TemperatureMax,
+					["wearPercent"] = s?.Wear, ["powerOnHours"] = s?.PowerOnHours,
+					["readErrorsTotal"] = s?.ReadErrorsTotal, ["readErrorsUncorrected"] = s?.ReadErrorsUncorrected,
+					["writeErrorsTotal"] = s?.WriteErrorsTotal, ["writeErrorsUncorrected"] = s?.WriteErrorsUncorrected,
+				};
+				o["prediction"] = new Dictionary<string, object?>
+				{
+					["level"] = v.Level == 2 ? "replace" : v.Level == 1 ? "watch" : v.Level == 0 ? "ok" : "unknown",
+					["text"] = DescribePrediction(v),
+				};
+			}
 			return o;
 		});
 		return JsonSerializer.Serialize(items, new JsonSerializerOptions { WriteIndented = true });
 	}
-
 	internal static string Usage() =>
 		"DriveForge command line (read-only)\r\n" +
 		"\r\n" +
 		"  DriveForge list-disks [--json]          List the disks Windows reports.\r\n" +
-		"  DriveForge health [--disk N] [--json]   Report each disk's health status.\r\n" +
+		"  DriveForge health [--disk N] [--smart] [--json]\r\n" +
+		"                                          Report each disk's health status. --smart adds temperature,\r\n" +
+		"                                          wear, errors and a failure prediction (exit 2 on REPLACE SOON).\r\n" +
 		"  DriveForge version                      Print the version.\r\n" +
 		"  DriveForge help                         Print this text.\r\n" +
 		"\r\n" +
@@ -218,10 +310,10 @@ internal static class Cli
 		AttachParentConsole();
 		using var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
 		using var stderr = new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(false)) { AutoFlush = true };
-		return Run(args, stdout, stderr, ReadDiskJsonFromPowerShell);
+		return Run(args, stdout, stderr, () => ReadFromPowerShell(DiskQuery.EnumerationScript), () => ReadFromPowerShell(SmartQuery.Script));
 	}
 
-	private static string ReadDiskJsonFromPowerShell()
+	private static string ReadFromPowerShell(string script)
 	{
 		var psi = new ProcessStartInfo("powershell.exe")
 		{
@@ -230,7 +322,7 @@ internal static class Cli
 		};
 		psi.ArgumentList.Add("-NoProfile");
 		psi.ArgumentList.Add("-Command");
-		psi.ArgumentList.Add("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n" + DiskQuery.EnumerationScript);
+		psi.ArgumentList.Add("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n" + script);
 		using Process p = Process.Start(psi) ?? throw new InvalidOperationException("powershell.exe did not start.");
 		Task<string> err = p.StandardError.ReadToEndAsync();
 		string text = p.StandardOutput.ReadToEnd();
@@ -240,21 +332,24 @@ internal static class Cli
 
 	// A WinExe starts with no console. When it is run from one, attach to it and point stdout/stderr at it unless the
 	// caller already redirected them (a pipe or a file keeps working untouched).
+	private static SafeFileHandle? _consoleOut;
+
 	private static void AttachParentConsole()
 	{
 		const int AttachParentProcess = -1, StdOutput = -11, StdError = -12;
 		bool needOut = GetStdHandle(StdOutput) == IntPtr.Zero, needErr = GetStdHandle(StdError) == IntPtr.Zero;
 		if (!needOut && !needErr) return;
 		if (!AttachConsole(AttachParentProcess)) return;
-		IntPtr conout = CreateFile("CONOUT$", 0x40000000 /*GENERIC_WRITE*/, 2 /*FILE_SHARE_WRITE*/, IntPtr.Zero, 3 /*OPEN_EXISTING*/, 0, IntPtr.Zero);
-		if (conout == new IntPtr(-1)) return;
-		if (needOut) SetStdHandle(StdOutput, conout);
-		if (needErr) SetStdHandle(StdError, conout);
+		SafeFileHandle conout = CreateFile("CONOUT$", 0x40000000 /*GENERIC_WRITE*/, 2 /*FILE_SHARE_WRITE*/, IntPtr.Zero, 3 /*OPEN_EXISTING*/, 0, IntPtr.Zero);
+		if (conout.IsInvalid) return;
+		_consoleOut = conout;   // kept for the life of the process: the std handles now point at it
+		if (needOut) SetStdHandle(StdOutput, conout.DangerousGetHandle());
+		if (needErr) SetStdHandle(StdError, conout.DangerousGetHandle());
 	}
 
 	[DllImport("kernel32.dll", SetLastError = true)] private static extern bool AttachConsole(int processId);
 	[DllImport("kernel32.dll")] private static extern IntPtr GetStdHandle(int handle);
 	[DllImport("kernel32.dll")] private static extern bool SetStdHandle(int handle, IntPtr value);
 	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-	private static extern IntPtr CreateFile(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
+	private static extern SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
 }

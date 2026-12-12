@@ -1333,8 +1333,13 @@ public class InvariantTests
 			string body = method.ToString();
 			bool inScript = Regex.IsMatch(body, @"\\r\\nclean\\r\\n");   // a clean inside a diskpart script literal
 			bool asLine = Regex.IsMatch(body, @"""clean""\s*,");       // ...or one line of a script built as a list
-			if ((inScript || asLine) && name != "CleanDiskAsync")
+			// DiskpartScript.CleanDisk only BUILDS the script text; what matters is who sends it.
+			bool isTheBuilder = name == "CleanDisk" && Path.GetFileName(file) == "DiskpartScript.cs";
+			if ((inScript || asLine) && name != "CleanDiskAsync" && !isTheBuilder)
 				offenders.Add($"{name} ({Path.GetFileName(file)})");
+			// ...and the builder may be called from CleanDiskAsync alone, so the checked clean stays the only way in.
+			if (name != "CleanDiskAsync" && body.Contains("DiskpartScript.CleanDisk(", StringComparison.Ordinal))
+				offenders.Add($"{name} ({Path.GetFileName(file)}) calls DiskpartScript.CleanDisk");
 		}
 
 		Assert.True(offenders.Count == 0,
@@ -2172,6 +2177,9 @@ public class InvariantTests
 		// An external tool's own diagnostic - its exit code, its stderr, or the artefact it failed to produce.
 		// Translating DISM's or wimlib's output would be translating a label on top of English anyway, and the
 		// text that matters for a bug report is the tool's, verbatim.
+		// The command line's PowerShell reader: its text goes to the terminal as "Could not read the disks: ...", never
+		// through ShowError, and a bug report needs the tool's own words (a start failure, a 60 second timeout).
+		["ReadFromPowerShell"] = 2,
 		["CreateWindowsToGoFromImageAsync"] = 1,
 		["CreateShadowCopyAsync"] = 1,
 		["GetDosDeviceTarget"] = 1,
