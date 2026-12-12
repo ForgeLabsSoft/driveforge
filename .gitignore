@@ -26,3 +26,6 @@ desktop.ini
 *.mutbak
 *.mutbak[0-9]
 *.mutbak?
+
+# Output of tools\test-diskpart-scripts.ps1 (a manual run against a disposable disk).
+tools/diskpart-test-log.txt
