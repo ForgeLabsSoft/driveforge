@@ -33,7 +33,7 @@ These are not conventions: tests fail when they are broken (`tests/DriveForge.Te
 4. **Translations stay in step.** Every key exists in all 17 languages, `{0}` placeholders match English, and a key
    used in code must exist. `tools/translations.ps1` adds and audits keys.
 5. **Nullable warnings and all other warnings are errors.** `TreatWarningsAsErrors` is on for the app and the tests.
-6. **Size limits ratchet down.** No source file over 4,000 lines; no method over 200 lines except a short listed set
+6. **Size limits ratchet down.** No source file over 3,000 lines; no method over 200 lines except a short listed set
    that may only shrink (`LayoutTests`).
 7. **Docs match code.** The README's command-line options, the changelog heading, and the version in
    `AssemblyInfo`, winget and Scoop are checked against each other (`DocsTests`, `ReleaseTests`).
@@ -63,5 +63,5 @@ taking its notes from the changelog. See "Cutting a release" in CONTRIBUTING.
   data" state yet.
 - Chkdsk wording on non-English Windows is not recognized; those runs report "issues found" unless the exit code
   says otherwise.
-- `MainWindow.cs` is still the largest file (about 3,900 lines) and a few flows exceed 200 lines (see
+- `MainWindow.cs` is still the largest file (about 3,000 lines) and a few flows exceed 200 lines (see
   `LayoutTests.LongMethods`). Splitting them is the next structural step.

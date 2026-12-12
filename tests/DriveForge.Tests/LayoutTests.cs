@@ -12,7 +12,7 @@ namespace DriveForge.Tests;
 /// </summary>
 public class LayoutTests
 {
-	private const int MaxLines = 4000;   // the largest file today is MainWindow.cs at 3,978 lines (was 4,500); lower this when it shrinks, never raise it
+	private const int MaxLines = 3000;   // the largest file today is MainWindow.cs at 2,987 lines (was 4,500); lower this when it shrinks, never raise it
 
 	[Fact]
 	public void NoSourceFileOutgrowsTheCap()
