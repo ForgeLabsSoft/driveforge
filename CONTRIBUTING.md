@@ -58,13 +58,14 @@ The output is `bin/Release/net10.0-windows/win-x64/publish/DriveForge.exe`
 | `MainWindow.DriveTools.cs` | Capacity test, surface scan, test boot in a VM, VHDX export |
 | `MainWindow.TargetPrep.cs` | Options applied to a target: local account, BitLocker, install bypasses, debloat |
 | `MainWindow.Support.cs` | "Report a problem", the support and donate prompts |
-| `MainWindow.Clone.cs` | Cloning this PC, Windows To Go, first-boot repair, clone verification |
+| `MainWindow.Clone.cs` | Cloning this PC and Windows To Go |
+| `MainWindow.CloneVerify.cs`, `MainWindow.ClonePortableSettings.cs`, `MainWindow.CloneAppRepair.cs` | Clone verification, portable Windows settings, first-boot app repair |
 | `MainWindow.ImageBackup.cs` | Backup to and restore from WIM, VHDX and FFU; wimlib; shadow copies |
 | `MainWindow.ImageWrite.cs` | Writing ISO and raw images, the multi-drive duplicator |
 | `MainWindow.IsoMultiBoot.cs` | ISO download and multi-boot (Ventoy) |
 | `MainWindow.Partitions.cs` | Format, create, resize, move, delete, MBR/GPT tools |
 | `MainWindow.SecureErase.cs` | Drive wipe, free-space wipe, file shredder, SSD erase |
-| `MainWindow.Recovery.cs`, `MainWindow.CleanAnalyze.cs` | The Recover, Clean and Analyze screens |
+| `MainWindow.Recovery.cs`, `MainWindow.Clean.cs`, `MainWindow.Analyze.cs` | The Recover, Clean and Analyze screens |
 | `MainWindow.Models.cs`, `MainWindow.Native.cs` | Small data types, and the Win32 structures |
 | `DiskpartScript.cs` | Every diskpart script, as a named builder |
 | `DiskQuery.cs`, `Cli.cs` | The disk listing, and the read-only command line |
