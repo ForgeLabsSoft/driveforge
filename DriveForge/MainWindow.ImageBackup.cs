@@ -177,7 +177,6 @@ public partial class MainWindow
 		char windowsLetter = GetFreeDriveLetter(currentTargetLetter, bootLetter);
 		string realRoot = windowsLetter + ":\\";
 		string realWindowsFolder = Path.Combine(realRoot, "Windows");
-		string diskpartPath = Path.Combine(Path.GetTempPath(), $"driveforge-restore-diskpart-{Guid.NewGuid():N}.txt");
 
 		TryEnablePrivilege("SeBackupPrivilege");
 		TryEnablePrivilege("SeRestorePrivilege");
@@ -239,9 +238,7 @@ public partial class MainWindow
 		// Empty the disk first, and check it: a clean refused inside the script below would abort
 		// everything after it and leave the drive blank. See CleanDiskAsync.
 		await CleanDiskAsync(disk.Number);
-		await File.WriteAllTextAsync(diskpartPath, BuildRealNtfsUsbLayoutDiskpartScript(disk.Number, bootLetter, windowsLetter), Encoding.ASCII);
-		try { await RunProcessCaptureAsync("diskpart.exe", "/s " + QuoteArgument(diskpartPath)); }
-		finally { TryDeleteFile(diskpartPath); }   // delete the script even if diskpart throws, so it doesn't pile up in %TEMP%
+		await RunDiskpartAsync(BuildRealNtfsUsbLayoutDiskpartScript(disk.Number, bootLetter, windowsLetter));   // deletes its temp script even if diskpart throws
 
 		SetStage(L("StgRestoreToDrive"), 20.0);
 		progressDoneGiB = 0.0;
@@ -367,7 +364,6 @@ public partial class MainWindow
 		char vhdxWinLetter = GetFreeDriveLetter(currentTargetLetter, bootLetter, windowsLetter);
 		string realRoot = windowsLetter + ":\\";
 		string realWindowsFolder = Path.Combine(realRoot, "Windows");
-		string diskpartPath = Path.Combine(Path.GetTempPath(), $"driveforge-restore-vhdx-{Guid.NewGuid():N}.txt");
 
 		TryEnablePrivilege("SeBackupPrivilege");
 		TryEnablePrivilege("SeRestorePrivilege");
@@ -426,9 +422,7 @@ public partial class MainWindow
 			// Empty the disk first, and check it: a clean refused inside the script below would abort
 			// everything after it and leave the drive blank. See CleanDiskAsync.
 			await CleanDiskAsync(disk.Number);
-			await File.WriteAllTextAsync(diskpartPath, BuildRealNtfsUsbLayoutDiskpartScript(disk.Number, bootLetter, windowsLetter), Encoding.ASCII);
-			try { await RunProcessCaptureAsync("diskpart.exe", "/s " + QuoteArgument(diskpartPath)); }
-			finally { TryDeleteFile(diskpartPath); }
+			await RunDiskpartAsync(BuildRealNtfsUsbLayoutDiskpartScript(disk.Number, bootLetter, windowsLetter));
 			if (!Directory.Exists(realRoot))
 				throw new InvalidOperationException("The target Windows partition (" + windowsLetter + ":) did not mount after formatting.");
 

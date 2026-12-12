@@ -754,8 +754,6 @@ public partial class MainWindow
 	// it and nothing ever replaces it. Measured on a three-drive run - the write phase never named its drive.
 	private async Task RawWriteImageToDiskAsync(DiskItem disk, string isoPath, long isoSize, long doneBase = 0L, Action? announceWriting = null)
 	{
-		string dp = Path.Combine(Path.GetTempPath(), $"driveforge-iso-{Guid.NewGuid():N}.txt");
-		try
 		{
 			// Text only: SetStage assigns the bar ABSOLUTELY, so in a queue the second drive's prep would drag the
 			// batch bar back to 2%. The caller owns the bar for the whole run.
@@ -765,10 +763,9 @@ public partial class MainWindow
 			// The clean is its own step now, and a checked one: when it was the first line of this script a
 			// refusal took `offline disk` down with it, so the stick was left emptied and the write never ran.
 			await CleanDiskAsync(disk.Number);
-			await File.WriteAllTextAsync(dp, DiskpartScript.OfflineDisk(disk.Number), Encoding.ASCII);
-			await RunProcessCaptureAsync("diskpart.exe", "/s " + QuoteArgument(dp));
+			// RunDiskpartAsync writes the script to a temp file and deletes it even if diskpart throws.
+			await RunDiskpartAsync(DiskpartScript.OfflineDisk(disk.Number));
 		}
-		finally { TryDeleteFile(dp); }
 
 		// The disk is prepared; say what is actually happening now.
 		announceWriting?.Invoke();
