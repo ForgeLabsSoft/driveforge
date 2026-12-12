@@ -73,6 +73,20 @@ translates (diskpart, chkdsk, DISM); use an API or an exit code.
 
 To check the diskpart scripts on real hardware, run `tools/test-diskpart-scripts.ps1` from an elevated PowerShell
 against a disposable USB disk (it refuses anything else and asks you to type a confirmation first).
+## Cutting a release (maintainers)
+
+One script knows every file a release touches, so nothing is bumped by hand:
+
+```powershell
+.\tools\release.ps1 prepare 4.6.0 -DryRun        # shows what would change, writes nothing
+.\tools\release.ps1 prepare 4.6.0                # AssemblyInfo (3 versions) + CHANGELOG "Unreleased" -> "v4.6.0 - date"
+# run the tests, read git diff, commit, open the PR, merge, then tag v4.6.0; CI builds the release
+.\tools\release.ps1 packaging 4.6.0 -ExePath .\DriveForge.exe   # Scoop + winget: version, url, SHA-256, date
+```
+
+It never commits, tags or pushes. `ReleaseTests` fails if the assembly version, the newest CHANGELOG section or the
+packaging manifests disagree. The winget release notes are prose and are written by hand
+(see `packaging/winget/README.md`).
 ## Pull requests
 
 Keep PRs focused. Describe what changed and why, and how you tested it (especially for
