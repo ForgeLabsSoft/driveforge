@@ -79,22 +79,25 @@ public class LocalizationTests
 	[Fact]
 	public void NoKeyIsDeclaredTwiceInTheSameLanguageBlock()
 	{
-		string[] lines = File.ReadAllLines(Path.Combine(Mw.RepoRoot, "DriveForge", "UiStrings.cs"));
 		var duplicates = new List<string>();
-		string lang = null;
-		var seen = new Dictionary<string, int>();
-
-		for (int i = 0; i < lines.Length; i++)
+		foreach (string file in Mw.UiStringFiles)   // one language per file, so a key can only repeat inside its own file
 		{
-			Match block = Regex.Match(lines[i], @"^		\[""(\w\w)""\] = new\(\)$");
-			if (block.Success) { lang = block.Groups[1].Value; seen.Clear(); continue; }
-			if (lang == null) continue;
-			Match entry = Regex.Match(lines[i], @"^			\[""([A-Za-z0-9_]+)""\] = ");
-			if (!entry.Success) continue;
-			string key = entry.Groups[1].Value;
-			if (seen.TryGetValue(key, out int first))
-				duplicates.Add($"{key} [{lang}]: lines {first} and {i + 1} — the later value silently wins");
-			else seen[key] = i + 1;
+			string[] lines = File.ReadAllLines(file);
+			string lang = null;
+			var seen = new Dictionary<string, int>();
+
+			for (int i = 0; i < lines.Length; i++)
+			{
+				Match block = Regex.Match(lines[i], @"^		\[""(\w\w)""\] = new\(\)$");
+				if (block.Success) { lang = block.Groups[1].Value; seen.Clear(); continue; }
+				if (lang == null) continue;
+				Match entry = Regex.Match(lines[i], @"^			\[""([A-Za-z0-9_]+)""\] = ");
+				if (!entry.Success) continue;
+				string key = entry.Groups[1].Value;
+				if (seen.TryGetValue(key, out int first))
+					duplicates.Add($"{key} [{lang}] in {Path.GetFileName(file)}: lines {first} and {i + 1} — the later value silently wins");
+				else seen[key] = i + 1;
+			}
 		}
 
 		Assert.True(duplicates.Count == 0,
@@ -831,7 +834,7 @@ public class LocalizationTests
 	[Fact]
 	public void EveryLanguageIsWrittenInItsOwnAlphabet()
 	{
-		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "UiStrings.cs"));
+		string src = string.Concat(Mw.UiStringFiles.Select(File.ReadAllText));
 		var blocks = Regex.Matches(src, "\\[\"(\\w\\w)\"\\] = new\\(\\)").Cast<Match>().ToList();
 		Assert.True(blocks.Count == 17, $"expected 17 language blocks, found {blocks.Count}");
 

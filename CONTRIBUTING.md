@@ -6,7 +6,7 @@ all sizes are welcome.
 ## The easiest first contribution: translations
 
 DriveForge ships in 17 languages. The strings live in one file:
-`DriveForge/UiStrings.cs` (a dictionary per language). If a phrase reads awkwardly in your
+`DriveForge/Strings/UiStrings.<code>.cs` (one file per language, about 900 lines each). If a phrase reads awkwardly in your
 language, fixing it is a great first PR — find the key in your language's block and improve
 the text. English (`en`) is the fallback for any missing key.
 
@@ -38,7 +38,7 @@ The output is `bin/Release/net10.0-windows/win-x64/publish/DriveForge.exe`
   safe button. Test destructive changes only on a spare/test drive.
 - **No telemetry, no ads, no accounts.** Please don't add anything that phones home.
 - **Localization:** if you add user-facing text, add the key to the `en` (and ideally `ro`)
-  blocks in `UiStrings.cs`; other languages fall back to English.
+  blocks in `Strings/UiStrings.<code>.cs`; other languages fall back to English.
 - Coding style: `.cs` files use **tabs**; `MainWindow.xaml` uses spaces. Match the
   surrounding code.
 
@@ -51,6 +51,7 @@ The output is `bin/Release/net10.0-windows/win-x64/publish/DriveForge.exe`
 | `MainWindow.cs` | The shared core of the window: startup, settings, navigation, disk list, and the USB-creation flow |
 | `MainWindow.Process.cs` | Running external programs, progress and ETA, stop/pause, the process tree |
 | `MainWindow.Dialogs.cs` | The chooser, action-menu and input dialogs |
+| `UiStrings.cs` + `Strings/UiStrings.<code>.cs` | The language index, and one translation table per language |
 | `MainWindow.Diagnostics.cs` | Drive health, SMART, speed test, chkdsk, the health trend and the diagnostic kit |
 | `MainWindow.DriveTools.cs` | Capacity test, surface scan, test boot in a VM, VHDX export |
 | `MainWindow.TargetPrep.cs` | Options applied to a target: local account, BitLocker, install bypasses, debloat |

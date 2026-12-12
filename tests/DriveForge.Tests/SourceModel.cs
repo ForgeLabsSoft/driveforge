@@ -23,11 +23,10 @@ namespace DriveForge.Tests;
 internal static class SourceModel
 {
 	internal static readonly string[] SourceFiles =
-		// Every .cs file in the app except the translation table (UiStrings.cs is data, and the localization tests
-		// read it themselves). Found by glob so a new file is scanned by every rule from its first commit, with no
-		// list to forget to edit.
+		// Every .cs file directly in the app folder. The translation tables live one level down (Strings\UiStrings.<code>.cs):
+		// they are data, and the localization tests read them themselves. Found by glob so a new file is scanned by every
+		// rule from its first commit, with no list to forget to edit.
 		Directory.GetFiles(Path.Combine(Mw.RepoRoot, "DriveForge"), "*.cs")
-			.Where(f => Path.GetFileName(f) != "UiStrings.cs")
 			.OrderBy(f => f, StringComparer.Ordinal)
 			.ToArray();
 

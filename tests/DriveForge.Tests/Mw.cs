@@ -32,6 +32,10 @@ internal static class Mw
 	internal static string MainWindowSource =>
 		string.Concat(MainWindowFiles.Select(File.ReadAllText));
 
+	/// <summary>One file per language, DriveForge\Strings\UiStrings.<code>.cs, in code order.</summary>
+	internal static string[] UiStringFiles =>
+		Directory.GetFiles(Path.Combine(RepoRoot, "DriveForge", "Strings"), "UiStrings.*.cs").OrderBy(f => f, StringComparer.Ordinal).ToArray();
+
 	internal static string[] MainWindowFiles =>
 		Directory.GetFiles(Path.Combine(RepoRoot, "DriveForge"), "MainWindow*.cs").OrderBy(f => f, StringComparer.Ordinal).ToArray();
 

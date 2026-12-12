@@ -11,8 +11,6 @@ namespace DriveForge.Tests;
 /// </summary>
 public class LayoutTests
 {
-	// UiStrings.cs is the translation table: long because it is data (17 languages), not logic.
-	private static readonly string[] Exempt = { "UiStrings.cs" };
 	private const int MaxLines = 4500;
 
 	[Fact]
@@ -20,7 +18,6 @@ public class LayoutTests
 	{
 		string dir = Path.Combine(Mw.RepoRoot, "DriveForge");
 		var tooBig = Directory.GetFiles(dir, "*.cs")
-			.Where(f => !Exempt.Contains(Path.GetFileName(f)))
 			.Select(f => (Name: Path.GetFileName(f), Lines: File.ReadLines(f).Count()))
 			.Where(x => x.Lines > MaxLines)
 			.Select(x => $"{x.Name} ({x.Lines} lines)")
@@ -44,5 +41,27 @@ public class LayoutTests
 			.Select(x => $"{Path.GetFileName(x.f)}:{x.n}")
 			.ToList();
 		Assert.True(offenders.Count == 0, "Fix the null flow instead of silencing it:\n  " + string.Join("\n  ", offenders));
+	}
+
+	/// <summary>Each language is one file, Strings\UiStrings.&lt;code&gt;.cs, holding the method for that code, and the
+	/// index in UiStrings.cs calls every one of them. A file left out of the index, or a method named for another
+	/// language, would ship a language that never loads.</summary>
+	[Fact]
+	public void EveryLanguageFileIsOneLanguageAndIsListedInTheIndex()
+	{
+		string index = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "UiStrings.cs"));
+		var files = Mw.UiStringFiles;
+		Assert.True(files.Length == 17, $"expected 17 language files, found {files.Length}");
+		foreach (string file in files)
+		{
+			string code = Path.GetFileNameWithoutExtension(file).Split('.').Last();
+			string method = "Strings" + char.ToUpperInvariant(code[0]) + code.Substring(1);
+			string text = File.ReadAllText(file);
+			Assert.True(text.Contains($"Dictionary<string, string>> {method}() => new()"), $"{Path.GetFileName(file)} does not define {method}().");
+			Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(text, "\\[\"\\w\\w\"\\] = new\\(\\)").Count);
+			Assert.Contains($"[\"{code}\"] = new()", text);
+			Assert.True(index.Contains($"{method}()"), $"UiStrings.cs does not call {method}().");
+			Assert.True(File.ReadLines(file).Count() < 1500, $"{Path.GetFileName(file)} is unusually long for one language.");
+		}
 	}
 }
