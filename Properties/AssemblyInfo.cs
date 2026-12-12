@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 using System.Windows;
 
+[assembly: InternalsVisibleTo("DriveForge.Tests")]
 [assembly: ThemeInfo(ResourceDictionaryLocation.None, ResourceDictionaryLocation.SourceAssembly)]
 [assembly: AssemblyCompany("ForgeLabsSoft")]
 [assembly: AssemblyConfiguration("Release")]

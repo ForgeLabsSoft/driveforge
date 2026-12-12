@@ -1427,7 +1427,8 @@ public class InvariantTests
 			"The table is written without first checking that the disk has no partitions. That gate is what "
 			+ "keeps this from being a way to rewrite the partition table of a disk that still holds data.");
 
-		Assert.True(code.Contains("rescan", StringComparison.Ordinal),
+		// The rescan script lives in DiskpartScript.Rescan(), whose exact text DiskpartScriptTests pins.
+		Assert.True(code.Contains("DiskpartScript.Rescan()", StringComparison.Ordinal) || code.Contains("rescan", StringComparison.Ordinal),
 			"No rescan after the table is rewritten. Measured: the create+format that follows then fails with "
 			+ "ERROR_INVALID_PARAMETER and leaves an unformatted volume with a drive letter on it.");
 	}

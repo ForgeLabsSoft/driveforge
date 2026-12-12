@@ -670,7 +670,7 @@ public partial class MainWindow
 			ProgressBar.Value = 0.0;
 			progressTotalGiB = 0.0; progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
 			operationStopwatch.Restart(); operationTimer.Start();
-			await RunDiskpartAsync($"select disk {disk.Number}\r\noffline disk\r\nexit\r\n");
+			await RunDiskpartAsync(DiskpartScript.OfflineDisk(disk.Number));
 			int idx = p.Index; long src = p.StartLBA, secs = p.Sectors, dst = newStart, dn = disk.Number;
 			moved = await Task.Run(() =>
 			{
@@ -678,7 +678,7 @@ public partial class MainWindow
 				if (okCopy) UpdateMbrEntryStart((int)dn, idx, dst); // table is rewritten ONLY after a full, flushed copy
 				return okCopy;
 			});
-			await RunDiskpartAsync($"select disk {disk.Number}\r\nonline disk\r\nattributes disk clear readonly\r\nexit\r\n");
+			await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number));
 			// A partition move is deliberately NOT interruptible: abandoning it part-way leaves half-overwritten
 			// sectors with the table still pointing at them and nothing to roll back to. So a Stop pressed mid-move is
 			// ignored by design — but the flag stays set, and SetBusy(false) zeroes the bar when it is, which left a
@@ -705,7 +705,7 @@ public partial class MainWindow
 			operationTimer.Stop(); operationStopwatch.Stop();
 			ResetProgressWidgets();
 			StatusText.Text = L("SxReady");
-			try { await RunDiskpartAsync($"select disk {disk.Number}\r\nonline disk\r\nattributes disk clear readonly\r\nexit\r\n"); } catch { }
+			try { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); } catch { }
 			ShowError(L("ErrMoveMbr"), ex);
 		}
 		finally { operationTimer.Stop(); operationStopwatch.Stop(); _progressFullRange = false; SetBusy(busy: false); }
@@ -938,7 +938,7 @@ public partial class MainWindow
 			ProgressBar.Value = 0.0;
 			progressTotalGiB = 0.0; progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
 			operationStopwatch.Restart(); operationTimer.Start();
-			await RunDiskpartAsync($"select disk {disk.Number}\r\noffline disk\r\nexit\r\n");
+			await RunDiskpartAsync(DiskpartScript.OfflineDisk(disk.Number));
 			int entryBase = p.idx * g.EntrySize;
 			int conv = g.SectorSize / 512;
 			long src512 = p.first * conv, cnt512 = count * conv, dst512 = newFirst * conv;
@@ -955,7 +955,7 @@ public partial class MainWindow
 				WriteGpt(dn, g);
 				return true;
 			});
-			await RunDiskpartAsync($"select disk {disk.Number}\r\nonline disk\r\nattributes disk clear readonly\r\nexit\r\n");
+			await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number));
 			// See the MBR move: the copy is deliberately uninterruptible, so a mid-move Stop is ignored by design and
 			// must not leave a completed move showing a zeroed bar.
 			// Remembered before the reset, because the ending has to mention it: a button the person pressed
@@ -977,7 +977,7 @@ public partial class MainWindow
 			operationTimer.Stop(); operationStopwatch.Stop();
 			ResetProgressWidgets();
 			StatusText.Text = L("SxReady");
-			try { await RunDiskpartAsync($"select disk {disk.Number}\r\nonline disk\r\nattributes disk clear readonly\r\nexit\r\n"); } catch { }
+			try { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); } catch { }
 			ShowError(L("ErrMovePhase") + _lastMovePhase + "]", ex);
 		}
 		finally { operationTimer.Stop(); operationStopwatch.Stop(); _progressFullRange = false; SetBusy(busy: false); }
@@ -1034,7 +1034,7 @@ public partial class MainWindow
 		{
 			SetBusy(busy: true, string.Format(L("PtWorking"), L("PtCreate")));
 			int partsBefore = await PartitionCountAsync(disk.Number);
-			string outp = await RunDiskpartAsync($"select disk {disk.Number}\r\ncreate partition primary{sizeClause}\r\nformat fs={fs} quick label=DriveForge\r\nassign\r\nexit\r\n");
+			string outp = await RunDiskpartAsync(DiskpartScript.CreateAndFormatPrimary(disk.Number, sizeClause, fs, "DriveForge"));
 			SetToolOutput("diskpart create partition\r\n\r\n" + outp);
 			Log($"Create partition on Disk {disk.Number} ({fs}): diskpart finished.");
 			await RefreshDisksAsync();
@@ -1102,7 +1102,7 @@ public partial class MainWindow
 			outp = "Remove-Partition -DriveLetter " + letter + (apiOk ? "  ->  OK" : "  ->  " + why);
 			if (!apiOk)
 			{
-				try { outp += "\r\n\r\n" + await RunDiskpartAsync($"select volume {letter}\r\ndelete volume override\r\nexit\r\n"); }
+				try { outp += "\r\n\r\n" + await RunDiskpartAsync(DiskpartScript.DeleteVolumeOverride(letter)); }
 				catch (Exception dex) { outp += "\r\n\r\ndiskpart: " + dex.Message; }
 			}
 			SetToolOutput("delete volume\r\n\r\n" + outp);
@@ -1235,7 +1235,7 @@ public partial class MainWindow
 		try
 		{
 			SetBusy(busy: true, string.Format(L("PtWorking"), L("PtActive")));
-			string outp = await RunDiskpartAsync($"select disk {disk.Number}\r\nselect partition 1\r\nactive\r\nexit\r\n");
+			string outp = await RunDiskpartAsync(DiskpartScript.SetFirstPartitionActive(disk.Number));
 			SetToolOutput("diskpart active\r\n\r\n" + outp);
 			// `select partition 1` on a disk that has none, and `active` itself, both fail while diskpart still
 			// exits 0 - so the flag is read back. This flow had no check of any kind: it announced the new state

@@ -6604,7 +6604,7 @@ public partial class MainWindow : Window, IComponentConnector
 	/// </summary>
 	private async Task<string> CleanDiskAsync(int diskNumber)
 	{
-		string script = $"select disk {diskNumber}\r\nclean\r\nexit\r\n";
+		string script = DiskpartScript.CleanDisk(diskNumber);
 		var log = new StringBuilder();
 		bool refused = false;
 		try { log.Append(await RunDiskpartAsync(script)); }
@@ -6684,7 +6684,7 @@ public partial class MainWindow : Window, IComponentConnector
 	/// </summary>
 	private async Task<string> CreateAndFormatAsync(int diskNumber, string fs, string label)
 	{
-		string create = $"select disk {diskNumber}\r\ncreate partition primary\r\nformat fs={fs} quick label={label}\r\nassign\r\nexit\r\n";
+		string create = DiskpartScript.CreateAndFormatPrimary(diskNumber, "", fs, label);
 		try { return await RunDiskpartAsync(create); }
 		catch (Exception ex)
 		{
@@ -6692,7 +6692,7 @@ public partial class MainWindow : Window, IComponentConnector
 			if (part < 0) throw;   // nothing was created, or Windows never surfaced it - that is a real failure
 			Log($"Disk {diskNumber}: diskpart created the partition but could not format it; formatting partition {part} now that its volume exists.");
 			return ex.Message + Environment.NewLine + await RunDiskpartAsync(
-				$"select disk {diskNumber}\r\nselect partition {part}\r\nformat fs={fs} quick label={label}\r\nassign\r\nexit\r\n");
+				DiskpartScript.FormatPartition(diskNumber, part, fs, label));
 		}
 	}
 
@@ -6730,7 +6730,7 @@ public partial class MainWindow : Window, IComponentConnector
 			{
 				await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command "
 					+ QuoteArgument($"Set-Disk -Number {diskNumber} -PartitionStyle {style}"));
-				try { await RunDiskpartAsync($"rescan\r\nexit\r\n"); } catch { }
+				try { await RunDiskpartAsync(DiskpartScript.Rescan()); } catch { }
 				await Task.Delay(2000);
 			}
 			catch (Exception ex) { Log($"Disk {diskNumber}: Set-Disk could not write a {style} table - {ex.Message}"); }
