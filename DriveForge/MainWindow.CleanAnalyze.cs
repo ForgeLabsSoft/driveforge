@@ -274,7 +274,7 @@ public partial class MainWindow
 		catch { return ""; }
 	}
 
-	
+
 	/// <summary>True for the single-file extraction base itself and anything under it. Fails CLOSED.</summary>
 	private static bool IsLiveProgramCodeDir(string dir)
 	{
@@ -288,7 +288,7 @@ public partial class MainWindow
 		catch { return true; }
 	}
 
-	
+
 	// Enumerates files safely (no throw) under a folder, optionally recursing, optionally by pattern.
 	private static IEnumerable<string> SafeFiles(string dir, string pattern = "*", bool recurse = true)
 	{
@@ -1111,7 +1111,7 @@ public partial class MainWindow
 		return full;
 	}
 
-	
+
 	[System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
 	private static extern uint GetLongPathName(string lpszShortPath, System.Text.StringBuilder lpszLongPath, uint cchBuffer);
 
@@ -1301,11 +1301,11 @@ public partial class MainWindow
 		catch { return ""; }
 	}
 
-	
+
 	[DllImport("kernel32.dll", SetLastError = true)]
 	private static extern bool GetFileInformationByHandle(SafeFileHandle hFile, out BY_HANDLE_FILE_INFORMATION info);
 
-	
+
 	/// <summary>
 	/// The file's PHYSICAL identity - volume serial number + file index - or "" when it cannot be read.
 	///
@@ -1328,7 +1328,7 @@ public partial class MainWindow
 		catch { return ""; }
 	}
 
-	
+
 	/// <summary>
 	/// Keeps one entry per PHYSICAL file: a path whose identity was already seen in this set is another name
 	/// for a file that is already listed, so it is dropped. Paths whose identity cannot be read are kept.
@@ -1346,7 +1346,7 @@ public partial class MainWindow
 		return kept;
 	}
 
-	
+
 	// "Keep 1 per set" with a rule: keep the newest / oldest / shortest-path copy, tick the rest for deletion,
 	// and mark the survivor green (Keep). Never leaves a set with everything ticked.
 	// True when the Dupes grid currently holds perceptual near-duplicates (review-only), not byte-identical ones.

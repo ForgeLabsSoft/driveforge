@@ -347,7 +347,7 @@ public partial class MainWindow
 		return -1L;
 	}
 
-	
+
 	/// <summary>
 	/// Deletes the volume with Windows' own partition API. Returns "" on success, else the reason.
 	///
@@ -369,7 +369,7 @@ public partial class MainWindow
 		catch (Exception ex) { return ex.Message; }
 	}
 
-	
+
 	/// <summary>
 	/// Resizes the volume with Windows' own partition API. Returns "" on success, else the reason.
 	///
@@ -395,7 +395,7 @@ public partial class MainWindow
 		catch (Exception ex) { return ex.Message; }
 	}
 
-	
+
 	// Grow or shrink a partition without destroying data. Windows' own partition API does the work, with
 	// diskpart shrink/extend kept as a fallback. Extend only fills unallocated space immediately AFTER the
 	// volume; shrink frees space at its end.

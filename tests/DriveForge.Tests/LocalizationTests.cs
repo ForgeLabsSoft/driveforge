@@ -709,7 +709,7 @@ public class LocalizationTests
 				|| m.Method.ToString().Contains("SendToRecycleBin"))
 			.ToList();
 		Assert.True(recycling.Count > 0, "No recycling flow found - this rule has stopped looking at anything.");
-		
+
 		// The key may be used in a helper the flow calls (the undo toast is one), so take one step in.
 		var bodies = new List<(string Where, string Code)>();
 		foreach (var (file, method, name) in recycling)
@@ -720,7 +720,7 @@ public class LocalizationTests
 				foreach (var (_, m2, n2) in SourceModel.Methods())
 					if (n2 == called) bodies.Add(($"{name} -> {n2}", m2.ToString()));
 		}
-		
+
 		var offenders = new List<string>();
 		foreach (var (where, code) in bodies)
 			foreach (Match use in Regex.Matches(code, @"L\(\s*""([A-Za-z0-9_]+)"""))
@@ -767,7 +767,7 @@ public class LocalizationTests
 		Assert.True(decl.Success,
 			"ContentVerifySampleEvery is gone - this rule no longer knows what the verifier samples.");
 		string every = decl.Groups[1].Value;
-		
+
 		var wrong = new List<string>();
 		foreach (string lang in Strings.Keys)
 		{

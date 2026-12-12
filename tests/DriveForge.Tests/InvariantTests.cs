@@ -812,7 +812,7 @@ public class InvariantTests
 	{
 		string src = Mw.MainWindowSource;
 		var problems = new List<string>();
-		
+
 		// Same comment/`rem` stripping as the convert rule above: this file carries prose that explains why
 		// the policy must NOT be used, and naming the rule is not the same as breaking it.
 		static bool IsProse(string src, int index)
@@ -824,7 +824,7 @@ public class InvariantTests
 			return trimmed.StartsWith("//") || trimmed.StartsWith("///")
 				|| trimmed.StartsWith("rem ", StringComparison.OrdinalIgnoreCase);
 		}
-		
+
 		// --- no diskpart script sets the machine's SAN policy ---------------------------------------
 		foreach (Match m in Regex.Matches(src, @"san\s+policy\s*=", RegexOptions.IgnoreCase))
 		{
@@ -834,7 +834,7 @@ public class InvariantTests
 				+ "selected disk online either - the policy only governs disks discovered later. Use `online "
 				+ "disk noerr` on the selected disk, as the rest of this file does.");
 		}
-		
+
 		// --- every SanPolicy WRITE targets the TARGET, never the running machine ---------------------
 		// A write, not a mention: this file also names SanPolicy=4 in a log line and in a report, and the
 		// first version of this rule flagged both. The two forms that actually set it are a `reg.exe add
@@ -859,7 +859,7 @@ public class InvariantTests
 			$"Only {writes} SanPolicy write(s) into a target; there were four - the two hive branches "
 			+ "(portable 4, internal install 1), the WinToGo re-assert, and the unattend.xml element. "
 			+ "Re-read this rule rather than leaving it passing over a scope that has moved.");
-		
+
 		// --- and the layout script onlines its own disk, so dropping the policy loses nothing --------
 		var layout = SourceModel.Methods()
 			.Where(m => m.Name == "BuildRealNtfsUsbLayoutDiskpartScript").ToArray();
@@ -870,7 +870,7 @@ public class InvariantTests
 			"The layout script no longer brings its selected disk online. That is the per-disk replacement "
 			+ "for the machine-wide SAN policy this rule forbids; without it, a target left offline by an "
 			+ "OfflineAll host silently fails every line after `select`.");
-		
+
 		Assert.True(problems.Count == 0,
 			"Something in this app writes the host machine's disk policy:\n  " + string.Join("\n  ", problems));
 	}
@@ -907,7 +907,7 @@ public class InvariantTests
 	{
 		string src = Mw.MainWindowSource;
 		var problems = new List<string>();
-		
+
 		// --- the verdict line -----------------------------------------------------------------------
 		// Every write of the failure verdict must choose its word from stopRequested. Matched on the
 		// statement, not the file, so a second site added later without the choice is caught.
@@ -926,7 +926,7 @@ public class InvariantTests
 		Assert.True(verdicts >= 2,
 			$"Only {verdicts} verdict-line write(s); there were two (the clone and the image install). "
 			+ "Re-read this rule rather than leaving it passing over a scope that has moved.");
-		
+
 		// --- the sound and the request for support --------------------------------------------------
 		var notify = SourceModel.Methods().Where(m => m.Name == "NotifyOperationDone").ToArray();
 		Assert.True(notify.Length == 1, $"expected one NotifyOperationDone, found {notify.Length}");
@@ -954,7 +954,7 @@ public class InvariantTests
 			if (!pair.Contains("!stopped", StringComparison.Ordinal))
 				problems.Add($"{what} is not held back on a Stop: {Trim120(bodyLines[at].Trim())}");
 		}
-		
+
 		// --- and the log file nobody asked for ------------------------------------------------------
 		var saver = SourceModel.Methods().Where(m => m.Name == "SaveLogToDesktop").ToArray();
 		Assert.True(saver.Length == 1, $"expected one SaveLogToDesktop, found {saver.Length}");
@@ -962,13 +962,13 @@ public class InvariantTests
 			"SaveLogToDesktop lost its Stop guard. Nine of its ten callers are catch blocks, which a Stop "
 			+ "reaches by design, so without the guard every Stop drops a log file on the Desktop with "
 			+ "nothing on screen to explain it.");
-		
+
 		// --- the word exists to choose ---------------------------------------------------------------
 		var en = ((Dictionary<string, Dictionary<string, string>>)Mw.Field("Strings"))["en"];
 		Assert.True(en.ContainsKey("ProgStopped") && en["ProgStopped"].Contains("{0}", StringComparison.Ordinal),
 			"ProgStopped is gone from the English table, so there is no honest word for the verdict line to "
 			+ "use. LocalizationTests covers the other sixteen.");
-		
+
 		Assert.True(problems.Count == 0,
 			"Something tells the person their own Stop was a failure:\n  " + string.Join("\n  ", problems));
 	}
@@ -997,14 +997,14 @@ public class InvariantTests
 			"The core no longer raises the chosen size to its own estimate. That raise is the reason this "
 			+ "rule exists; if it is gone, re-read the rule rather than leaving it passing over a scope that "
 			+ "has moved.");
-		
+
 		var click = SourceModel.Methods().Where(m => m.Name == "ExportVhdx_Click").ToArray();
 		Assert.True(click.Length == 1, $"expected one ExportVhdx_Click, found {click.Length}");
 		var chooser = click[0].Method.DescendantNodes().OfType<InvocationExpressionSyntax>()
 			.Where(i => i.Expression.ToString().EndsWith("ShowChooserDialog", StringComparison.Ordinal)).ToArray();
 		Assert.True(chooser.Length == 1,
 			$"ExportVhdx_Click should show exactly one chooser; found {chooser.Length}.");
-		
+
 		// The estimate has to be read BEFORE the list is shown, or the list cannot have been filtered by it.
 		var estimates = click[0].Method.DescendantNodes().OfType<InvocationExpressionSyntax>()
 			.Where(i => i.Expression.ToString().EndsWith("EstimateExportVhdxMaximumMb", StringComparison.Ordinal))
@@ -1012,7 +1012,7 @@ public class InvariantTests
 		Assert.True(estimates.Length >= 1,
 			"ExportVhdx_Click shows the size chooser without reading EstimateExportVhdxMaximumMb first, so "
 			+ "it is offering sizes the core will raise. Build the list from the estimate.");
-		
+
 		// ...and no fixed size is handed to the chooser as a literal: a literal was never filtered.
 		var literals = chooser[0].ArgumentList.DescendantNodes().OfType<LiteralExpressionSyntax>()
 			.Where(l => Regex.IsMatch(l.Token.ValueText ?? "", @"^\s*\d+\s*(GB|MB|TB)\s*$", RegexOptions.IgnoreCase))
@@ -1047,14 +1047,14 @@ public class InvariantTests
 		var est = SourceModel.Methods().Where(m => m.Name == "EstimateImagePayloadBytes").ToArray();
 		Assert.True(est.Length == 1,
 			$"expected one EstimateImagePayloadBytes - the single answer this rule is about - found {est.Length}.");
-		
+
 		// The floor has its own name and its own owner: it answers "how much room does an installed
 		// Windows need to RUN", which is a different question from "how much does this image need to
 		// land". Mixing them under one name is how the gate ended up quoting an install-media figure.
 		var floorOwner = SourceModel.Methods().Where(m => m.Name == "MinimumWindowsTargetBytes").ToArray();
 		Assert.True(floorOwner.Length == 1,
 			$"expected one MinimumWindowsTargetBytes, found {floorOwner.Length}.");
-		
+
 		// Everyone who asks either question asks one of those two. All three of these answered it
 		// themselves, and the third was found by this rule rather than by reading the flow.
 		foreach (string asker in new[] { "EstimateRequiredBytes", "CreateWindowsToGoFromImageAsync",
@@ -1074,7 +1074,7 @@ public class InvariantTests
 				$"{asker} works out how much room a Windows needs on its own again. That is how the gate came "
 					+ "to demand 64 GiB while the partition sizer asked for 40 GiB in the same run.");
 		}
-		
+
 		// No capacity requirement is a flat 64 GiB any more: in GiB that is 68.7e9 bytes, which no nominal
 		// 64 GB drive can satisfy. Matched on the literal shape this file writes GiB with.
 		string src = Mw.MainWindowSource;
@@ -1139,19 +1139,19 @@ public class InvariantTests
 		var owner = SourceModel.Methods().Where(m => m.Name == "ExpectedSha256For").ToArray();
 		Assert.True(owner.Length == 1,
 			$"expected one ExpectedSha256For - the one place that reads a published hash - found {owner.Length}.");
-		
+
 		var fetch = SourceModel.Methods().Where(m => m.Name == "EnsureVentoyAsync").ToArray();
 		Assert.True(fetch.Length == 1, $"expected one EnsureVentoyAsync, found {fetch.Length}");
 		var calls = fetch[0].Method.DescendantNodes().OfType<InvocationExpressionSyntax>().ToArray();
 		string[] names = calls.Select(c => c.Expression.ToString()).ToArray();
-		
+
 		Assert.True(names.Any(n => n.EndsWith("ExpectedSha256For", StringComparison.Ordinal)),
 			"EnsureVentoyAsync no longer reads the hash its publisher published, so the only thing standing "
 			+ "between a substituted download and an elevated whole-disk write is a signature check that "
 			+ "cannot succeed - measured: Ventoy2Disk.exe is NotSigned.");
 		Assert.True(fetch[0].Method.ToString().Contains("SHA256.Create", StringComparison.Ordinal),
 			"EnsureVentoyAsync no longer computes a SHA-256 of what it downloaded.");
-		
+
 		// Before the unpacking, not after: a check that runs once the files are already on disk has let
 		// the thing it was checking out of the box.
 		var extract = calls.Where(c => c.Expression.ToString().EndsWith("ExtractToDirectory", StringComparison.Ordinal)).ToArray();
@@ -1160,7 +1160,7 @@ public class InvariantTests
 		var hashRead = calls.Where(c => c.Expression.ToString().EndsWith("ExpectedSha256For", StringComparison.Ordinal)).ToArray();
 		Assert.True(hashRead[0].SpanStart < extract[0].SpanStart,
 			"The download is unpacked before it is checked against the published hash.");
-		
+
 		// And the signature gate is still there - this adds to it, it does not replace it. The day Ventoy
 		// starts signing its binaries, that check starts carrying information again.
 		// BOTH, not at least one: the binary just downloaded AND the one already in the cache. The cached
@@ -1195,14 +1195,14 @@ public class InvariantTests
 	{
 		string xaml = File.ReadAllText(Path.Combine(Mw.RepoRoot, "MainWindow.xaml"));
 		string custom = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "UiCustomization.cs"));
-		
+
 		// The menu, in XAML order: MenuItem headers and Separators both take a position.
 		int at = xaml.IndexOf("Name=\"RecoverMoreButton\"", StringComparison.Ordinal);
 		Assert.True(at >= 0, "RecoverMoreButton is gone from MainWindow.xaml.");
 		int menuEnd = xaml.IndexOf("</ContextMenu>", at, StringComparison.Ordinal);
 		Assert.True(menuEnd > at, "RecoverMoreButton no longer carries a ContextMenu.");
 		string block = xaml.Substring(at, menuEnd - at);
-		
+
 		var inXaml = new List<string?>();   // null = a Separator: it takes an index but has no header
 		foreach (Match m in Regex.Matches(block, @"<(MenuItem|Separator)\b([^>]*)>"))
 		{
@@ -1213,7 +1213,7 @@ public class InvariantTests
 		Assert.True(inXaml.Count >= 6,
 			$"The overflow menu has {inXaml.Count} entries; there were six. Re-read this rule rather than "
 			+ "leaving it passing over a scope that has moved.");
-		
+
 		// What UiCustomization assigns, index by index.
 		var problems = new List<string>();
 		int assigned = 0;
@@ -1801,12 +1801,12 @@ public class InvariantTests
 					constants.Add(v.Identifier.Text);
 			}
 			if (constants.Count == 0) continue;
-			
+
 			// A later assignment from something real is the flag being decided, which is the point.
 			foreach (var asg in method.DescendantNodes().OfType<AssignmentExpressionSyntax>())
 				if (asg.Left is IdentifierNameSyntax lid && asg.Right is not LiteralExpressionSyntax)
 					constants.Remove(lid.Identifier.Text);
-			
+
 			foreach (var cond in method.DescendantNodes().OfType<ConditionalExpressionSyntax>())
 			{
 				if (cond.Condition is not IdentifierNameSyntax flag
@@ -1852,7 +1852,7 @@ public class InvariantTests
 	public void ADiskStateIsReadBackBeforeItIsAnnounced()
 	{
 		string[] drivers = { "RunDiskpartAsync", "CleanDiskAsync", "CreateAndFormatAsync" };
-		
+
 		// Each announcement, and the reading that has to stand behind it.
 		var evidenceFor = new Dictionary<string, string[]>(StringComparer.Ordinal)
 		{
@@ -1868,7 +1868,7 @@ public class InvariantTests
 		// Backed by a measurement of the work rather than a reading of the disk - see above.
 		var measuredAsWork = new HashSet<string>(StringComparer.Ordinal)
 			{ "MvDone", "SsdDone" };
-		
+
 		// The English block, read the way LocalizationTests reads it: the runtime object, not the source.
 		var en = ((Dictionary<string, Dictionary<string, string>>)Mw.Field("Strings"))["en"];
 		var missing = new List<string>();
@@ -1878,10 +1878,10 @@ public class InvariantTests
 			string code = method.ToString();
 			if (name is "RunDiskpartAsync" or "CleanDiskAsync" or "CreateAndFormatAsync") continue;
 			if (!drivers.Any(d => code.Contains(d + "("))) continue;
-			
+
 			var keys = Regex.Matches(code, @"L\(\s*""([A-Za-z0-9_]+)""")
 				.Select(m => m.Groups[1].Value).Distinct().ToList();
-			
+
 			// Completeness: an announcement opening with "Done" has to be classified one way or the other, so a
 			// new one cannot arrive unguarded.
 			foreach (string key in keys)
@@ -1891,7 +1891,7 @@ public class InvariantTests
 				if (evidenceFor.ContainsKey(key) || measuredAsWork.Contains(key)) continue;
 				unclassified.Add($"{name} -> {key}: \"{text}\"");
 			}
-			
+
 			foreach (string key in keys)
 			{
 				if (!evidenceFor.TryGetValue(key, out string[]? needed)) continue;
@@ -1901,7 +1901,7 @@ public class InvariantTests
 					+ string.Join(" or ", absent));
 			}
 		}
-		
+
 		Assert.True(unclassified.Count == 0,
 			"A diskpart flow announces something new. Say which it is - a state diskpart was asked for (add it"
 				+ " to evidenceFor with the reading that proves it) or work the flow measured itself (add it to"
@@ -1974,14 +1974,14 @@ public class InvariantTests
 					|| ma.Expression.ToString() is not ("string" or "String")) continue;
 				var args = call.ArgumentList.Arguments;
 				if (args.Count == 0) continue;
-				
+
 				// The first argument has to be an L(...) lookup for this to be checkable.
 				if (args[0].Expression is not InvocationExpressionSyntax look
 					|| (look.Expression as IdentifierNameSyntax)?.Identifier.Text != "L") continue;
 				var keys = Regex.Matches(look.ToString(), "\"([A-Za-z0-9_]+)\"")
 					.Select(m => m.Groups[1].Value).Distinct().ToList();
 				if (keys.Count == 0) continue;
-				
+
 				int given = args.Count - 1;
 				foreach (string key in keys)
 				{
@@ -2026,7 +2026,7 @@ public class InvariantTests
 				var keys = Regex.Matches(look.ToString(), "\"([A-Za-z0-9_]+)\"")
 					.Select(m => m.Groups[1].Value).Distinct().ToList();
 				if (keys.Count == 0) continue;
-				
+
 				// Inside a string.Format anywhere above? Then it is being formatted.
 				bool formatted = false;
 				for (SyntaxNode? p = look.Parent; p != null; p = p.Parent)
@@ -2038,7 +2038,7 @@ public class InvariantTests
 					{ formatted = true; break; }
 				}
 				if (formatted) continue;
-				
+
 				foreach (string key in keys)
 				{
 					string? text = EnglishOf(key);
@@ -2088,7 +2088,7 @@ public class InvariantTests
 		}
 		Assert.True(blobs.Count > 5,
 			$"only {blobs.Count} source files found - the scan is not looking where it should.");
-		
+
 		var dead = new List<string>();
 		foreach (var (file, method, name) in SourceModel.Methods())
 		{
@@ -2097,7 +2097,7 @@ public class InvariantTests
 			if (!mods.Contains("private") && !mods.Contains("internal")) continue;
 			// A constructor is called by `new Type(...)`, which does not carry the member's name.
 			if (method is ConstructorDeclarationSyntax) continue;
-			
+
 			int uses = blobs.Sum(b => Regex.Matches(b, @"\b" + Regex.Escape(name) + @"\b").Count);
 			if (uses > 1) continue;
 			dead.Add($"{SourceModel.Where(file, method)} {name}");
@@ -2131,16 +2131,16 @@ public class InvariantTests
 	{
 		string code = Mw.MainWindowSource;
 		string xaml = File.ReadAllText(Path.Combine(Mw.RepoRoot, "MainWindow.xaml"));
-		
+
 		// The constants the dispatcher switches on.
 		var tools = Regex.Matches(code, @"private const int (Tool[A-Za-z]+) = \d+;")
 			.Select(m => m.Groups[1].Value).Distinct().ToList();
 		Assert.True(tools.Count >= 5, $"only {tools.Count} Tool* constants found - the scan is wrong.");
-		
+
 		// Click="Handler" in the XAML.
 		var wired = Regex.Matches(xaml, @"Click=""([A-Za-z0-9_]+)""")
 			.Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
-		
+
 		var unreachable = new List<string>();
 		foreach (string tool in tools)
 		{
@@ -2511,7 +2511,7 @@ public class InvariantTests
 
 		// And everything that answers the question asks that helper - or asks Recoverable itself, where it is
 		// deciding about the VISIBLE rows rather than the picked ones.
-		string[] consumers = { "RecoverButton_Click", "RecoverZip_Click", 
+		string[] consumers = { "RecoverButton_Click", "RecoverZip_Click",
 			"UpdateRecoverSelectionInfo", "RecoverGallery_Click", "RecoverSelectAll_Click" };
 		List<string> problems = new List<string>();
 		foreach (string name in consumers)
@@ -3893,7 +3893,7 @@ public class InvariantTests
 			["StatusText"] = "persisted under the DTO's older name Status - the sentence a pre-v3 scan rendered",
 			["Files"] = "carried as List<SessionFileDto>, one DTO per row, rather than as a single member",
 		};
-		
+
 		var pairs = new[] { ("DeletedFile", "SessionFileDto"), ("NtfsScanResult", "SessionDto") };
 		var problems = new List<string>();
 		foreach (var (runtime, dto) in pairs)
@@ -3965,7 +3965,7 @@ public class InvariantTests
 		var hit = SourceModel.Methods().Where(m => m.Name == "ReportCrash").ToArray();
 		Assert.True(hit.Length == 1, $"Expected one ReportCrash, found {hit.Length}.");
 		string code = hit[0].Method.ToString();
-		
+
 		int gate = code.IndexOf("_shuttingDown", StringComparison.Ordinal);
 		int dialog = code.IndexOf("MessageBox.Show", StringComparison.Ordinal);
 		int log = code.IndexOf("AppendAllText", StringComparison.Ordinal);
@@ -4034,14 +4034,14 @@ public class InvariantTests
 		string code = string.Join(" ", hit[0].Method.ToString()
 			.Split('\n')
 			.Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
-		
+
 		Assert.False(code.Contains("shrink querymax", StringComparison.Ordinal),
 			"The shrink limit is being read from diskpart again. Measured: it answers 0 MB on a volume with "
 				+ "622 MB of headroom, and that number goes straight into the prompt the person reads.");
 		Assert.True(code.Contains("VolumeMinSizeBytesAsync", StringComparison.Ordinal),
 			"The shrink limit no longer comes from Get-PartitionSupportedSize, so the max in the prompt is "
 				+ "nobody's measurement.");
-		
+
 		int api = code.IndexOf("ResizeVolumeApiAsync", StringComparison.Ordinal);
 		int dp = code.IndexOf("RunDiskpartAsync", StringComparison.Ordinal);
 		Assert.True(api >= 0, "The resize no longer goes through Windows' own partition API, which is the only "
@@ -4050,7 +4050,7 @@ public class InvariantTests
 			+ "over a scope that has moved.");
 		Assert.True(api < dp, "diskpart is tried before the API. It refuses both directions on a virtual disk, "
 			+ "so leading with it is how the tool came to do nothing at all there.");
-		
+
 		// The arbiter: the real size, read before AND after, whichever engine ran.
 		//
 		// By ROLE, not by count. "At least two calls to VolumeSizeBytesAsync" passed with the AFTER read
@@ -4095,10 +4095,10 @@ public class InvariantTests
 				.Split('\n')
 				.Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
 		}
-		
+
 		string one = Body("SecureDeleteFile") + " " + Body("CleanSecureDelete_Click");
 		string folder = Body("ShredOne");
-		
+
 		// 1. the link refusal
 		Assert.True(folder.Contains("IsFileLink(", StringComparison.Ordinal),
 			"The folder shredder no longer checks for a link. Re-read this rule rather than leaving it "
@@ -4106,14 +4106,14 @@ public class InvariantTests
 		Assert.True(one.Contains("IsFileLink(", StringComparison.Ordinal),
 			"The single-file secure delete does not check for a link, so overwriting through one would zero the "
 				+ "file it points at - possibly on another drive - and then report a secure delete.");
-		
+
 		// 2. the alternate data streams
 		Assert.True(folder.Contains("EnumerateAdsOpenPaths", StringComparison.Ordinal),
 			"The folder shredder no longer overwrites alternate data streams. Re-read this rule.");
 		Assert.True(one.Contains("EnumerateAdsOpenPaths", StringComparison.Ordinal),
 			"The single-file secure delete overwrites only the main stream, so an alternate stream's data "
 				+ "survives under a message that says the file was securely deleted.");
-		
+
 		// 3. the name, masked before the delete - by ROLE: the rename must be what gets deleted
 		Assert.True(folder.Contains("File.Move(", StringComparison.Ordinal),
 			"The folder shredder no longer masks the file name before deleting. Re-read this rule.");

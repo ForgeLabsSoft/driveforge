@@ -380,7 +380,7 @@ public partial class MainWindow : Window, IComponentConnector
 		disk = ResolveScheduledTarget(name, serial, size, Log);
 		return true;
 	}
-	
+
 	/// <summary>
 	/// How close a connected disk's size must be to the size recorded when the clone was scheduled for it to be
 	/// the SAME drive.
@@ -397,7 +397,7 @@ public partial class MainWindow : Window, IComponentConnector
 		long slack = Math.Min(64L * 1024 * 1024, Math.Max(1L * 1024 * 1024, recorded / 100));
 		return Math.Abs(actual - recorded) <= slack;
 	}
-	
+
 	/// <summary>
 	/// The ONE place that decides which connected disk a scheduled clone belongs to. Both the unattended run and
 	/// the offer shown at startup go through it, because they are the same question and a wrong answer to either
@@ -1907,7 +1907,7 @@ public partial class MainWindow : Window, IComponentConnector
 	/// </summary>
 	private string StopPromptBody(string fallbackKey) =>
 		string.IsNullOrWhiteSpace(_operationStatusText) ? L(fallbackKey) : _operationStatusText;
-	
+
 	private async void StopButton_Click(object sender, RoutedEventArgs e)
 	{
 		Process? process = activeProcess;

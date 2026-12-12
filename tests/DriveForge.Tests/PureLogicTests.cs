@@ -376,11 +376,11 @@ public class PureLogicTests
 			File.WriteAllText(fCod, "x");
 			File.WriteAllText(fGunoi, "x");
 			File.WriteAllText(fInBaza, "x");
-			
+
 			// The sweep, exactly as the Temp category runs it.
 			var swept = new HashSet<string>(
 				Mw.Call<IEnumerable<string>>("SafeFiles", temp, "*", true), StringComparer.OrdinalIgnoreCase);
-			
+
 			Assert.True(swept.Contains(fGunoi),
 				"The sweep no longer picks up ordinary temp files, so this test is proving nothing. "
 					+ "Re-read it rather than leaving it passing over a scope that has moved.");
@@ -388,7 +388,7 @@ public class PureLogicTests
 				$"The clean sweep still reaches into {baza} - the folder a single-file .NET app unpacks itself "
 					+ "into and runs from. Deleting that under a live process is what made a user's DriveForge throw "
 					+ "DllNotFoundException on exit, and it would do the same to any other single-file app running.");
-			
+
 			// And the other way in: handed the base directly, it must refuse to enumerate it at all.
 			var direct = new HashSet<string>(
 				Mw.Call<IEnumerable<string>>("SafeFiles", baza, "*", true), StringComparer.OrdinalIgnoreCase);
