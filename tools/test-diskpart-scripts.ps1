@@ -1,4 +1,4 @@
-# Manual check of the diskpart scripts in DriveForge\DiskpartScript.cs against ONE disposable disk.
+# Manual check of the diskpart scripts in DriveForge\DiskpartScript.cs against ONE disposable disk (19 steps: the ten\r\n# single-purpose scripts, the two USB layouts, and a throw-away VHDX in TEMP for the attach, GPT layout and detach scripts).
 # Run from an elevated PowerShell:
 #   powershell -ExecutionPolicy Bypass -File .\test-diskpart-scripts.ps1
 #
@@ -46,6 +46,8 @@ function Invoke-Diskpart([string]$script) {
         $out = & diskpart.exe /s $f 2>&1 | Out-String
         $code = $LASTEXITCODE
     } finally { Remove-Item $f -Force -ErrorAction SilentlyContinue }
+    Add-Content -Path $log -Value ("--- script sent:
+" + $script.Trim()) -Encoding ASCII
     Add-Content -Path $log -Value ("--- diskpart exit {0}`r`n{1}" -f $code, $out.Trim()) -Encoding ASCII
     return $code
 }
@@ -90,6 +92,54 @@ if (-not $gone) {
 Step 'CreateAndFormatPrimary (fat32)' ("select disk $DiskNumber${nl}create partition primary size=2048${nl}format fs=fat32 quick label=DFTEST2${nl}assign${nl}exit${nl}") { $v = Vol1; $v.FileSystem -eq 'FAT32' -and $v.FileSystemLabel -eq 'DFTEST2' }
 Step 'FormatPartition (ntfs)' ("select disk $DiskNumber${nl}select partition 1${nl}format fs=ntfs quick label=DFTEST3${nl}assign${nl}exit${nl}") { $v = Vol1; $v.FileSystem -eq 'NTFS' -and $v.FileSystemLabel -eq 'DFTEST3' }
 Step 'Rescan' ("rescan${nl}exit${nl}") { $true }
+# ---- the layout and virtual-disk scripts (moved into DiskpartScript.cs; same text as there) ----
+$q = [char]34
+function Get-FreeLetter([char[]]$skip = @()) {
+    # @() around each side: with a single volume the left side is a lone char, and char + char[] is not an array concatenation.
+    $used = @(@(Get-Volume | Where-Object DriveLetter | ForEach-Object { [char]$_.DriveLetter }) + @($skip))
+    foreach ($c in [char[]](90..68)) { if ($used -notcontains $c) { return $c } }
+    throw 'No free drive letter.'
+}
+Step 'CleanDisk (before layouts)' ("select disk $DiskNumber${nl}clean${nl}exit${nl}") { @(Get-Partition -DiskNumber $DiskNumber -ErrorAction SilentlyContinue).Count -eq 0 }
+
+$bl = Get-FreeLetter; $wl = Get-FreeLetter @($bl)
+Step 'BuildRealNtfsUsbLayout' ("select disk $DiskNumber${nl}attributes disk clear readonly noerr${nl}online disk noerr${nl}attributes disk clear readonly noerr${nl}detail disk${nl}rem MBR layout${nl}create partition primary size=350 align=1024${nl}format quick fs=fat32 label=${q}WINUSB-BOOT${q}${nl}assign letter=$bl${nl}active${nl}create partition primary align=1024${nl}format quick fs=ntfs unit=64K label=${q}Windows${q}${nl}assign letter=$wl${nl}list volume${nl}exit") {
+    $ps = @(Get-Partition -DiskNumber $DiskNumber | Sort-Object PartitionNumber)
+    $vb = Get-Volume -DriveLetter $bl; $vw = Get-Volume -DriveLetter $wl
+    $bs = (Get-CimInstance Win32_Volume -Filter ("DriveLetter='{0}:'" -f $wl)).BlockSize
+    ($ps.Count -eq 2) -and $ps[0].IsActive -and ($vb.FileSystem -eq 'FAT32') -and ($vb.FileSystemLabel -eq 'WINUSB-BOOT') -and ($vw.FileSystem -eq 'NTFS') -and ($vw.FileSystemLabel -eq 'Windows') -and ($bs -eq 65536)
+}
+Step 'CleanDisk (between layouts)' ("select disk $DiskNumber${nl}clean${nl}exit${nl}") { @(Get-Partition -DiskNumber $DiskNumber -ErrorAction SilentlyContinue).Count -eq 0 }
+
+$bl = Get-FreeLetter; $wl = Get-FreeLetter @($bl); $dl = Get-FreeLetter @($bl, $wl)
+Step 'BuildWindowsToGo (size + data)' ("select disk $DiskNumber${nl}convert mbr noerr${nl}create partition primary size=300 align=1024${nl}format quick fs=fat32 label=${q}WINTOGO${q}${nl}active${nl}assign letter=$bl${nl}create partition primary size=2048 align=1024${nl}format quick fs=ntfs unit=64K label=${q}Windows${q}${nl}assign letter=$wl${nl}create partition primary align=1024${nl}format quick fs=ntfs label=${q}Data${q}${nl}assign letter=$dl${nl}exit") {
+    $ps = @(Get-Partition -DiskNumber $DiskNumber | Sort-Object PartitionNumber)
+    ($ps.Count -eq 3) -and $ps[0].IsActive -and ((Get-Volume -DriveLetter $bl).FileSystemLabel -eq 'WINTOGO') -and ((Get-Volume -DriveLetter $wl).FileSystemLabel -eq 'Windows') -and ((Get-Volume -DriveLetter $dl).FileSystemLabel -eq 'Data') -and ($ps[1].Size -lt 2.2GB)
+}
+Step 'CleanDisk (after layouts)' ("select disk $DiskNumber${nl}clean${nl}exit${nl}") { @(Get-Partition -DiskNumber $DiskNumber -ErrorAction SilentlyContinue).Count -eq 0 }
+
+# A virtual disk of our own in TEMP: it lets the VHDX scripts run on real storage without touching another physical disk.
+$vhd = Join-Path $env:TEMP ('df-hwtest-' + [guid]::NewGuid().ToString('N') + '.vhdx')
+try {
+    Step 'BuildAttachBlankVhdx' ("create vdisk file=${q}$vhd${q} maximum=1024 type=expandable${nl}select vdisk file=${q}$vhd${q}${nl}attach vdisk${nl}attributes disk clear readonly noerr${nl}online disk noerr${nl}attributes disk clear readonly noerr${nl}detail vdisk${nl}exit") { (Get-DiskImage -ImagePath $vhd).Attached }
+    $vn = (Get-DiskImage -ImagePath $vhd | Get-Disk).Number
+    $vd = Get-Disk -Number $vn
+    if ($vn -eq $DiskNumber -or $vd.IsSystem -or $vd.IsBoot -or $vd.BusType -ne 'File Backed Virtual') { throw "Refusing: disk $vn is not the test virtual disk." }
+    Initialize-Disk -Number $vn -PartitionStyle GPT
+    $el = Get-FreeLetter; $wl2 = Get-FreeLetter @($el)
+    Step 'BuildLayOutBootableVhdx' ("select disk $vn${nl}create partition efi size=100${nl}format quick fs=fat32 label=${q}System${q}${nl}assign letter=$el${nl}create partition msr size=128${nl}create partition primary${nl}format quick fs=ntfs label=${q}Windows${q}${nl}assign letter=$wl2${nl}exit") {
+        Update-HostStorageCache
+        $ps = @(Get-Partition -DiskNumber $vn | Sort-Object PartitionNumber)
+        Add-Content -Path $log -Value ('   partitions seen: ' + (($ps | ForEach-Object { '{0}:{1}:{2}MB' -f $_.PartitionNumber, $_.Type, [int]($_.Size/1MB) }) -join ', ')) -Encoding ASCII
+        # Initialize-Disk (what the app uses to make the table) already adds a 16 MB MSR, so the disk ends with two Reserved partitions. The ESP is not given a letter: Windows does not mount an EFI System partition on a file-backed disk, and the app does not need it to.
+        $sys = @($ps | Where-Object Type -eq 'System'); $res = @($ps | Where-Object Type -eq 'Reserved'); $win = @($ps | Where-Object Type -eq 'Basic')
+        ($sys.Count -eq 1) -and ([int]($sys[0].Size/1MB) -eq 100) -and ($res.Count -ge 1) -and ($win.Count -eq 1) -and ((Get-Volume -DriveLetter $wl2).FileSystem -eq 'NTFS') -and ((Get-Volume -DriveLetter $wl2).FileSystemLabel -eq 'Windows') -and ((Get-Disk -Number $vn).PartitionStyle -eq 'GPT') -and (@(Get-Volume | Where-Object { $_.FileSystemLabel -eq 'System' -and $_.FileSystem -eq 'FAT32' }).Count -ge 1)
+    }
+    Step 'BuildDetachVhdx' ("select vdisk file=${q}$vhd${q}${nl}detach vdisk${nl}exit") { -not (Get-DiskImage -ImagePath $vhd).Attached }
+} finally {
+    Dismount-DiskImage -ImagePath $vhd -ErrorAction SilentlyContinue | Out-Null
+    Remove-Item $vhd -Force -ErrorAction SilentlyContinue
+}
 # put the disk back to one empty NTFS partition, as it was
 Step 'CleanDisk (restore)' ("select disk $DiskNumber${nl}clean${nl}exit${nl}") { @(Get-Partition -DiskNumber $DiskNumber -ErrorAction SilentlyContinue).Count -eq 0 }
 Step 'CreateAndFormatPrimary (restore)' ("select disk $DiskNumber${nl}create partition primary${nl}format fs=ntfs quick label=" + [char]34 + "New Volume" + [char]34 + "${nl}assign${nl}exit${nl}") { $v = Vol1; $v.FileSystem -eq 'NTFS' -and $v.DriveLetter }

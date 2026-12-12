@@ -139,4 +139,35 @@ public class DiskpartScriptTests
 		for (int k = 0; k < scripts.Length; k++)
 			foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(scripts[k], @"select disk (\d+)"))
 				Assert.Equal(given[k], int.Parse(m.Groups[1].Value));
+	}
+
+	/// <summary>
+	/// tools/test-diskpart-scripts.ps1 types the scripts out again (PowerShell 5.1 cannot load this assembly), so
+	/// this ties the lines that matter to what the C# builders say, and fails if either side is edited alone.
+	/// </summary>
+	[Fact]
+	public void TheHardwareScriptStillUsesTheTextTheBuildersProduce()
+	{
+		string ps1 = File.ReadAllText(Path.Combine(Mw.RepoRoot, "tools", "test-diskpart-scripts.ps1"));
+		string Normalise(string s) => s.Replace("\"", "${q}");
+		var checks = new[]
+		{
+			DiskpartScript.BuildWindowsToGoDiskpartScript(1, 'S', 'W', 2048, 'X'),
+			DiskpartScript.BuildLayOutBootableVhdxDiskpartScript(1, 'S', 'W'),
+			DiskpartScript.BuildAttachBlankVhdxDiskpartScript(@"C:\x.vhdx", 1024),
+			DiskpartScript.BuildDetachVhdxDiskpartScript(@"C:\x.vhdx"),
+			DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(1, 'S', 'W'),
+		};
+		var wanted = new[]
+		{
+			"create partition primary size=300 align=1024", "format quick fs=fat32 label=${q}WINTOGO${q}", "format quick fs=ntfs unit=64K label=${q}Windows${q}",
+			"create partition efi size=100", "create partition msr size=128", "format quick fs=fat32 label=${q}System${q}",
+			"type=expandable", "attach vdisk", "detail vdisk", "detach vdisk",
+			"create partition primary size=350 align=1024", "format quick fs=fat32 label=${q}WINUSB-BOOT${q}",
+		};
+		foreach (string w in wanted)
+		{
+			Assert.Contains(w, ps1);
+			Assert.True(checks.Any(c => Normalise(c).Contains(w)), "the C# builders no longer produce: " + w);
+		}
 	}}
