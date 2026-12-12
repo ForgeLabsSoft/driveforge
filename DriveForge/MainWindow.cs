@@ -4769,12 +4769,7 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private async Task<List<DiskItem>> GetDisksAsync()
 	{
-		// MediaType MUST come from Get-PhysicalDisk, not Get-Disk: MSFT_Disk reports "Unknown"/"Unspecified" for
-		// virtually every real drive (verified on this machine: an Intel NVMe SSD and USB SSDs ALL reported
-		// MediaType=Unknown via Get-Disk, while Get-PhysicalDisk correctly said SSD). Reading the Get-Disk value
-		// meant DetectWipeMedia could never return Hdd, so secure-delete's overwrite pass was unreachable on every
-		// spinning disk, and the free-space wipe showed the "flash is unreliable" banner even on a real HDD.
-		string value = "$phys = @(Get-PhysicalDisk -ErrorAction SilentlyContinue)\n$disks = Get-Disk | Sort-Object Number | ForEach-Object {\n  $d = $_\n  $parts = @(Get-Partition -DiskNumber $d.Number -ErrorAction SilentlyContinue)\n  $p = $phys | Where-Object { $_.DeviceId -eq [string]$d.Number } | Select-Object -First 1\n  if (-not $p) { $p = $phys | Where-Object { $_.FriendlyName -eq $d.FriendlyName } | Select-Object -First 1 }\n  $mt = 'Unknown'\n  if ($p -and $null -ne $p.MediaType) { $mt = $p.MediaType.ToString() }\n  if ($mt -eq 'Unspecified' -or $mt -eq '0') { $mt = 'Unknown' }\n  if ($mt -eq 'Unknown' -and $null -ne $d.MediaType) { $mt = $d.MediaType.ToString() }\n  [pscustomobject]@{\n    Number = $d.Number\n    FriendlyName = if ($null -ne $d.FriendlyName) { $d.FriendlyName.ToString() } else { ('Disk ' + $d.Number) }\n    SerialNumber = $d.SerialNumber\n    DevicePath = if ($null -ne $d.Path) { $d.Path.ToString() } else { '' }\n    BusType = if ($null -ne $d.BusType) { $d.BusType.ToString() } else { 'Unknown' }\n    MediaType = $mt\n    HealthStatus = if ($null -ne $d.HealthStatus) { $d.HealthStatus.ToString() } else { 'Unknown' }\n    OperationalStatus = ($d.OperationalStatus | ForEach-Object { if ($null -ne $_) { $_.ToString() } }) -join ', '\n    Size = [int64]$d.Size\n    IsBoot = [bool]$d.IsBoot\n    IsSystem = [bool]$d.IsSystem\n    PartitionStyle = if ($null -ne $d.PartitionStyle) { $d.PartitionStyle.ToString() } else { 'Unknown' }\n    DriveLetters = @($parts | Where-Object DriveLetter | ForEach-Object { $_.DriveLetter.ToString() })\n  }\n}\n$disks | ConvertTo-Json -Depth 4";
+		string value = DiskQuery.EnumerationScript;
 		string raw = await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(value));
 		string text = ExtractJsonPayload(raw);
 		// Distinguish "enumerated zero disks" from "no JSON ever came back". PowerShell exits 0 when a cmdlet in a
@@ -4786,74 +4781,9 @@ public partial class MainWindow : Window, IComponentConnector
 		// (error status + bounded auto-retry) runs. A real machine running Windows always has at least one disk.
 		if (text == "[]" && !raw.TrimStart().StartsWith("[") && !raw.TrimStart().StartsWith("{"))
 			throw new UserFacingException(L("ErrNoDiskInfo") + Environment.NewLine + Environment.NewLine + L("ErrDetail") + Environment.NewLine + raw.Trim());
-		List<DiskItem> list = new List<DiskItem>();
-		using JsonDocument jsonDocument = JsonDocument.Parse(string.IsNullOrWhiteSpace(text) ? "[]" : text);
-		JsonElement rootElement = jsonDocument.RootElement;
-		IEnumerable<JsonElement> enumerable2;
-		if (rootElement.ValueKind != JsonValueKind.Array)
-		{
-			IEnumerable<JsonElement> enumerable = new JsonElement[1] { rootElement };
-			enumerable2 = enumerable;
-		}
-		else
-		{
-			IEnumerable<JsonElement> enumerable = rootElement.EnumerateArray();
-			enumerable2 = enumerable;
-		}
-		foreach (JsonElement item in enumerable2)
-		{
-			int @int = item.GetProperty("Number").GetInt32();
-			string jsonString = GetJsonString(item, "FriendlyName", "Disk " + @int);
-			string jsonString2 = GetJsonString(item, "BusType", "Unknown");
-			string jsonString3 = GetJsonString(item, "MediaType", "Unknown");
-			string jsonString4 = GetJsonString(item, "HealthStatus", "Unknown");
-			string jsonString5 = GetJsonString(item, "OperationalStatus", "Unknown");
-			long int2 = item.GetProperty("Size").GetInt64();
-			bool jsonBool = GetJsonBool(item, "IsBoot");
-			bool jsonBool2 = GetJsonBool(item, "IsSystem");
-			string jsonString6 = GetJsonString(item, "PartitionStyle", "Unknown");
-			string jsonSerial = GetJsonString(item, "SerialNumber", "").Trim();
-			string jsonDevicePath = GetJsonString(item, "DevicePath", "").Trim();
-			List<char> list2 = new List<char>();
-			if (item.TryGetProperty("DriveLetters", out var value2))
-			{
-				if (value2.ValueKind == JsonValueKind.Array)
-				{
-					foreach (JsonElement item2 in value2.EnumerateArray())
-					{
-						string text2 = item2.GetString();
-						if (!string.IsNullOrWhiteSpace(text2))
-						{
-							char c = char.ToUpperInvariant(text2.Trim()[0]);
-							if (c >= 'A' && c <= 'Z')
-							{
-								list2.Add(c);
-							}
-						}
-					}
-				}
-				else if (value2.ValueKind == JsonValueKind.String)
-				{
-					string text3 = value2.GetString();
-					if (!string.IsNullOrWhiteSpace(text3))
-					{
-						char c2 = char.ToUpperInvariant(text3.Trim()[0]);
-						if (c2 >= 'A' && c2 <= 'Z')
-						{
-							list2.Add(c2);
-						}
-					}
-				}
-			}
-			if (jsonBool || jsonBool2)
-			{
-				list.Add(new DiskItem(@int, jsonString, jsonString2, jsonString3, jsonString4, jsonString5, int2, jsonString6, IsSystem: true, list2) { Serial = jsonSerial, DevicePath = jsonDevicePath });
-			}
-			else
-			{
-				list.Add(new DiskItem(@int, jsonString, jsonString2, jsonString3, jsonString4, jsonString5, int2, jsonString6, IsSystem: false, list2) { Serial = jsonSerial, DevicePath = jsonDevicePath });
-			}
-		}
+		List<DiskItem> list = DiskQuery.Parse(text)
+			.Select(d => new DiskItem(d.Number, d.FriendlyName, d.BusType, d.MediaType, d.HealthStatus, d.OperationalStatus, d.Size, d.PartitionStyle, d.IsSystem, d.DriveLetters) { Serial = d.Serial, DevicePath = d.DevicePath })
+			.ToList();
 		// System / currently-running disks are SHOWN (so diagnostics, recover, clean traces and clone-as-source work
 		// on them) but sorted LAST so a safe non-system disk stays the default selection. Every destructive path
 		// (StartButton target, Format, Wipe, Shred, Partition, Capacity, Test boot, Multi-boot) independently blocks
@@ -8106,29 +8036,7 @@ public partial class MainWindow : Window, IComponentConnector
 		return value.ToString();
 	}
 
-	private static string ExtractJsonPayload(string output)
-	{
-		// PowerShell can print a warning/verbose line (which may contain a stray '{' or '[') BEFORE the JSON.
-		// ConvertTo-Json is always the last statement, so take from the first line that actually STARTS with a
-		// bracket — this skips such prefixes instead of latching onto a bracket buried in a warning message.
-		string[] lines = output.Replace("\r\n", "\n").Split('\n');
-		for (int i = 0; i < lines.Length; i++)
-		{
-			string t = lines[i].TrimStart();
-			if (t.StartsWith("{") || t.StartsWith("["))
-				return string.Join("\n", lines.Skip(i)).Trim();
-		}
-		return "[]";
-	}
-
-	private static bool GetJsonBool(JsonElement element, string name)
-	{
-		if (element.TryGetProperty(name, out var value))
-		{
-			return value.ValueKind == JsonValueKind.True;
-		}
-		return false;
-	}
+	private static string ExtractJsonPayload(string output) => DiskQuery.ExtractJsonPayload(output);
 
 	private static void TryDeleteFile(string path)
 	{
