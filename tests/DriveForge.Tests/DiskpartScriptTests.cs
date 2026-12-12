@@ -92,4 +92,51 @@ public class DiskpartScriptTests
 			.ToList();
 		Assert.True(offenders.Count == 0, "Use DiskpartScript for these, so DiskpartScriptTests pins them:\n  " + string.Join("\n  ", offenders));
 	}
-}
+
+	// ---- the five builders that used to live in the window. Pinned as they are, which is not uniform: these end
+	// with "exit" and no final line break (diskpart accepts both), unlike the shorter builders above.
+
+	[Fact]
+	public void WindowsToGo_MakesAnMbrDiskWithAFat32BootPartitionThenWindows() =>
+		Assert.Equal("select disk 3\r\nconvert mbr noerr\r\ncreate partition primary size=300 align=1024\r\nformat quick fs=fat32 label=\"WINTOGO\"\r\nactive\r\nassign letter=S\r\n" +
+			"create partition primary align=1024\r\nformat quick fs=ntfs unit=64K label=\"Windows\"\r\nassign letter=W\r\nexit",
+			DiskpartScript.BuildWindowsToGoDiskpartScript(3, 'S', 'W'));
+
+	[Fact]
+	public void WindowsToGo_WithASizeAndADataLetter_AddsABoundedWindowsAndADataPartition() =>
+		Assert.Equal("select disk 3\r\nconvert mbr noerr\r\ncreate partition primary size=300 align=1024\r\nformat quick fs=fat32 label=\"WINTOGO\"\r\nactive\r\nassign letter=S\r\n" +
+			"create partition primary size=40000 align=1024\r\nformat quick fs=ntfs unit=64K label=\"Windows\"\r\nassign letter=W\r\n" +
+			"create partition primary align=1024\r\nformat quick fs=ntfs label=\"Data\"\r\nassign letter=X\r\nexit",
+			DiskpartScript.BuildWindowsToGoDiskpartScript(3, 'S', 'W', 40000, 'X'));
+
+	[Fact]
+	public void DetachVhdx_NamesTheFileInQuotes() =>
+		Assert.Equal("select vdisk file=\"C:\\a b\\x.vhdx\"\r\ndetach vdisk\r\nexit", DiskpartScript.BuildDetachVhdxDiskpartScript(@"C:\a b\x.vhdx"));
+
+	[Fact]
+	public void AttachBlankVhdx_CreatesAnExpandableDiskAttachesItAndClearsReadOnly() =>
+		Assert.Equal("create vdisk file=\"C:\\a b\\x.vhdx\" maximum=20480 type=expandable\r\nselect vdisk file=\"C:\\a b\\x.vhdx\"\r\nattach vdisk\r\n" +
+			"attributes disk clear readonly noerr\r\nonline disk noerr\r\nattributes disk clear readonly noerr\r\ndetail vdisk\r\nexit",
+			DiskpartScript.BuildAttachBlankVhdxDiskpartScript(@"C:\a b\x.vhdx", 20480));
+
+	[Fact]
+	public void LayOutBootableVhdx_MakesEspMsrAndWindowsOnTheNamedDisk() =>
+		Assert.Equal("select disk 5\r\ncreate partition efi size=100\r\nformat quick fs=fat32 label=\"System\"\r\nassign letter=S\r\ncreate partition msr size=128\r\n" +
+			"create partition primary\r\nformat quick fs=ntfs label=\"Windows\"\r\nassign letter=W\r\nexit",
+			DiskpartScript.BuildLayOutBootableVhdxDiskpartScript(5, 'S', 'W'));
+
+	[Fact]
+	public void EveryBuilderNamesAtMostTheDisksItWasGiven()
+	{
+		// A script must never select a disk or volume the caller did not name: scan every builder's output.
+		var scripts = new[]
+		{
+			DiskpartScript.BuildWindowsToGoDiskpartScript(3, 'S', 'W', 100, 'X'),
+			DiskpartScript.BuildLayOutBootableVhdxDiskpartScript(5, 'S', 'W'),
+			DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(9, 'S', 'W'),
+		};
+		int[] given = { 3, 5, 9 };
+		for (int k = 0; k < scripts.Length; k++)
+			foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(scripts[k], @"select disk (\d+)"))
+				Assert.Equal(given[k], int.Parse(m.Groups[1].Value));
+	}}
