@@ -23,7 +23,7 @@ namespace DriveForge.Tests;
 internal static class SourceModel
 {
 	internal static readonly string[] SourceFiles =
-		new[] { "MainWindow.cs", "MainWindow.Native.cs", "MainWindow.Models.cs", "NtfsRawClone.cs", "NtfsRecovery.cs", "UiCustomization.cs", "App.cs", "VirtDiskInterop.cs" }
+		new[] { "MainWindow.cs", "MainWindow.Native.cs", "MainWindow.Models.cs", "MainWindow.Recovery.cs","NtfsRawClone.cs", "NtfsRecovery.cs", "UiCustomization.cs", "App.cs", "VirtDiskInterop.cs" }
 			.Select(f => Path.Combine(Mw.RepoRoot, "DriveForge", f))
 			.Where(File.Exists)
 			.ToArray();
