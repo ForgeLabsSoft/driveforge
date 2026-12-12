@@ -1058,7 +1058,7 @@ public class InvariantTests
 		// Everyone who asks either question asks one of those two. All three of these answered it
 		// themselves, and the third was found by this rule rather than by reading the flow.
 		foreach (string asker in new[] { "EstimateRequiredBytes", "CreateWindowsToGoFromImageAsync",
-				"RunExperimentalFullRootUsbCloneAsync" })
+				"FullRootPlanPartitionsAsync" })
 		{
 			var m = SourceModel.Methods().Where(x => x.Name == asker).ToArray();
 			Assert.True(m.Length == 1, $"expected one {asker}, found {m.Length}");
@@ -1680,7 +1680,7 @@ public class InvariantTests
 			"RunSpeedTestAsync",                      // MeasureDiskSpeed throws OperationCanceledException
 			"StartButton_Click",                      // a stop lands in the "aborted before any write" branch
 			"BackupThisPcToImageAsync",               // the capture is verified, and `ok` needs the file on disk
-			"RunExperimentalFullRootUsbCloneAsync",   // throws on stop; `ok` also requires !rawIncomplete
+			"FullRootReportAndFinishAsync",           // (the ending of the full-root clone) FullRootCopyWindowsAsync throws on stop; `ok` also requires !rawIncomplete
 			"ExportBootableVhdxCoreAsync",            // throws on stop before the ending
 			"MultiBootFlowAsync",                     // a stop kills Ventoy, then the disk is checked and throws
 		};
@@ -2193,7 +2193,8 @@ public class InvariantTests
 		["ExportBootableVhdxCoreAsync"] = 6,
 		["RestoreWimToDriveAsync"] = 2,
 		["RestoreVhdxToDriveAsync"] = 3,
-		["RunExperimentalFullRootUsbCloneAsync"] = 2,
+		["FullRootCopyWindowsAsync"] = 1,
+		["FullRootApplyRegistryAndUnattendAsync"] = 1,
 		["RunProcessAsync"] = 1,
 		["RunProcessCaptureAsync"] = 1,
 		["RunProcessWithArgumentListAsync"] = 1,
@@ -3400,6 +3401,9 @@ public class InvariantTests
 			// screen while the operation the person approved is already running.
 			VariableDeclaratorSyntax? v = n.Ancestors().OfType<VariableDeclaratorSyntax>().FirstOrDefault();
 			if (v != null && v.Identifier.Text.StartsWith("opt", StringComparison.Ordinal)) { snapshotted++; continue; }
+			// The full-root clone keeps its snapshot in FullRootCloneState: `st.OptX = ...` is the same snapshot line.
+			if (n.Ancestors().OfType<AssignmentExpressionSyntax>().FirstOrDefault()?.Left is MemberAccessExpressionSyntax snapTarget
+				&& snapTarget.Name.Identifier.Text.StartsWith("Opt", StringComparison.Ordinal)) { snapshotted++; continue; }
 			live.Add($"{box}.IsChecked — {Trim120(n.Parent?.ToString() ?? n.ToString())}");
 		}
 		// This floor is what stops the rule being blinded: every line of the snapshot block is written with
@@ -3413,6 +3417,13 @@ public class InvariantTests
 			$"{flowName} reads these off the screen after its snapshot block, so the operation can change the "
 				+ "parameters the person approved while it runs. Snapshot it at the top with the others:\n  "
 				+ string.Join("\n  ", live));
+		}
+
+		// The steps the full-root clone was split into read the snapshot out of FullRootCloneState, never the screen.
+		foreach (var step in SourceModel.Methods().Where(m => m.Name.StartsWith("FullRoot", StringComparison.Ordinal)))
+		{
+			Assert.True(!step.Method.DescendantNodes().Any(n => IsOptionRead(n, out _)),
+				$"{step.Name} is a step of the full-root clone and must use the options snapshotted in FullRootCloneState, not read a checkbox.");
 		}
 
 		// ...and nothing it calls asks the screen on its behalf. EnableBitLockerAsync is the one that did: it
@@ -4295,7 +4306,7 @@ public class InvariantTests
 			.Where(c => c.ArgumentList.Arguments.Any(a => a.NameColon?.Name.Identifier.Text == "keepHostDisksOffline"))
 			.ToList();
 		Assert.Single(asking);
-		Assert.Contains("keepHostDisksOffline: !optInternalTarget", asking[0].ToString());
+		Assert.Contains("keepHostDisksOffline: !st.OptInternalTarget", asking[0].ToString());
 		Assert.NotEmpty(SourceModel.Calls(SourceModel.Methods().Single(m => m.Name == "ApplySystemPortableSettingsAsync").Method, "KeepHostDisksOfflineAsync"));
 	}
 }

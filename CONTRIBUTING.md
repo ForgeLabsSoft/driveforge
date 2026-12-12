@@ -61,6 +61,7 @@ The output is `bin/Release/net10.0-windows/win-x64/publish/DriveForge.exe`
 | `MainWindow.TargetPrep.cs` | Options applied to a target: local account, BitLocker, install bypasses, debloat |
 | `MainWindow.Support.cs` | "Report a problem", the support and donate prompts |
 | `MainWindow.Clone.cs` | Cloning this PC and Windows To Go |
+| `MainWindow.CloneFullRoot.cs` | The steps of the full-root clone (Clone this PC), split out of `RunExperimentalFullRootUsbCloneAsync` |
 | `MainWindow.CloneVerify.cs`, `MainWindow.ClonePortableSettings.cs`, `MainWindow.CloneAppRepair.cs` | Clone verification, portable Windows settings, first-boot app repair |
 | `MainWindow.ImageBackup.cs` | Backup to and restore from WIM, VHDX and FFU; wimlib; shadow copies |
 | `MainWindow.ImageWrite.cs` | Writing ISO and raw images, the multi-drive duplicator |
