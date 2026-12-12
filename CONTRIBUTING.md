@@ -10,6 +10,8 @@ DriveForge ships in 17 languages. The strings live in one file:
 language, fixing it is a great first PR — find the key in your language's block and improve
 the text. English (`en`) is the fallback for any missing key.
 
+Maintainers adding a string: `tools\translations.ps1 add -Key MyKey -Text 'English text' -Translation ro='...'` writes the key into all 17 files at once (languages you do not give get the English text as a placeholder), `missing` lists keys a language lacks and `todo` lists values still identical to English. It never commits; run the tests after.
+
 ## Building from source
 
 Requirements: the **.NET 10 SDK** and Windows.
