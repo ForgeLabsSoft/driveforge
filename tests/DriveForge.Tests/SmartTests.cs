@@ -375,4 +375,12 @@ public class SmartTests
 		Assert.Contains(",'" + name, r.Out.Replace(",\"'" + name, ",'" + name));   // quoted or not, the apostrophe comes first
 		Assert.DoesNotContain("," + name, r.Out);
 	}
+
+	[Fact]
+	public void Usage_ListsEveryExitCode_AndTheHtmlOption()
+	{
+		string u = Cli.Usage();
+		foreach (string code in new[] { "0 ok", "1 usage error", "2 a disk", "3 disks", "4 no such disk", "5 a report file" }) Assert.Contains(code, u);
+		Assert.Contains("--html", u);
+	}
 }

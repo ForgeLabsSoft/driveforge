@@ -346,11 +346,12 @@ internal static class Cli
 		"  DriveForge health [--disk N] [--smart] [--json | --html [--out FILE]]\r\n" +
 		"                                          Report each disk's health status. --smart adds temperature,\r\n" +
 		"                                          wear, errors and a failure prediction (exit 2 on REPLACE SOON).\r\n" +
-		"                                          --html makes a standalone report page (with --out FILE, written as UTF-8).\r\n" +
+		"                                          --html makes a standalone report page and includes SMART (--out FILE saves it as UTF-8).\r\n" +
 		"  DriveForge version                      Print the version.\r\n" +
 		"  DriveForge help                         Print this text.\r\n" +
 		"\r\n" +
-		"Exit codes: 0 ok, 1 usage error, 2 a disk reports a health problem, 3 disks could not be read, 4 no such disk.\r\n" +
+		"Exit codes: 0 ok, 1 usage error, 2 a disk reports a health problem, 3 disks could not be read, 4 no such disk,\r\n" +
+		"            5 a report file could not be written.\r\n" +
 		"\r\n" +
 		"DriveForge is a Windows application, so a shell does not wait for it. To see the output and get the exit code:\r\n" +
 		"  cmd:         start /wait \"\" DriveForge.exe health & echo %errorlevel%\r\n" +
