@@ -14,7 +14,7 @@ public class SmartTests
 {
 	// -------------------------------------------------- the rules (shared with the window)
 
-	private static SmartVerdict Eval(string health = "Healthy", long ruc = -1, long wuc = -1, long rtot = -1, long wtot = -1, int wear = -1, int temp = -1) =>
+	private static SmartVerdict Eval(string health = "Healthy", long ruc = -1, long wuc = -1, long rtot = -1, long wtot = -1, long wear = -1, long temp = -1) =>
 		SmartAssessment.Evaluate(health, health, ruc, wuc, rtot, wtot, wear, temp);
 
 	[Fact]
@@ -315,7 +315,7 @@ public class SmartTests
 	public void Html_OutToAnImpossiblePath_IsAnErrorNotACrash()
 	{
 		var r = RunHtml(Disks, Counters, "health", "--html", "--out", Path.Combine(Path.GetTempPath(), "no-such-dir-" + Guid.NewGuid().ToString("N"), "r.html"));
-		Assert.Equal(Cli.ExitUsage, r.Code);
+		Assert.Equal(Cli.ExitIo, r.Code);
 		Assert.Contains("Could not write", r.Err);
 	}
 
@@ -327,4 +327,52 @@ public class SmartTests
 
 	[Fact]
 	public void Out_WithoutHtml_IsAUsageError() => Assert.Equal(Cli.ExitUsage, RunHtml(Disks, Counters, "health", "--out", "x.html").Code);
+
+	// -------------------------------------------------- fixes from the independent review
+
+	[Fact]
+	public void ATemperatureOfZeroAlone_IsNotEnoughData_InTheSharedRules() => Assert.Equal(-1, Eval(temp: 0).Level);
+
+	[Fact]
+	public void AHugeCounter_IsNotCutDownToASmallNumber()
+	{
+		// (int)2_147_483_648 is negative: it would read as "no wear" and say healthy.
+		Assert.Equal(2, Eval(wear: 2_147_483_648).Level);
+		// (int)(2^32 + 5) is 5: it would read as a cold drive and say healthy.
+		Assert.Equal(1, Eval(temp: 4_294_967_296 + 5).Level);
+	}
+
+	[Fact]
+	public void Out_RefusesAnOptionNameWhereTheFileNameShouldBe()
+	{
+		var bad = RunHtml(Disks, Counters, "health", "--html", "--out", "--smart");
+		Assert.Equal(Cli.ExitUsage, bad.Code);
+		Assert.Contains("--out needs a file name", bad.Err);
+	}
+
+	[Fact]
+	public void Out_AcceptsAFileNameThatStartsWithADash()
+	{
+		string path = Path.Combine(Path.GetTempPath(), "-df-" + Guid.NewGuid().ToString("N") + ".html");
+		try { Assert.Equal(Cli.ExitOk, RunHtml(Disks, Counters, "health", "--html", "--out", path).Code); }
+		finally { File.Delete(path); }
+	}
+
+	[Fact]
+	public void Out_ToAnImpossiblePath_ExitsWithTheIoCode()
+	{
+		var r = RunHtml(Disks, Counters, "health", "--html", "--out", Path.Combine(Path.GetTempPath(), "no-such-dir-" + Guid.NewGuid().ToString("N"), "r.html"));
+		Assert.Equal(Cli.ExitIo, r.Code);
+	}
+
+	[Theory]
+	[InlineData("\tcmd")]
+	[InlineData("\rcmd")]
+	public void Csv_DefusesALeadingTabOrCarriageReturn(string name)
+	{
+		string json = "[ { \"Number\": 0, \"FriendlyName\": " + JsonSerializer.Serialize(name) + ", \"BusType\": \"USB\", \"MediaType\": \"SSD\", \"HealthStatus\": \"Healthy\", \"Size\": 1, \"PartitionStyle\": \"GPT\", \"DriveLetters\": [] } ]";
+		var r = Run(json, Counters, "list-disks", "--csv");
+		Assert.Contains(",'" + name, r.Out.Replace(",\"'" + name, ",'" + name));   // quoted or not, the apostrophe comes first
+		Assert.DoesNotContain("," + name, r.Out);
+	}
 }

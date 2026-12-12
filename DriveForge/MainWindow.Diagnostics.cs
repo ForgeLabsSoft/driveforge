@@ -262,7 +262,7 @@ public partial class MainWindow
 		// counters out of the report text and words the result in the current language.
 		SmartVerdict v = SmartAssessment.Evaluate(disk.RawHealth, disk.HealthText,
 			Get("ReadErrorsUncorrected"), Get("WriteErrorsUncorrected"), Get("ReadErrorsTotal"), Get("WriteErrorsTotal"),
-			(int)Get("Wear"), (int)Get("Temperature"));
+			Get("Wear"), Get("Temperature"));
 		if (v.Level < 0) return (-1, L("PredUnknown"));
 		var reasons = v.Reasons.Select(r => string.Format(L(r.Key), r.Args)).ToList();
 		string verdict = v.Level == 2 ? "⚠ " + L("PredReplace") : v.Level == 1 ? "● " + L("PredWatch") : "✓ " + L("PredHealthy");

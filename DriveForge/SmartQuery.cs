@@ -76,5 +76,5 @@ ConvertTo-Json -InputObject $out -Depth 3";
 		disk.HealthStatus, disk.HealthStatus,
 		smart?.ReadErrorsUncorrected ?? -1, smart?.WriteErrorsUncorrected ?? -1,
 		smart?.ReadErrorsTotal ?? -1, smart?.WriteErrorsTotal ?? -1,
-		(int)(smart?.Wear ?? -1), (int)(smart?.Temperature ?? -1));
+		smart?.Wear ?? -1, smart?.Temperature ?? -1);
 }

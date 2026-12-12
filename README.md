@@ -169,7 +169,7 @@ DriveForge help                         Print the usage text.
 ```
 
 Exit codes: `0` ok, `1` usage error, `2` a disk reports a health problem, `3` the disks could not be read,
-`4` no such disk. `health` exits `2` for any status other than `Healthy` or `Unknown`, so a scheduled task can
+`4` no such disk, `5` a report file could not be written. `health` exits `2` for any status other than `Healthy` or `Unknown`, so a scheduled task can
 alert on it.
 
 Like the app, the commands need an **Administrator** prompt. DriveForge is a Windows application, so a shell does

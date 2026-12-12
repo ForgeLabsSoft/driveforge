@@ -21,6 +21,7 @@ format is touched.
 - **`health --html [--out FILE]`.** A standalone report page (no script, no external files) with every drive's status,
   SMART counters and prediction, a one-line summary on top, and the verdict in words as well as colour. Device text is
   HTML-encoded. Includes SMART, so it needs an elevated prompt; exit codes are the same as `health --smart`.
+  A report file that cannot be written exits with `5`, not the usage code.
 
 ### Internal
 

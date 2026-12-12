@@ -21,14 +21,14 @@ namespace DriveForge;
 ///   DriveForge health [--disk N] [--smart] [--json | --html [--out FILE]]
 ///   DriveForge version | help
 ///
-/// Exit codes: 0 ok; 1 usage error; 2 a disk reports a health problem; 3 the disks could not be read; 4 no such disk.
+/// Exit codes: 0 ok; 1 usage error; 2 a disk reports a health problem; 3 the disks could not be read; 4 no such disk; 5 a report file could not be written.
 ///
 /// <see cref="Run"/> takes the text writers and a disk source as arguments, so the whole command line is testable
 /// without a console, PowerShell or a real disk.
 /// </summary>
 internal static class Cli
 {
-	internal const int ExitOk = 0, ExitUsage = 1, ExitProblem = 2, ExitNoDisks = 3, ExitNoSuchDisk = 4;
+	internal const int ExitOk = 0, ExitUsage = 1, ExitProblem = 2, ExitNoDisks = 3, ExitNoSuchDisk = 4, ExitIo = 5;
 
 	private static readonly string[] Verbs = { "list-disks", "health", "version", "--version", "help", "--help", "-h", "/?" };
 
@@ -100,7 +100,7 @@ internal static class Cli
 			else
 			{
 				try { File.WriteAllText(o.OutFile, html, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)); }
-				catch (Exception ex) { error.WriteLine("Could not write " + o.OutFile + ": " + ex.Message); return ExitUsage; }
+				catch (Exception ex) { error.WriteLine("Could not write " + o.OutFile + ": " + ex.Message); return ExitIo; }
 				output.WriteLine("Wrote " + o.OutFile);
 			}
 		}
@@ -196,6 +196,10 @@ internal static class Cli
 		_ => "PROBLEM",
 	};
 
+	// A file name may start with a dash; only a real option name in that place means the file name was forgotten.
+	private static readonly string[] KnownOptions = { "--json", "--csv", "--smart", "--html", "--out", "--disk" };
+	private static bool IsKnownOption(string a) => KnownOptions.Contains(a, StringComparer.OrdinalIgnoreCase);
+
 	private sealed class Options { public bool Json, Csv, Smart, Html; public int? Disk; public string? OutFile; }
 
 	private static bool ParseFlags(string[] rest, TextWriter error, bool allowHealthOptions, out Options o)
@@ -210,7 +214,7 @@ internal static class Cli
 			if (allowHealthOptions && a.Equals("--html", StringComparison.OrdinalIgnoreCase)) { o.Html = true; continue; }
 			if (allowHealthOptions && a.Equals("--out", StringComparison.OrdinalIgnoreCase))
 			{
-				if (i + 1 >= rest.Length || rest[i + 1].StartsWith("--")) { error.WriteLine("--out needs a file name, for example: --out report.html"); return false; }
+				if (i + 1 >= rest.Length || IsKnownOption(rest[i + 1])) { error.WriteLine("--out needs a file name, for example: --out report.html"); return false; }
 				o.OutFile = rest[++i]; continue;
 			}
 			if (allowHealthOptions && a.Equals("--disk", StringComparison.OrdinalIgnoreCase))
@@ -290,7 +294,7 @@ internal static class Cli
 	private static string Csv(string? s)
 	{
 		s ??= "";
-		if (s.Length > 0 && "=+-@".IndexOf(s[0]) >= 0) s = "'" + s;
+		if (s.Length > 0 && "=+-@\t\r".IndexOf(s[0]) >= 0) s = "'" + s;
 		return s.IndexOfAny(new[] { ',', '"', '\r', '\n' }) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
 	}
 

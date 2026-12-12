@@ -22,10 +22,12 @@ internal sealed record SmartVerdict(int Level, IReadOnlyList<SmartReason> Reason
 internal static class SmartAssessment
 {
 	internal static SmartVerdict Evaluate(string rawHealth, string healthText,
-		long readErrorsUncorrected, long writeErrorsUncorrected, long readErrorsTotal, long writeErrorsTotal, int wear, int temperature)
+		long readErrorsUncorrected, long writeErrorsUncorrected, long readErrorsTotal, long writeErrorsTotal, long wear, long temperature)
 	{
 		long ruc = readErrorsUncorrected, wuc = writeErrorsUncorrected, rtot = readErrorsTotal, wtot = writeErrorsTotal;
-		int temp = temperature;
+		// 64-bit all the way: a counter wider than int must not wrap into a small, plausible number.
+		// A temperature of 0 is what a USB bridge with no sensor answers; no drive is at 0 C, so it is "not read".
+		long temp = temperature <= 0 ? -1 : temperature;
 		string h = (rawHealth ?? "").ToLowerInvariant();
 
 		// A bad OS health label counts as data (it alone is enough to say "replace"), but a good one does not stand in
