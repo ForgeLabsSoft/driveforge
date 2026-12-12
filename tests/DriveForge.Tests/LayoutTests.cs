@@ -82,7 +82,6 @@ public class LayoutTests
 	private static readonly System.Collections.Generic.Dictionary<string, int> LongMethods = new()
 	{
 		["RunExperimentalFullRootUsbCloneAsync"] = 565,
-		["CreateFirstBootAppRepairFiles"] = 450,
 		["StartButton_Click"] = 250,
 		["RawNtfsWriteClone"] = 248,
 		["ExportBootableVhdxCoreAsync"] = 230,

@@ -45,7 +45,49 @@ public partial class MainWindow
 			string scriptPath = Path.Combine(repairFolder, "FirstBootAppRepair.ps1");
 			string cmdPath = Path.Combine(startupFolder, "DriveForge First Boot App Repair.cmd");
 			string vbsPath = Path.Combine(startupFolder, "DriveForge First Boot App Repair.vbs");
-			string script = @"param([switch]$UserMode, [switch]$Detached)
+			string script = FirstBootRepairScript;
+			string setupScreenPath = Path.Combine(repairFolder, "DriveForgeSetupScreen.ps1");
+			string setupScreen = FirstBootSetupScreenScript;
+			// VBS wrapper: call the setup screen (shows UI + repair), not the repair script directly
+			string vbs = "Set shell = CreateObject(\"WScript.Shell\")\r\nsetupScreen = shell.ExpandEnvironmentStrings(\"%ProgramData%\\DriveForge\\DriveForgeSetupScreen.ps1\")\r\nshell.Run \"powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"\"\" & setupScreen & \"\"\" -UserMode\", 0, False\r\n";
+			// Service script: runs as SYSTEM at boot (delayed auto-start), before any user logs in.
+			// Handles system-level AppX re-registration silently. Self-deletes on first run.
+			string svcScriptPath = Path.Combine(repairFolder, "DriveForgeRepairSvc.ps1");
+			string svcScript = FirstBootServiceScript;
+			File.WriteAllText(scriptPath, script, Encoding.UTF8);
+			File.WriteAllText(svcScriptPath, svcScript, Encoding.UTF8);
+			// Do NOT drop the Winlogon\Shell setup screen or the hidden Startup VBS: replacing the user
+			// shell and adding a hidden startup script are intrusive autostart techniques that security
+			// software reasonably treats as suspicious and may quarantine. Per-user repair now runs
+			// via the standard Active Setup mechanism (see ApplySoftwarePortableSettingsAsync).
+			// Proactively delete any artifacts an older build may have written to this clone.
+			TryDeleteFile(cmdPath);
+			TryDeleteFile(vbsPath);
+			TryDeleteFile(setupScreenPath);
+			_ = setupScreen; _ = vbs; // intentionally NOT written to disk (replaced by Active Setup); retained for reference
+			return "FIRST BOOT APPX REPAIR: scripts created (repair + service). Per-user repair via Active Setup; no Winlogon\\Shell screen or Startup VBS.";
+		}
+		catch (Exception ex)
+		{
+			return "FIRST BOOT APPX REPAIR: FAILED - " + ex.Message;
+		}
+	}
+
+	private Task<string> ApplyUserProfileRunOnceAppRepairAsync(string windowsFolder)
+	{
+		// Per-user first-boot repair is now armed by a single Active Setup entry written to the SOFTWARE
+		// hive (see ApplySoftwarePortableSettingsAsync). Active Setup is evaluated by Windows against
+		// every user profile automatically at first interactive logon, so there is no longer any need to
+		// load each NTUSER.DAT offline and write a per-user RunOnce. That old approach was both flaky
+		// (the per-user hive frequently failed to unload, discarding the edit) and relied on the
+		// Winlogon\Shell setup screen that security software may quarantine. Kept as a no-op for call-site stability.
+		_ = windowsFolder;
+		return Task.FromResult("USER APPX REPAIR: handled by Active Setup (covers all existing and future user profiles automatically).");
+	}
+
+
+	// The PowerShell the clone runs at first boot. Kept as constants so the method that writes them stays short.
+	private const string FirstBootRepairScript = @"param([switch]$UserMode, [switch]$Detached)
 $ErrorActionPreference = 'Continue'
 $repairRoot = Join-Path $env:ProgramData 'DriveForge'
 $modeName = if ($UserMode) { 'User-' + $env:USERNAME } else { 'System' }
@@ -278,8 +320,8 @@ if ($failed -eq 0) {
   Add-Content -Path $logPath -Value ""[$modeName] Repair will run again on next logon because some packages failed.""
 }
 ";
-			string setupScreenPath = Path.Combine(repairFolder, "DriveForgeSetupScreen.ps1");
-			string setupScreen = @"param([switch]$UserMode)
+
+	private const string FirstBootSetupScreenScript = @"param([switch]$UserMode)
 $repairRoot = Join-Path $env:ProgramData 'DriveForge'
 $modeTag = if ($UserMode) { 'User-' + ($env:USERNAME -replace '[\\/:*?""<>|]','_') } else { 'System' }
 $donePath = Join-Path $repairRoot ('DriveForgeSetupScreen.' + $modeTag + '.done')
@@ -416,12 +458,8 @@ try {
 New-Item -ItemType File -Force -Path $donePath | Out-Null
 if ($isShellMode) { Start-Process explorer.exe }
 ";
-			// VBS wrapper: call the setup screen (shows UI + repair), not the repair script directly
-			string vbs = "Set shell = CreateObject(\"WScript.Shell\")\r\nsetupScreen = shell.ExpandEnvironmentStrings(\"%ProgramData%\\DriveForge\\DriveForgeSetupScreen.ps1\")\r\nshell.Run \"powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"\"\" & setupScreen & \"\"\" -UserMode\", 0, False\r\n";
-			// Service script: runs as SYSTEM at boot (delayed auto-start), before any user logs in.
-			// Handles system-level AppX re-registration silently. Self-deletes on first run.
-			string svcScriptPath = Path.Combine(repairFolder, "DriveForgeRepairSvc.ps1");
-			string svcScript = @"# DriveForgeRepairSvc.ps1 - launched by the Service Control Manager as SYSTEM at boot.
+
+	private const string FirstBootServiceScript = @"# DriveForgeRepairSvc.ps1 - launched by the Service Control Manager as SYSTEM at boot.
 # IMPORTANT: powershell.exe is NOT a real service, so SCM terminates this process once
 # ServicesPipeTimeout elapses (it never reports SERVICE_RUNNING). The OLD design ran the long
 # AppX repair INLINE here, so SCM frequently killed it before it finished — which is why the
@@ -461,35 +499,5 @@ try {
 } catch {}
 exit 0
 ";
-			File.WriteAllText(scriptPath, script, Encoding.UTF8);
-			File.WriteAllText(svcScriptPath, svcScript, Encoding.UTF8);
-			// Do NOT drop the Winlogon\Shell setup screen or the hidden Startup VBS: replacing the user
-			// shell and adding a hidden startup script are intrusive autostart techniques that security
-			// software reasonably treats as suspicious and may quarantine. Per-user repair now runs
-			// via the standard Active Setup mechanism (see ApplySoftwarePortableSettingsAsync).
-			// Proactively delete any artifacts an older build may have written to this clone.
-			TryDeleteFile(cmdPath);
-			TryDeleteFile(vbsPath);
-			TryDeleteFile(setupScreenPath);
-			_ = setupScreen; _ = vbs; // intentionally NOT written to disk (replaced by Active Setup); retained for reference
-			return "FIRST BOOT APPX REPAIR: scripts created (repair + service). Per-user repair via Active Setup; no Winlogon\\Shell screen or Startup VBS.";
-		}
-		catch (Exception ex)
-		{
-			return "FIRST BOOT APPX REPAIR: FAILED - " + ex.Message;
-		}
-	}
-
-	private Task<string> ApplyUserProfileRunOnceAppRepairAsync(string windowsFolder)
-	{
-		// Per-user first-boot repair is now armed by a single Active Setup entry written to the SOFTWARE
-		// hive (see ApplySoftwarePortableSettingsAsync). Active Setup is evaluated by Windows against
-		// every user profile automatically at first interactive logon, so there is no longer any need to
-		// load each NTUSER.DAT offline and write a per-user RunOnce. That old approach was both flaky
-		// (the per-user hive frequently failed to unload, discarding the edit) and relied on the
-		// Winlogon\Shell setup screen that security software may quarantine. Kept as a no-op for call-site stability.
-		_ = windowsFolder;
-		return Task.FromResult("USER APPX REPAIR: handled by Active Setup (covers all existing and future user profiles automatically).");
-	}
 
 }
