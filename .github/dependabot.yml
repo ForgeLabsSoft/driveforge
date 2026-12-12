@@ -1,0 +1,21 @@
+﻿# Weekly pull requests for out-of-date test dependencies and GitHub Actions. The app itself has no NuGet packages
+# (it is one self-contained exe), so only the test project and the workflow are listed.
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/tests/DriveForge.Tests"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    ignore:
+      # Pinned to 4.x on purpose: the 5.x reference breaks builds on a .NET 9 SDK (see the csproj comment).
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+        update-types: ["version-update:semver-major"]
+    groups:
+      test-tooling:
+        patterns: ["*"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5

@@ -11,6 +11,9 @@
          Keep it that way (a test fails on any #nullable disable). -->
     <Nullable>enable</Nullable>
     <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
+    <!-- The build has no warnings, so any new one is news: it fails here instead of piling up. If a new .NET SDK adds a
+         diagnostic that breaks CI, fix or suppress that one code with a comment saying why; do not turn this off. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- This .csproj sits at the repo ROOT with no explicit Compile items, so it globs **/*.cs (and **/*.xaml as
          Page). Without this exclusion, adding tests/ silently pulls the test sources — and the test project's own
          generated obj/**/*.cs — into the APP build, which then fails on 'Xunit not found' and duplicate assembly

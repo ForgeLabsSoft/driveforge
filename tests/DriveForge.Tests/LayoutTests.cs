@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Xunit;
@@ -11,7 +12,7 @@ namespace DriveForge.Tests;
 /// </summary>
 public class LayoutTests
 {
-	private const int MaxLines = 4500;
+	private const int MaxLines = 4000;   // the largest file today is MainWindow.cs at 3,978 lines (was 4,500); lower this when it shrinks, never raise it
 
 	[Fact]
 	public void NoSourceFileOutgrowsTheCap()
@@ -36,6 +37,7 @@ public class LayoutTests
 		// A commented-out line must not satisfy this, and nothing may switch the nullable warnings back off.
 		string live = System.Text.RegularExpressions.Regex.Replace(csproj, "<!--.*?-->", "", System.Text.RegularExpressions.RegexOptions.Singleline);
 		Assert.Contains("<Nullable>enable</Nullable>", live);
+		Assert.Contains("<TreatWarningsAsErrors>true</TreatWarningsAsErrors>", live);
 		Assert.Contains("<WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>", live);
 		Assert.DoesNotContain("<NoWarn>", live);
 		var offenders = SourceModel.SourceFiles
@@ -67,5 +69,51 @@ public class LayoutTests
 			Assert.True(index.Contains($"{method}()"), $"UiStrings.cs does not call {method}().");
 			Assert.True(File.ReadLines(file).Count() < 1500, $"{Path.GetFileName(file)} is unusually long for one language.");
 		}
+	}
+
+	private const int MaxMethodLines = 200;
+
+	/// <summary>
+	/// Methods longer than the cap, with the length each had when it was listed. This is a ratchet: the list may only
+	/// shrink. A listed method that grows fails, a new method over the cap fails, and an entry whose method is now
+	/// under the cap (or gone) fails until it is deleted, so the list cannot carry dead exceptions. Split a long method
+	/// by moving a coherent step into its own method; do not raise a number here.
+	/// </summary>
+	private static readonly System.Collections.Generic.Dictionary<string, int> LongMethods = new()
+	{
+		["RunExperimentalFullRootUsbCloneAsync"] = 565,
+		["CreateFirstBootAppRepairFiles"] = 450,
+		["StartButton_Click"] = 250,
+		["RawNtfsWriteClone"] = 248,
+		["ExportBootableVhdxCoreAsync"] = 230,
+		["BackupThisPcToImageAsync"] = 206,
+	};
+
+	[Fact]
+	public void NoMethodOutgrowsItsCap()
+	{
+		var lengths = new System.Collections.Generic.Dictionary<string, int>();
+		var problems = new System.Collections.Generic.List<string>();
+		foreach (var m in SourceModel.Methods())
+		{
+			var span = m.Method.GetLocation().GetLineSpan();
+			int lines = span.EndLinePosition.Line - span.StartLinePosition.Line + 1;
+			lengths[m.Name] = Math.Max(lengths.GetValueOrDefault(m.Name), lines);
+			int allowed = LongMethods.GetValueOrDefault(m.Name, MaxMethodLines);
+			if (lines > allowed) problems.Add($"{m.Name} is {lines} lines, the limit for it is {allowed}");
+		}
+		foreach (var entry in LongMethods)
+			if (lengths.GetValueOrDefault(entry.Key) <= MaxMethodLines)
+				problems.Add($"{entry.Key} is no longer over {MaxMethodLines} lines (or is gone): delete it from LongMethods");
+		Assert.True(problems.Count == 0, "Split the method, or remove the stale entry:\n  " + string.Join("\n  ", problems.Distinct()));
+	}
+
+	[Fact]
+	public void DependabotWatchesTheTestPackagesAndTheWorkflow()
+	{
+		string text = File.ReadAllText(Path.Combine(Mw.RepoRoot, ".github", "dependabot.yml"));
+		Assert.Contains("package-ecosystem: \"nuget\"", text);
+		Assert.Contains("directory: \"/tests/DriveForge.Tests\"", text);
+		Assert.Contains("package-ecosystem: \"github-actions\"", text);
 	}
 }
