@@ -177,7 +177,7 @@ public class LocalizationTests
 	public void EveryTableDrivenKeyResolves()
 	{
 		var missing = new SortedSet<string>();
-		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string src = Mw.MainWindowSource;
 		foreach (Match m in Regex.Matches(src, @"\b(?:LabelKey|GroupKey|DescKey)\s*=\s*""([A-Za-z0-9_]+)"""))
 			if (!Strings[Base].ContainsKey(m.Groups[1].Value)) missing.Add(m.Groups[1].Value);
 		Assert.True(missing.Count == 0, "Table-driven localization key does not exist:\n" + string.Join("\n", missing));
@@ -305,7 +305,7 @@ public class LocalizationTests
 	public void EveryNamedVisibleControlGetsItsTextFromSomewhereTranslatable()
 	{
 		string xaml = File.ReadAllText(Path.Combine(Mw.RepoRoot, "MainWindow.xaml"));
-		string code = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"))
+		string code = Mw.MainWindowSource
 			+ File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "UiCustomization.cs"));
 		HashSet<string> keys = Strings["en"].Keys.ToHashSet();
 
@@ -377,7 +377,7 @@ public class LocalizationTests
 	[Fact]
 	public void NoButtonBuiltInCodeHasAHardCodedCaption()
 	{
-		string code = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string code = Mw.MainWindowSource;
 		var offenders = new List<string>();
 		foreach (Match m in Regex.Matches(code, @"Content\s*=\s*""([^""]{2,})"""))
 		{
@@ -403,7 +403,7 @@ public class LocalizationTests
 	[Fact]
 	public void NoStatusLineIsWrittenInEnglishFromCode()
 	{
-		string code = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string code = Mw.MainWindowSource;
 		var offenders = new List<string>();
 		// Any UI element whose name ends in Text or Hint, assigned a literal (plain or interpolated).
 		foreach (Match m in Regex.Matches(code, @"\b([A-Za-z0-9_]*(?:Text|Hint))\s*\.\s*Text\s*=\s*\$?""([^""]*)"""))
@@ -762,7 +762,7 @@ public class LocalizationTests
 	[Fact]
 	public void TheShareOfACloneThatIsByteComparedIsTheShareOnScreen()
 	{
-		string code = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string code = Mw.MainWindowSource;
 		var decl = Regex.Match(code, @"const\s+int\s+ContentVerifySampleEvery\s*=\s*(\d+)");
 		Assert.True(decl.Success,
 			"ContentVerifySampleEvery is gone - this rule no longer knows what the verifier samples.");
@@ -1430,8 +1430,7 @@ public class LocalizationTests
 	/// rules read.</summary>
 	private static (string Xaml, string Code) WindowSources() => (
 		File.ReadAllText(Path.Combine(Mw.RepoRoot, "MainWindow.xaml")),
-		string.Concat(new[] { "MainWindow.cs", "UiCustomization.cs" }
-			.Select(f => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", f)))));
+		Mw.MainWindowSource + File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "UiCustomization.cs")));
 
 	/// <summary>A leading "2. " / "3) " — the shape of a numbered step heading.</summary>
 	private static readonly Regex LeadingEnumerator = new(@"^\s*\d{1,2}[.)]\s", RegexOptions.Compiled);

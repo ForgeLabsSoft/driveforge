@@ -392,7 +392,7 @@ public class InvariantTests
 		string zipPath = System.IO.Path.Combine(Mw.RepoRoot, "DriveForge", "Resources", "wimlib-1.14.4-windows-x86_64-bin.zip");
 		Assert.True(System.IO.File.Exists(zipPath), $"The embedded clone engine archive is missing: {zipPath}");
 
-		string source = System.IO.File.ReadAllText(System.IO.Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string source = Mw.MainWindowSource;
 		using var archive = System.IO.Compression.ZipFile.OpenRead(zipPath);
 
 		foreach ((string constant, string entryName) in new[]
@@ -431,7 +431,7 @@ public class InvariantTests
 	[Fact]
 	public void CloneEngineVerifiesItsLibraryAndNotOnlyItsExecutable()
 	{
-		string source = System.IO.File.ReadAllText(System.IO.Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string source = Mw.MainWindowSource;
 		Assert.Contains("WimlibDllSha256", source);
 		Assert.Contains("libwim-15.dll", source);
 	}
@@ -517,7 +517,7 @@ public class InvariantTests
 	[Fact]
 	public void TheStartupTaskAndTheHighlightedSidebarEntryAgree()
 	{
-		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string src = Mw.MainWindowSource;
 
 		// The mapping the app uses everywhere else: `i == ModeX ? NavY`, plus the final `: NavZ` fallback.
 		Dictionary<string, string> map = Regex.Matches(src, @"i == (\w+) \? (Nav\w+)")
@@ -635,7 +635,7 @@ public class InvariantTests
 				+ "AppVersionString() instead.");
 
 		string ui = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "UiCustomization.cs"));
-		string mw = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string mw = Mw.MainWindowSource;
 		Assert.True(Regex.IsMatch(ui + mw, @"AboutVersionText\.Text\s*=[^;]*AppVersionString\(\)"),
 			"Nothing assigns AboutVersionText from AppVersionString(), so the About line shows whatever the XAML "
 			+ "happens to say.");
@@ -743,7 +743,7 @@ public class InvariantTests
 	[Fact]
 	public void ACleanedDiskIsNeverHandedToDiskpartConvert()
 	{
-		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string src = Mw.MainWindowSource;
 		List<string> problems = new List<string>();
 
 		// The style is matched as gpt, mbr OR an interpolated hole like {style}. The first version of this rule
@@ -810,7 +810,7 @@ public class InvariantTests
 	[Fact]
 	public void BuildingOneDriveDoesNotRewriteTheHostsDiskPolicy()
 	{
-		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string src = Mw.MainWindowSource;
 		var problems = new List<string>();
 		
 		// Same comment/`rem` stripping as the convert rule above: this file carries prose that explains why
@@ -905,7 +905,7 @@ public class InvariantTests
 	[Fact]
 	public void AStopIsNotAFailure()
 	{
-		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string src = Mw.MainWindowSource;
 		var problems = new List<string>();
 		
 		// --- the verdict line -----------------------------------------------------------------------
@@ -1077,7 +1077,7 @@ public class InvariantTests
 		
 		// No capacity requirement is a flat 64 GiB any more: in GiB that is 68.7e9 bytes, which no nominal
 		// 64 GB drive can satisfy. Matched on the literal shape this file writes GiB with.
-		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string src = Mw.MainWindowSource;
 		var flats = new List<string>();
 		foreach (Match m in Regex.Matches(src, @"64L?\s*\*\s*1024L?\s*\*\s*1024L?\s*\*\s*1024L?"))
 		{
@@ -1260,7 +1260,7 @@ public class InvariantTests
 	[Fact]
 	public void EveryPartitionStyleRequestIsChecked()
 	{
-		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string src = Mw.MainWindowSource;
 		MatchCollection calls = Regex.Matches(src, @"await\s+EnsureDiskPartitionStyleAsync\s*\(");
 		Assert.True(calls.Count >= 6,
 			$"Only {calls.Count} flows obtain the partition style explicitly. Every flow that cleans a disk and "
@@ -1384,7 +1384,7 @@ public class InvariantTests
 	[Fact]
 	public void EveryFlowThatEmptiesADiskUsesTheCheckedClean()
 	{
-		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string src = Mw.MainWindowSource;
 		int calls = Regex.Matches(src, @"await\s+CleanDiskAsync\s*\(").Count;
 		Assert.True(calls >= 11,
 			$"Only {calls} flows empty a disk through CleanDiskAsync, and there were eleven: the SSD erase, Initialize, Convert, Quick partition, Format, the overwrite Wipe, writing an ISO, and the four "
@@ -1507,7 +1507,7 @@ public class InvariantTests
 			"The repair addresses the partition as number 1. On a disk initialised as GPT that is the 15 MB "
 			+ "Microsoft Reserved partition - it would format the wrong one. Use the number Windows reports.");
 
-		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string src = Mw.MainWindowSource;
 		int callers = Regex.Matches(src, @"await\s+CreateAndFormatAsync\s*\(").Count;
 		Assert.True(callers >= 3,
 			$"Only {callers} flows lay out a single partition through the checked step; there were three: the "
@@ -2123,7 +2123,7 @@ public class InvariantTests
 	[Fact]
 	public void EveryToolTheStartButtonRunsIsSelectableOnScreen()
 	{
-		string code = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		string code = Mw.MainWindowSource;
 		string xaml = File.ReadAllText(Path.Combine(Mw.RepoRoot, "MainWindow.xaml"));
 		
 		// The constants the dispatcher switches on.

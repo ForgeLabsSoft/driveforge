@@ -23,9 +23,10 @@ namespace DriveForge.Tests;
 internal static class SourceModel
 {
 	internal static readonly string[] SourceFiles =
-		new[] { "MainWindow.cs", "MainWindow.Native.cs", "MainWindow.Models.cs", "MainWindow.Recovery.cs","NtfsRawClone.cs", "NtfsRecovery.cs", "UiCustomization.cs", "App.cs", "VirtDiskInterop.cs" }
+		new[] { "NtfsRawClone.cs", "NtfsRecovery.cs", "UiCustomization.cs", "App.cs", "VirtDiskInterop.cs" }
 			.Select(f => Path.Combine(Mw.RepoRoot, "DriveForge", f))
 			.Where(File.Exists)
+			.Concat(Mw.MainWindowFiles)   // every MainWindow*.cs partial, found by glob so a new split needs no edit here
 			.ToArray();
 
 	private static List<(string File, SyntaxNode Root)> _parsed;

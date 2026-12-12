@@ -28,6 +28,13 @@ internal static class Mw
 			.GetCustomAttributes<AssemblyMetadataAttribute>()
 			.Single(a => a.Key == "RepoRoot").Value);
 
+	/// <summary>Every MainWindow*.cs partial concatenated, so a source scan keeps working when code moves between them.</summary>
+	internal static string MainWindowSource =>
+		string.Concat(MainWindowFiles.Select(File.ReadAllText));
+
+	internal static string[] MainWindowFiles =>
+		Directory.GetFiles(Path.Combine(RepoRoot, "DriveForge"), "MainWindow*.cs").OrderBy(f => f, StringComparer.Ordinal).ToArray();
+
 	internal static MethodInfo Method(string name)
 	{
 		MethodInfo[] found = T.GetMethods(Flags).Where(m => m.Name == name).ToArray();
