@@ -18,7 +18,7 @@ namespace DriveForge;
 /// (and in the existing --auto-clone Task Scheduler entry), where they ask first.
 ///
 ///   DriveForge list-disks [--json | --csv]
-///   DriveForge health [--disk N] [--smart] [--json]
+///   DriveForge health [--disk N] [--smart] [--json | --html [--out FILE]]
 ///   DriveForge version | help
 ///
 /// Exit codes: 0 ok; 1 usage error; 2 a disk reports a health problem; 3 the disks could not be read; 4 no such disk.
@@ -36,7 +36,7 @@ internal static class Cli
 	internal static bool IsCliRequest(string[] args) =>
 		args.Length > 0 && Verbs.Contains(args[0], StringComparer.OrdinalIgnoreCase);
 
-	internal static int Run(string[] args, TextWriter output, TextWriter error, Func<string> readDiskJson, Func<string>? readSmartJson = null)
+	internal static int Run(string[] args, TextWriter output, TextWriter error, Func<string> readDiskJson, Func<string>? readSmartJson = null, Func<DateTime>? now = null)
 	{
 		string verb = args.Length > 0 ? args[0].ToLowerInvariant() : "help";
 		string[] rest = args.Skip(1).ToArray();
@@ -51,7 +51,7 @@ internal static class Cli
 			case "list-disks":
 				return ListDisks(rest, output, error, readDiskJson);
 			case "health":
-				return Health(rest, output, error, readDiskJson, readSmartJson);
+				return Health(rest, output, error, readDiskJson, readSmartJson, now ?? (() => DateTime.Now));
 			default:
 				error.WriteLine("Unknown command: " + args[0]);
 				error.Write(Usage());
@@ -61,7 +61,8 @@ internal static class Cli
 
 	private static int ListDisks(string[] rest, TextWriter output, TextWriter error, Func<string> readDiskJson)
 	{
-		if (!ParseFlags(rest, error, allowHealthOptions: false, out bool json, out _, out _, out bool csv)) return ExitUsage;
+		if (!ParseFlags(rest, error, allowHealthOptions: false, out Options o)) return ExitUsage;
+		bool json = o.Json, csv = o.Csv;
 		if (!TryRead(readDiskJson, error, out List<DiskInfo> disks)) return ExitNoDisks;
 		if (json) { output.WriteLine(ToJson(disks)); return ExitOk; }
 		if (csv) { output.Write(ToCsv(disks)); return ExitOk; }
@@ -69,9 +70,11 @@ internal static class Cli
 		return ExitOk;
 	}
 
-	private static int Health(string[] rest, TextWriter output, TextWriter error, Func<string> readDiskJson, Func<string>? readSmartJson)
+	private static int Health(string[] rest, TextWriter output, TextWriter error, Func<string> readDiskJson, Func<string>? readSmartJson, Func<DateTime> now)
 	{
-		if (!ParseFlags(rest, error, allowHealthOptions: true, out bool json, out int? only, out bool smart, out _)) return ExitUsage;
+		if (!ParseFlags(rest, error, allowHealthOptions: true, out Options o)) return ExitUsage;
+		bool json = o.Json, smart = o.Smart || o.Html;   // a report without SMART would say nothing a list does not
+		int? only = o.Disk;
 		if (!TryRead(readDiskJson, error, out List<DiskInfo> disks)) return ExitNoDisks;
 		if (only is int n)
 		{
@@ -90,7 +93,18 @@ internal static class Cli
 		SmartVerdict? Predict(DiskInfo d) => smart ? SmartQuery.Assess(d, smartByDisk.GetValueOrDefault(d.Number)) : null;
 
 		bool problem = disks.Any(d => Classify(d.HealthStatus) == HealthVerdict.Problem || Predict(d)?.Level == 2);
-		if (json) output.WriteLine(ToJson(disks, includeVerdict: true, smart ? smartByDisk : null));
+		if (o.Html)
+		{
+			string html = HealthReport.Build(disks, smartByDisk, now(), Version());
+			if (o.OutFile == null) output.Write(html);
+			else
+			{
+				try { File.WriteAllText(o.OutFile, html, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)); }
+				catch (Exception ex) { error.WriteLine("Could not write " + o.OutFile + ": " + ex.Message); return ExitUsage; }
+				output.WriteLine("Wrote " + o.OutFile);
+			}
+		}
+		else if (json) output.WriteLine(ToJson(disks, includeVerdict: true, smart ? smartByDisk : null));
 		else
 		{
 			foreach (DiskInfo d in disks)
@@ -182,15 +196,23 @@ internal static class Cli
 		_ => "PROBLEM",
 	};
 
-	private static bool ParseFlags(string[] rest, TextWriter error, bool allowHealthOptions, out bool json, out int? disk, out bool smart, out bool csv)
+	private sealed class Options { public bool Json, Csv, Smart, Html; public int? Disk; public string? OutFile; }
+
+	private static bool ParseFlags(string[] rest, TextWriter error, bool allowHealthOptions, out Options o)
 	{
-		json = false; disk = null; smart = false; csv = false;
+		o = new Options();
 		for (int i = 0; i < rest.Length; i++)
 		{
 			string a = rest[i];
-			if (a.Equals("--json", StringComparison.OrdinalIgnoreCase)) { json = true; continue; }
-			if (!allowHealthOptions && a.Equals("--csv", StringComparison.OrdinalIgnoreCase)) { csv = true; continue; }
-			if (allowHealthOptions && a.Equals("--smart", StringComparison.OrdinalIgnoreCase)) { smart = true; continue; }
+			if (a.Equals("--json", StringComparison.OrdinalIgnoreCase)) { o.Json = true; continue; }
+			if (!allowHealthOptions && a.Equals("--csv", StringComparison.OrdinalIgnoreCase)) { o.Csv = true; continue; }
+			if (allowHealthOptions && a.Equals("--smart", StringComparison.OrdinalIgnoreCase)) { o.Smart = true; continue; }
+			if (allowHealthOptions && a.Equals("--html", StringComparison.OrdinalIgnoreCase)) { o.Html = true; continue; }
+			if (allowHealthOptions && a.Equals("--out", StringComparison.OrdinalIgnoreCase))
+			{
+				if (i + 1 >= rest.Length || rest[i + 1].StartsWith("--")) { error.WriteLine("--out needs a file name, for example: --out report.html"); return false; }
+				o.OutFile = rest[++i]; continue;
+			}
 			if (allowHealthOptions && a.Equals("--disk", StringComparison.OrdinalIgnoreCase))
 			{
 				if (i + 1 >= rest.Length || !int.TryParse(rest[i + 1], out int n) || n < 0)
@@ -198,15 +220,16 @@ internal static class Cli
 					error.WriteLine("--disk needs a disk number, for example: --disk 1");
 					return false;
 				}
-				disk = n; i++; continue;
+				o.Disk = n; i++; continue;
 			}
 			error.WriteLine("Unknown option: " + a);
 			return false;
 		}
-		if (json && csv) { error.WriteLine("Use --json or --csv, not both."); return false; }
+		if (o.Json && o.Csv) { error.WriteLine("Use --json or --csv, not both."); return false; }
+		if (o.Json && o.Html) { error.WriteLine("Use --json or --html, not both."); return false; }
+		if (o.OutFile != null && !o.Html) { error.WriteLine("--out only goes with --html."); return false; }
 		return true;
 	}
-
 	private static bool TryRead(Func<string> readDiskJson, TextWriter error, out List<DiskInfo> disks)
 	{
 		disks = new List<DiskInfo>();
@@ -316,9 +339,10 @@ internal static class Cli
 		"DriveForge command line (read-only)\r\n" +
 		"\r\n" +
 		"  DriveForge list-disks [--json | --csv]  List the disks Windows reports.\r\n" +
-		"  DriveForge health [--disk N] [--smart] [--json]\r\n" +
+		"  DriveForge health [--disk N] [--smart] [--json | --html [--out FILE]]\r\n" +
 		"                                          Report each disk's health status. --smart adds temperature,\r\n" +
 		"                                          wear, errors and a failure prediction (exit 2 on REPLACE SOON).\r\n" +
+		"                                          --html makes a standalone report page (with --out FILE, written as UTF-8).\r\n" +
 		"  DriveForge version                      Print the version.\r\n" +
 		"  DriveForge help                         Print this text.\r\n" +
 		"\r\n" +

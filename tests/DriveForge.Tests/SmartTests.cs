@@ -242,4 +242,89 @@ public class SmartTests
 
 	[Fact]
 	public void Csv_IsNotAHealthOption() => Assert.Equal(Cli.ExitUsage, Run(Disks, Counters, "health", "--csv").Code);
+
+	// -------------------------------------------------- health --html
+
+	private static (int Code, string Out, string Err) RunHtml(string disks, string smart, params string[] args)
+	{
+		var o = new StringWriter(); var e = new StringWriter();
+		int code = Cli.Run(args, o, e, () => disks, () => smart, () => new DateTime(2026, 12, 12, 9, 30, 0));
+		return (code, o.ToString(), e.ToString());
+	}
+
+	[Fact]
+	public void Html_IsAStandalonePage_WithEveryDiskAndTheDate()
+	{
+		var r = RunHtml(Disks, Counters, "health", "--html");
+		Assert.Equal(Cli.ExitOk, r.Code);
+		Assert.StartsWith("<!DOCTYPE html>", r.Out);
+		Assert.Contains("Generated 2026-12-12 09:30", r.Out);
+		Assert.Contains("Disk 0 &ndash; Fast NVMe", r.Out);
+		Assert.Contains("Disk 1 &ndash; USB stick", r.Out);
+		Assert.Contains("wear 4%", r.Out);
+		Assert.DoesNotContain("<script", r.Out, StringComparison.OrdinalIgnoreCase);
+		Assert.DoesNotContain("src=", r.Out);
+		Assert.Contains("default-src 'none'", r.Out);
+	}
+
+	[Fact]
+	public void Html_AnUnknownDrive_IsLabelledUnknown_NotOk()
+	{
+		var r = RunHtml(Disks, Counters, "health", "--html", "--disk", "1");
+		Assert.Contains("badge unknown\">Unknown<", r.Out);
+		Assert.DoesNotContain("badge ok", r.Out);
+		Assert.Contains("not every drive exposes SMART data", r.Out);
+	}
+
+	[Fact]
+	public void Html_AWornDrive_IsFlaggedAndExitsTwo()
+	{
+		string worn = """[ { "Number": 0, "Status": "ok", "Wear": 95, "Temperature": 40, "ReadErrorsTotal": 0, "ReadErrorsUncorrected": 0, "WriteErrorsTotal": 0, "WriteErrorsUncorrected": 0 } ]""";
+		var r = RunHtml(Disks, worn, "health", "--html", "--disk", "0");
+		Assert.Equal(Cli.ExitProblem, r.Code);
+		Assert.Contains("badge problem\">Needs attention<", r.Out);
+		Assert.Contains("95% wear", r.Out);
+	}
+
+	[Fact]
+	public void Html_EncodesWhatTheDeviceSays()
+	{
+		string evil = """[ { "Number": 0, "FriendlyName": "<img src=x onerror=alert(1)>", "BusType": "USB", "MediaType": "SSD", "HealthStatus": "Healthy", "Size": 1, "PartitionStyle": "GPT", "DriveLetters": [] } ]""";
+		var r = RunHtml(evil, Counters, "health", "--html");
+		Assert.DoesNotContain("<img", r.Out);
+		Assert.Contains("&lt;img src=x onerror=alert(1)&gt;", r.Out);
+	}
+
+	[Fact]
+	public void Html_OutWritesAUtf8FileWithoutBom_AndSaysSo()
+	{
+		string path = Path.Combine(Path.GetTempPath(), "df-report-" + Guid.NewGuid().ToString("N") + ".html");
+		try
+		{
+			var r = RunHtml(Disks, Counters, "health", "--html", "--out", path);
+			Assert.Equal(Cli.ExitOk, r.Code);
+			Assert.Contains("Wrote " + path, r.Out);
+			byte[] bytes = File.ReadAllBytes(path);
+			Assert.NotEqual(0xEF, bytes[0]);
+			Assert.Contains("Disk 0", System.Text.Encoding.UTF8.GetString(bytes));
+		}
+		finally { File.Delete(path); }
+	}
+
+	[Fact]
+	public void Html_OutToAnImpossiblePath_IsAnErrorNotACrash()
+	{
+		var r = RunHtml(Disks, Counters, "health", "--html", "--out", Path.Combine(Path.GetTempPath(), "no-such-dir-" + Guid.NewGuid().ToString("N"), "r.html"));
+		Assert.Equal(Cli.ExitUsage, r.Code);
+		Assert.Contains("Could not write", r.Err);
+	}
+
+	[Theory]
+	[InlineData("--json")]
+	[InlineData("--csv")]
+	public void Html_OptionCombinationsThatMakeNoSense_AreUsageErrors(string other) =>
+		Assert.Equal(Cli.ExitUsage, RunHtml(Disks, Counters, "health", "--html", other).Code);
+
+	[Fact]
+	public void Out_WithoutHtml_IsAUsageError() => Assert.Equal(Cli.ExitUsage, RunHtml(Disks, Counters, "health", "--out", "x.html").Code);
 }
