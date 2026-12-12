@@ -159,7 +159,7 @@ DriveForge answers a few read-only commands without opening its window. They are
 scheduled checks; nothing here erases or writes anything.
 
 ```
-DriveForge list-disks [--json]          List the disks Windows reports.
+DriveForge list-disks [--json | --csv]        List the disks Windows reports.
 DriveForge health [--disk N] [--smart] [--json]
                                         Report each disk's health status. --smart adds temperature,
                                         wear, errors and a failure prediction (exit 2 on REPLACE SOON).

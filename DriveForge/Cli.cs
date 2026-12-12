@@ -17,7 +17,7 @@ namespace DriveForge;
 /// script or Task Scheduler with nothing to confirm and nothing to erase. The destructive jobs stay in the window
 /// (and in the existing --auto-clone Task Scheduler entry), where they ask first.
 ///
-///   DriveForge list-disks [--json]
+///   DriveForge list-disks [--json | --csv]
 ///   DriveForge health [--disk N] [--smart] [--json]
 ///   DriveForge version | help
 ///
@@ -61,16 +61,17 @@ internal static class Cli
 
 	private static int ListDisks(string[] rest, TextWriter output, TextWriter error, Func<string> readDiskJson)
 	{
-		if (!ParseFlags(rest, error, allowHealthOptions: false, out bool json, out _, out _)) return ExitUsage;
+		if (!ParseFlags(rest, error, allowHealthOptions: false, out bool json, out _, out _, out bool csv)) return ExitUsage;
 		if (!TryRead(readDiskJson, error, out List<DiskInfo> disks)) return ExitNoDisks;
 		if (json) { output.WriteLine(ToJson(disks)); return ExitOk; }
+		if (csv) { output.Write(ToCsv(disks)); return ExitOk; }
 		WriteTable(output, disks);
 		return ExitOk;
 	}
 
 	private static int Health(string[] rest, TextWriter output, TextWriter error, Func<string> readDiskJson, Func<string>? readSmartJson)
 	{
-		if (!ParseFlags(rest, error, allowHealthOptions: true, out bool json, out int? only, out bool smart)) return ExitUsage;
+		if (!ParseFlags(rest, error, allowHealthOptions: true, out bool json, out int? only, out bool smart, out _)) return ExitUsage;
 		if (!TryRead(readDiskJson, error, out List<DiskInfo> disks)) return ExitNoDisks;
 		if (only is int n)
 		{
@@ -181,13 +182,14 @@ internal static class Cli
 		_ => "PROBLEM",
 	};
 
-	private static bool ParseFlags(string[] rest, TextWriter error, bool allowHealthOptions, out bool json, out int? disk, out bool smart)
+	private static bool ParseFlags(string[] rest, TextWriter error, bool allowHealthOptions, out bool json, out int? disk, out bool smart, out bool csv)
 	{
-		json = false; disk = null; smart = false;
+		json = false; disk = null; smart = false; csv = false;
 		for (int i = 0; i < rest.Length; i++)
 		{
 			string a = rest[i];
 			if (a.Equals("--json", StringComparison.OrdinalIgnoreCase)) { json = true; continue; }
+			if (!allowHealthOptions && a.Equals("--csv", StringComparison.OrdinalIgnoreCase)) { csv = true; continue; }
 			if (allowHealthOptions && a.Equals("--smart", StringComparison.OrdinalIgnoreCase)) { smart = true; continue; }
 			if (allowHealthOptions && a.Equals("--disk", StringComparison.OrdinalIgnoreCase))
 			{
@@ -201,6 +203,7 @@ internal static class Cli
 			error.WriteLine("Unknown option: " + a);
 			return false;
 		}
+		if (json && csv) { error.WriteLine("Use --json or --csv, not both."); return false; }
 		return true;
 	}
 
@@ -239,6 +242,33 @@ internal static class Cli
 		int[] width = Enumerable.Range(0, rows[0].Length).Select(c => rows.Max(r => r[c].Length)).ToArray();
 		foreach (string[] r in rows)
 			output.WriteLine(string.Join("  ", r.Select((cell, c) => cell.PadRight(width[c]))).TrimEnd());
+	}
+
+	/// <summary>
+	/// RFC 4180 CSV, one row per disk, sizes in bytes and booleans as true/false so a spreadsheet can sort and sum them.
+	/// A text cell that starts with = + - or @ is prefixed with an apostrophe: a device name is not under our control, and
+	/// a spreadsheet would run it as a formula.
+	/// </summary>
+	internal static string ToCsv(IReadOnlyList<DiskInfo> disks)
+	{
+		var sb = new System.Text.StringBuilder();
+		sb.Append("number,name,sizeBytes,bus,media,health,partitionStyle,driveLetters,isSystem,serial\r\n");
+		foreach (DiskInfo d in disks)
+			sb.Append(string.Join(",", new[]
+			{
+				d.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), Csv(d.FriendlyName),
+				d.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), Csv(d.BusType), Csv(d.MediaType),
+				Csv(d.HealthStatus), Csv(d.PartitionStyle), Csv(string.Join(";", d.DriveLetters)),
+				d.IsSystem ? "true" : "false", Csv(d.Serial),
+			})).Append("\r\n");
+		return sb.ToString();
+	}
+
+	private static string Csv(string? s)
+	{
+		s ??= "";
+		if (s.Length > 0 && "=+-@".IndexOf(s[0]) >= 0) s = "'" + s;
+		return s.IndexOfAny(new[] { ',', '"', '\r', '\n' }) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
 	}
 
 	internal static string FormatSize(long bytes)
@@ -285,7 +315,7 @@ internal static class Cli
 	internal static string Usage() =>
 		"DriveForge command line (read-only)\r\n" +
 		"\r\n" +
-		"  DriveForge list-disks [--json]          List the disks Windows reports.\r\n" +
+		"  DriveForge list-disks [--json | --csv]  List the disks Windows reports.\r\n" +
 		"  DriveForge health [--disk N] [--smart] [--json]\r\n" +
 		"                                          Report each disk's health status. --smart adds temperature,\r\n" +
 		"                                          wear, errors and a failure prediction (exit 2 on REPLACE SOON).\r\n" +

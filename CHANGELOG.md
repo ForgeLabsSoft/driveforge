@@ -16,6 +16,8 @@ format is touched.
 - **`health --smart`.** Adds each drive's reliability counters (temperature, wear, power-on hours, read/write errors)
   and the same failure prediction the window shows, from rules now shared by both. A drive that exposes no counters
   is reported as such, never as healthy; exit 2 also on `REPLACE SOON`. Needs an elevated prompt.
+- **`list-disks --csv`.** One row per disk for a spreadsheet: sizes in bytes, `true`/`false` flags, drive letters
+  joined with `;`. Text that would run as a formula in Excel (starting with `=`, `+`, `-` or `@`) is defused.
 
 ### Internal
 

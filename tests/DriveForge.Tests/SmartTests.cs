@@ -214,4 +214,32 @@ public class SmartTests
 		var r = Run(Disks, Counters, "list-disks", "--smart");
 		Assert.Equal(Cli.ExitUsage, r.Code);
 	}
+
+	// -------------------------------------------------- list-disks --csv
+
+	[Fact]
+	public void Csv_HasAHeaderAndOneRowPerDisk_WithCrlf()
+	{
+		var r = Run(Disks, Counters, "list-disks", "--csv");
+		Assert.Equal(Cli.ExitOk, r.Code);
+		string[] lines = r.Out.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+		Assert.Equal(4, lines.Length);
+		Assert.StartsWith("number,name,sizeBytes,bus,media,health,partitionStyle,driveLetters,isSystem,serial", lines[0]);
+		Assert.StartsWith("0,Fast NVMe,1000204886016,NVMe,SSD,Healthy,GPT,C,true,", lines[1]);
+		Assert.StartsWith("1,USB stick,32017047552,USB,Unknown,Healthy,MBR,E,false,", lines[2]);
+	}
+
+	[Fact]
+	public void Csv_QuotesCommasAndQuotes_AndDefusesFormulas()
+	{
+		string odd = """[ { "Number": 0, "FriendlyName": "=HYPERLINK(\"x\"), \"a\"", "BusType": "USB", "MediaType": "SSD", "HealthStatus": "Healthy", "Size": 1, "PartitionStyle": "GPT", "DriveLetters": [] } ]""";
+		var r = Run(odd, Counters, "list-disks", "--csv");
+		Assert.Contains("\"'=HYPERLINK(\"\"x\"\"), \"\"a\"\"\"", r.Out);
+	}
+
+	[Fact]
+	public void Csv_AndJsonTogether_IsAUsageError() => Assert.Equal(Cli.ExitUsage, Run(Disks, Counters, "list-disks", "--csv", "--json").Code);
+
+	[Fact]
+	public void Csv_IsNotAHealthOption() => Assert.Equal(Cli.ExitUsage, Run(Disks, Counters, "health", "--csv").Code);
 }
