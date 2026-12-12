@@ -18,6 +18,8 @@ format is touched.
   is reported as such, never as healthy; exit 2 also on `REPLACE SOON`. Needs an elevated prompt.
 - **`list-disks --csv`.** One row per disk for a spreadsheet: sizes in bytes, `true`/`false` flags, drive letters
   joined with `;`. Text that would run as a formula in Excel (starting with `=`, `+`, `-` or `@`) is defused.
+- **A single counter no longer paints a drive green.** A drive that answers only one reliability number (for example just wear, or just a temperature) is now reported as "not enough data" instead of "no signs of failure". A real concern from that one counter is still reported.
+- **`--out FILE` for every report.** `list-disks --csv|--json` and `health --json|--html` can save to a UTF-8 file instead of printing.
 - **`health --html [--out FILE]`.** A standalone report page (no script, no external files) with every drive's status,
   SMART counters and prediction, a one-line summary on top, and the verdict in words as well as colour. Device text is
   HTML-encoded. Includes SMART, so it needs an elevated prompt; exit codes are the same as `health --smart`.

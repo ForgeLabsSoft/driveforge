@@ -29,7 +29,7 @@ public class SmartTests
 	}
 
 	[Theory]
-	[InlineData(69, 0)]
+	[InlineData(69, -1)]   // one counter that looks fine is not enough to call a drive healthy
 	[InlineData(70, 1)]
 	[InlineData(89, 1)]
 	[InlineData(90, 2)]
@@ -37,9 +37,18 @@ public class SmartTests
 	public void Wear_HasWatchAt70AndReplaceAt90(int wear, int level) => Assert.Equal(level, Eval(wear: wear).Level);
 
 	[Theory]
-	[InlineData(59, 0)]
+	[InlineData(59, -1)]
 	[InlineData(60, 1)]
 	public void Temperature_WatchesFrom60(int temp, int level) => Assert.Equal(level, Eval(temp: temp).Level);
+
+	[Fact]
+	public void ASingleHealthyCounter_IsNotEnoughData_ButTwoAreHealthy()
+	{
+		Assert.Equal(-1, Eval(wear: 3).Level);
+		Assert.Equal(-1, Eval(ruc: 0).Level);
+		Assert.Equal(0, Eval(wear: 3, temp: 35).Level);
+		Assert.Equal(1, Eval(wear: 75).Level);   // a concern is reported even from one counter
+	}
 
 	[Fact]
 	public void AnUncorrectedError_MeansReplace()
@@ -311,6 +320,24 @@ public class SmartTests
 		finally { File.Delete(path); }
 	}
 
+	[Theory]
+	[InlineData("list-disks", "--csv")]
+	[InlineData("list-disks", "--json")]
+	[InlineData("health", "--json")]
+	public void Out_SavesCsvAndJsonToo(string command, string format)
+	{
+		string path = Path.Combine(Path.GetTempPath(), "df-out-" + Guid.NewGuid().ToString("N") + ".txt");
+		try
+		{
+			var r = Run(Disks, Counters, command, format, "--out", path);
+			Assert.Equal(Cli.ExitOk, r.Code);
+			Assert.Contains("Wrote", r.Out);
+			string saved = File.ReadAllText(path);
+			Assert.Contains("Fast NVMe", saved);
+			Assert.DoesNotContain("Fast NVMe", r.Out);   // saved, not also printed
+		}
+		finally { File.Delete(path); }
+	}
 	[Fact]
 	public void Html_OutToAnImpossiblePath_IsAnErrorNotACrash()
 	{

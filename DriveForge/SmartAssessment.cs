@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DriveForge;
 
 /// <summary>One reason behind a SMART verdict: a translation key and the numbers that fill it in.</summary>
 internal sealed record SmartReason(string Key, object[] Args);
 
-/// <summary>Level: 2 replace soon, 1 watch, 0 no failure signs, -1 not enough data.</summary>
+/// <summary>Level: 2 replace soon, 1 watch, 0 no failure signs, -1 not enough data (nothing read, or one counter).</summary>
 internal sealed record SmartVerdict(int Level, IReadOnlyList<SmartReason> Reasons);
 
 /// <summary>
@@ -45,6 +46,11 @@ internal static class SmartAssessment
 		if (temp >= 60) { watch = true; reasons.Add(new SmartReason("PredReasonTemp", new object[] { temp })); }
 
 		if (!anyData) return new SmartVerdict(-1, reasons);
+		// One counter that looks fine is not evidence of a healthy drive: a USB bridge or an odd controller that answers a
+		// single number (usually wear or a temperature) says nothing about errors. Say "not enough data" rather than green.
+		// A counter that raised a concern, or a bad health label, is still reported as it is.
+		int counters = new[] { ruc, wuc, rtot, wtot, wear, temp }.Count(c => c >= 0);
+		if (!replace && !watch && counters <= 1) return new SmartVerdict(-1, reasons);
 		return new SmartVerdict(replace ? 2 : watch ? 1 : 0, reasons);
 	}
 }
