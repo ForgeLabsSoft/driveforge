@@ -610,34 +610,10 @@ public partial class MainWindow
 			ProcessResult result = await RunProcessInternalAsync("chkdsk.exe", args);
 			SetToolOutput($"CHKDSK {args}\r\n{L("DScanExitCode")}: {result.ExitCode}\r\n\r\n{result.Output}");
 			ScanProgressBar.IsIndeterminate = false; ScanProgressBar.Value = 100;
-			bool offlineRepairRequired =
-				result.Output.Contains("offline scan and fix", StringComparison.OrdinalIgnoreCase)
-				|| result.Output.Contains("snapshot error", StringComparison.OrdinalIgnoreCase)
-				|| result.Output.Contains("Shadow copying the specified volume is not supported", StringComparison.OrdinalIgnoreCase)
-				|| result.Output.Contains("Cannot lock current drive", StringComparison.OrdinalIgnoreCase)
-				|| result.Output.Contains("in use by another process", StringComparison.OrdinalIgnoreCase)
-				|| result.Output.Contains("schedule this volume to be checked", StringComparison.OrdinalIgnoreCase)
-				// The running-system volume can NEVER be locked for an online /r /x, so a nonzero exit there means
-				// "couldn't run online" (schedule at reboot), NOT corruption. This signal is locale-independent, so it
-				// also fixes the false "Issues found" report on non-English Windows. (Was hard-gated to !repair before,
-				// which made the repair path ALWAYS fall through to the damage report.)
-				|| (result.ExitCode != 0 && disk.IsSystem);
-			// chkdsk's documented repair-mode exit codes: 0 = no errors; 1 = errors were found AND FIXED (only
-			// meaningful with /r /x, i.e. repair=true — /scan alone never fixes anything). The old code only ever
-			// treated exit 0 as success, so a REPAIR THAT WORKED (exit 1) fell through to the "issues found, back up
-			// your data" branch below — reporting a successful fix as a failure, every time repair actually worked.
-			bool repairSucceeded = repair && result.ExitCode == 1;
-			// Single source of truth for the verdict, computed ONCE and reused for BOTH the status panel below and
-			// the completion MessageBox — a prior version of this fix left the MessageBox's text/icon as SEPARATE
-			// ternaries that re-evaluated ExitCode==0/offlineRepairRequired independently, and re-verify caught real
-			// cases where they disagreed with the panel (e.g. ExitCode==0 co-occurring with an offlineRepairRequired
-			// text-match produced a "needs offline check" popup with a green success icon over a "healthy" panel).
-			// 0=ok, 1=offline-required, 2=repaired, 3=issues. ExitCode==0 wins first (unchanged from before this fix):
-			// immune to the text-match clauses, none of which require ExitCode!=0, so a genuinely clean run can never
-			// be misrouted by them. offlineRepairRequired is next: its disk.IsSystem clause is an invariant about the
-			// RUNNING system disk — ANY nonzero exit there (including 1) means chkdsk could not run online and was
-			// scheduled for the next reboot, NOT that it fixed anything live, so it must outrank repairSucceeded.
-			int verdict = result.ExitCode == 0 ? 0 : offlineRepairRequired ? 1 : repairSucceeded ? 2 : 3;
+			// The decision itself is in ChkdskVerdict (pure, tested). The reasoning that used to sit here - exit code first,
+			// the running system disk can never be locked for an online repair, a repair that exits 1 FIXED something, and the
+			// English phrases only add certainty on an English Windows - is written down there.
+			int verdict = (int)ChkdskVerdict.Classify(result.ExitCode, result.Output, repair, disk.IsSystem);
 			switch (verdict)
 			{
 				case 0:
