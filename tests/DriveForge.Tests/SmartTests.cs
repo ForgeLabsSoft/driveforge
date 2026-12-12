@@ -94,6 +94,15 @@ public class SmartTests
 	}
 
 	[Fact]
+	public void Parse_ATemperatureOfZero_IsNotAReading()
+	{
+		var s = SmartQuery.Parse("""{ "Number": 1, "Status": "ok", "Temperature": 0, "TemperatureMax": 0, "Wear": 0 }""").Single();
+		Assert.Null(s.Temperature);
+		Assert.Null(s.TemperatureMax);
+		Assert.Equal(0, s.Wear);
+	}
+
+	[Fact]
 	public void Parse_AcceptsASingleObject()
 	{
 		var list = SmartQuery.Parse("""{ "Number": 4, "Status": "ok", "Wear": 10 }""");

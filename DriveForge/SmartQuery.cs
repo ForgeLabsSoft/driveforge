@@ -58,12 +58,15 @@ ConvertTo-Json -InputObject $out -Depth 3";
 			string status = item.TryGetProperty("Status", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() ?? "none" : "none";
 			list.Add(new SmartInfo(
 				item.GetProperty("Number").GetInt32(), status,
-				Num(item, "Temperature"), Num(item, "TemperatureMax"), Num(item, "Wear"), Num(item, "PowerOnHours"),
+				Temp(item, "Temperature"), Temp(item, "TemperatureMax"), Num(item, "Wear"), Num(item, "PowerOnHours"),
 				Num(item, "ReadErrorsTotal"), Num(item, "ReadErrorsUncorrected"),
 				Num(item, "WriteErrorsTotal"), Num(item, "WriteErrorsUncorrected")));
 		}
 		return list;
 	}
+
+	// A USB bridge that has no sensor still answers 0. No drive is at 0 C, so it means "not measured", not a reading.
+	private static long? Temp(JsonElement e, string name) => Num(e, name) is long n && n > 0 ? n : null;
 
 	private static long? Num(JsonElement e, string name) =>
 		e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out long n) ? n : null;
