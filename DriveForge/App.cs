@@ -21,8 +21,10 @@ public class App : Application
 	[STAThread]
 	[DebuggerNonUserCode]
 	[GeneratedCode("PresentationBuildTasks", "10.0.8.0")]
-	public static void Main()
+	public static int Main(string[] args)
 	{
+		// A command-line verb (list-disks, health, version, help) is answered before any window or WPF object exists.
+		if (Cli.IsCliRequest(args)) return Cli.RunFromMain(args);
 		App app = new App();
 		app.InitializeComponent();
 		// Global safety net: a stray exception on the UI thread, a background task, or a native callback should
@@ -35,6 +37,7 @@ public class App : Application
 		// dressed up as one - see ReportCrash.
 		app.Exit += (_, __) => System.Threading.Interlocked.Exchange(ref _shuttingDown, 1);
 		app.Run();
+		return 0;
 	}
 
 	// Reentrancy guard: a fault raised WHILE we are handling a fault (e.g. the dialog itself throws) must not loop.
