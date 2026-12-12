@@ -67,7 +67,7 @@ public partial class MainWindow
 	// destructive rows tinted red. Reuses the existing localized labels — splits them into a
 	// title and a muted description on " (...)" or " — ", so no new translation keys are needed.
 	// glyphs/danger may be null. Returns the chosen index, or null if cancelled.
-	private int? ShowActionMenu(string title, string prompt, string[] options, int[] glyphs, bool[] danger, int defaultIndex)
+	private int? ShowActionMenu(string title, string prompt, string[] options, int[] glyphs, bool[]? danger, int defaultIndex)
 	{
 		var win = new Window
 		{

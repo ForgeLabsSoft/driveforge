@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using Xunit;
@@ -27,5 +28,21 @@ public class LayoutTests
 		Assert.True(tooBig.Count == 0,
 			$"These files are over {MaxLines} lines: {string.Join(", ", tooBig)}. Move a feature into its own " +
 			"MainWindow.<Subject>.cs partial (see CONTRIBUTING.md) rather than raising the cap.");
+	}
+
+	/// <summary>Nullable analysis is on for the whole app and the build has no nullable warnings. Switching it off,
+	/// per file or project-wide, to make a warning go away would bring back the null dereferences it exists to catch.</summary>
+	[Fact]
+	public void NullableAnalysisStaysOn()
+	{
+		string csproj = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge.csproj"));
+		Assert.Contains("<Nullable>enable</Nullable>", csproj);
+		var offenders = SourceModel.SourceFiles
+			.SelectMany(f => File.ReadAllLines(f).Select((line, n) => (f, n: n + 1, line)))
+			.Where(x => x.line.TrimStart().StartsWith("#nullable disable", StringComparison.Ordinal)
+				|| (x.line.TrimStart().StartsWith("#pragma warning disable", StringComparison.Ordinal) && x.line.Contains("CS86", StringComparison.Ordinal)))
+			.Select(x => $"{Path.GetFileName(x.f)}:{x.n}")
+			.ToList();
+		Assert.True(offenders.Count == 0, "Fix the null flow instead of silencing it:\n  " + string.Join("\n  ", offenders));
 	}
 }

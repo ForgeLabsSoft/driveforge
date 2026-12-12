@@ -395,7 +395,7 @@ public partial class MainWindow
 			RedirectStandardError = true
 		};
 		psi.EnvironmentVariables["WUM_BLPW"] = password;
-		using var proc = Process.Start(psi);
+		using var proc = Process.Start(psi)!;   // UseShellExecute is false, so a started process is returned
 		string outp = await proc.StandardOutput.ReadToEndAsync();
 		string err = await proc.StandardError.ReadToEndAsync();
 		await proc.WaitForExitAsync();

@@ -68,7 +68,7 @@ public partial class MainWindow
 	{
 		// Only trust a speed result that actually measured something. A 0 MB/s reading means the test could
 		// not run (e.g. no mounted volume on a system/unformatted disk) — that is NOT evidence the drive is slow.
-		if (speedResults.TryGetValue(disk.Number, out SpeedResult value) && value.SequentialWriteMb > 0.5)
+		if (speedResults.TryGetValue(disk.Number, out SpeedResult? value) && value.SequentialWriteMb > 0.5)
 		{
 			return value.Rating != SpeedRating.Good;
 		}
@@ -90,7 +90,7 @@ public partial class MainWindow
 			return;
 		}
 		DiskSummaryText.Text = string.Format(L("DkRow"), diskItem.Number) + $": {diskItem.FriendlyName}\n{FormatBytes(diskItem.Size)} | {diskItem.BusType} | {diskItem.MediaType}";
-		if (speedResults.TryGetValue(diskItem.Number, out SpeedResult value))
+		if (speedResults.TryGetValue(diskItem.Number, out SpeedResult? value))
 		{
 			SpeedSummaryText.Text = string.Format(L("DSpdSummary"), value.SequentialWriteMb.ToString("F1"), value.Random4KWriteMb.ToString("F1"));
 			RecommendationText.Text = value.Message;
@@ -376,7 +376,7 @@ public partial class MainWindow
 			list.Add(new HealthSnap { Serial = serial, Date = DateTime.UtcNow, Health = health, Temp = temp });
 			if (list.Count > 1000) list = list.Skip(list.Count - 1000).ToList();
 			// Atomic write: a crash mid-write must not truncate the whole history file.
-			try { Directory.CreateDirectory(Path.GetDirectoryName(path)); string tmp = path + ".tmp"; File.WriteAllText(tmp, JsonSerializer.Serialize(list)); File.Move(tmp, path, true); } catch { }
+			try { Directory.CreateDirectory(Path.GetDirectoryName(path)!); string tmp = path + ".tmp"; File.WriteAllText(tmp, JsonSerializer.Serialize(list)); File.Move(tmp, path, true); } catch { }
 
 			int count = mine.Count + 1;
 			if (mine.Count == 0)
@@ -413,7 +413,7 @@ public partial class MainWindow
 	// names, so nothing new is needed - the code simply never returned to them.
 	private void ShowSpeedFor(DiskItem? disk)
 	{
-		if (disk != null && speedResults.TryGetValue(disk.Number, out SpeedResult cached))
+		if (disk != null && speedResults.TryGetValue(disk.Number, out SpeedResult? cached))
 			{ UpdateSpeedVisuals(cached); return; }
 		SequentialSpeedBar.Value = 0;
 		RandomSpeedBar.Value = 0;
@@ -971,10 +971,10 @@ public partial class MainWindow
 	private async Task RunSpeedTestAsync(bool auto)
 	{
 		object selectedItem = DiskBox.SelectedItem;
-		DiskItem disk = selectedItem as DiskItem;
+		DiskItem? disk = selectedItem as DiskItem;
 		// Speed test is safe on the running-system disk (it writes a small temp benchmark file to free space and
 		// deletes it), so it is allowed there — only whole-disk-destructive operations block IsSystem.
-		if ((object)disk == null)
+		if (disk is null)
 		{
 			return;
 		}

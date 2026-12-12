@@ -620,7 +620,7 @@ public partial class MainWindow
 			void AddTree(int pid)
 			{
 				ids.Add(pid);
-				if (children.TryGetValue(pid, out List<int> childIds))
+				if (children.TryGetValue(pid, out List<int>? childIds))
 				{
 					foreach (int child in childIds)
 					{
@@ -668,7 +668,7 @@ public partial class MainWindow
 	{
 		await Task.Run(() =>
 		{
-			using Process process = Process.Start(new ProcessStartInfo
+			using Process? process = Process.Start(new ProcessStartInfo
 			{
 				FileName = ResolveSystemTool("taskkill.exe"),   // Stop's own kill path — the last place that should run an impostor
 				Arguments = $"/PID {pid} /T /F",

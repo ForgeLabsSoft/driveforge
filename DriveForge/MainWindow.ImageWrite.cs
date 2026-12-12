@@ -35,7 +35,7 @@ public partial class MainWindow
 		// Capture the source ONCE. sourcePath is a live field - the drop handler and the file picker both
 		// reassign it - and two modal dialogs run between the size check and the write. Read live, the confirm
 		// could name one image while the drive received another, whose size was never checked against it.
-		string src = sourcePath;
+		string? src = sourcePath;
 		if (string.IsNullOrWhiteSpace(src) || !File.Exists(src))
 		{ MessageBox.Show(L("Mb024"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		long isoSize = new FileInfo(src).Length;
@@ -190,7 +190,7 @@ public partial class MainWindow
 	// into ONE key under it, so ticking one would tick all eight. The honest cost of using the path instead is
 	// that moving a serial-less stick to another hub port clears its tick rather than silently inheriting one.
 	private static string DupKey(DiskItem d) =>
-		(d.DevicePath ?? "").Trim().Length > 0 ? d.DevicePath.Trim() : DiskIdentityKey(d);
+		(d.DevicePath ?? "").Trim() is { Length: > 0 } devicePath ? devicePath : DiskIdentityKey(d);
 
 	// null when this disk can take this image; otherwise a ready-to-show, already-localised reason. The picker
 	// greys a row with it, the confirm lists it, and the queue re-tests it at that drive's turn - one rule in

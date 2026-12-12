@@ -201,7 +201,7 @@ public partial class MainWindow
 
 	private sealed record SourceDataPartition(char Letter, string Label, long UsedBytes, long SizeBytes);
 
-	private sealed class HealthSnap { public string Serial { get; set; } public DateTime Date { get; set; } public string Health { get; set; } public string Temp { get; set; } }
+	private sealed class HealthSnap { public string Serial { get; set; } = ""; public DateTime Date { get; set; } public string Health { get; set; } = ""; public string Temp { get; set; } = ""; }
 
 	// Overwrites only the FREE space of a volume so already-deleted files become unrecoverable, while leaving the
 	// existing files untouched. Fills the free space with overwrite data, then removes it.

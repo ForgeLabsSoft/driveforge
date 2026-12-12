@@ -33,7 +33,7 @@ public partial class MainWindow
 	// applied Windows on the USB, so they work on first boot (e.g. Wi-Fi during OOBE). Best-effort; never fatal.
 	private async Task InjectCurrentPcDriversAsync(char windowsLetter, bool allDrivers)
 	{
-		string dest = null;
+		string? dest = null;
 		try
 		{
 			SetStage(allDrivers ? L("StgAddDriversAll") : L("StgAddDriversNet"), 84.0);
@@ -112,8 +112,8 @@ public partial class MainWindow
 		bool optNetworkDrivers = AddNetworkDriversCheck?.IsChecked == true;
 		bool optBitLocker = BitLockerCheck?.IsChecked == true;
 		bool optBitLockerResume = BitLockerResumeCheck?.IsChecked == true;
-		string mountedIso = null;
-		string diskpartPath = null;
+		string? mountedIso = null;
+		string? diskpartPath = null;
 		try
 		{
 			// The source image must NOT live on the disk we're about to wipe: diskpart 'clean' force-dismounts and

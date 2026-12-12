@@ -95,8 +95,11 @@ public partial class MainWindow : Window, IComponentConnector
 	// that was never tested, and would even let the pre-flight skip measuring it. Remember which physical drive each
 	// cached result belongs to and drop it when the number starts pointing somewhere else.
 	private readonly Dictionary<int, string> speedResultIdentity = new Dictionary<int, string>();
-	private static string DiskIdentityKey(DiskItem d) =>
-		((d.Serial ?? "").Trim().Length > 0 ? d.Serial.Trim() : (d.FriendlyName ?? "?")) + "|" + d.Size;
+	private static string DiskIdentityKey(DiskItem d)
+	{
+		string serialText = (d.Serial ?? "").Trim();
+		return (serialText.Length > 0 ? serialText : (d.FriendlyName ?? "?")) + "|" + d.Size;
+	}
 
 	// The EXTRA drives the duplicator will write, beyond the one selected in DiskBox, keyed by device path
 	// (see DupKey). Held here rather than on the rows so a rescan - the device-change debounce fires one every
@@ -750,7 +753,7 @@ public partial class MainWindow : Window, IComponentConnector
 	private string EstimateOperationTime(DiskItem disk, long bytes)
 	{
 		double mbps = 0;
-		if (speedResults.TryGetValue(disk.Number, out SpeedResult sr) && sr.SequentialWriteMb > 1)
+		if (speedResults.TryGetValue(disk.Number, out SpeedResult? sr) && sr.SequentialWriteMb > 1)
 			mbps = sr.SequentialWriteMb;
 		bool measured = mbps > 1;
 		if (mbps <= 1) mbps = 60; // conservative default when no speed test yet
@@ -1222,7 +1225,7 @@ public partial class MainWindow : Window, IComponentConnector
 				WinHeight = bounds.Height,
 				WinMaximized = WindowState == WindowState.Maximized
 			};
-			Directory.CreateDirectory(Path.GetDirectoryName(UserSettingsPath));
+			Directory.CreateDirectory(Path.GetDirectoryName(UserSettingsPath)!);
 			File.WriteAllText(UserSettingsPath, JsonSerializer.Serialize(settings), Encoding.UTF8);
 		}
 		catch { }
@@ -1856,7 +1859,7 @@ public partial class MainWindow : Window, IComponentConnector
 		}
 		try
 		{
-			IReadOnlyList<int> ids = await GetProcessTreeIdsAsync(process.Id);
+			IReadOnlyList<int> ids = await GetProcessTreeIdsAsync(process!.Id);   // alive (above) implies non-null
 			if (!isPaused)
 			{
 				foreach (int id in ids)
@@ -1953,7 +1956,7 @@ public partial class MainWindow : Window, IComponentConnector
 			// killing whatever now holds activeProcess would take down a process the user never looked at.
 			if (ReferenceEquals(activeProcess, process))
 			{
-				await KillProcessTreeAsync(process.Id);
+				await KillProcessTreeAsync(process!.Id);   // ReferenceEquals(activeProcess, process) with a live process implies non-null
 				Log("Stop requested. Active process tree terminated.");
 			}
 			else
@@ -2002,7 +2005,7 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private async Task LoadEditionsAsync(string path)
 	{
-		string mountedIso = null;
+		string? mountedIso = null;
 		try
 		{
 			_ = 1;
@@ -2378,23 +2381,25 @@ public partial class MainWindow : Window, IComponentConnector
 				operationTimer.Start();
 				SetBusy(busy: true, L("BzStartOp"));
 				ProgressBar.Value = 0.0;
+				// The start checks above already refused an empty source for every mode that reaches this point; the field is nullable only because it is empty until a file is chosen.
+				string image = sourcePath!;
 				if (ModeBox.SelectedIndex == ModeInstallFromImage)
 				{
-					await CreateWindowsToGoFromImageAsync(sourcePath, diskItem);
+					await CreateWindowsToGoFromImageAsync(image, diskItem);
 				}
-				else if (Path.GetExtension(sourcePath).Equals(".wim", StringComparison.OrdinalIgnoreCase))
+				else if (Path.GetExtension(image).Equals(".wim", StringComparison.OrdinalIgnoreCase))
 				{
-					await RestoreWimToDriveAsync(sourcePath, diskItem);
+					await RestoreWimToDriveAsync(image, diskItem);
 				}
-				else if (Path.GetExtension(sourcePath).Equals(".vhdx", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(sourcePath).Equals(".vhd", StringComparison.OrdinalIgnoreCase))
+				else if (Path.GetExtension(image).Equals(".vhdx", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(image).Equals(".vhd", StringComparison.OrdinalIgnoreCase))
 				{
 					// Faithful restore: the VHDX was built by "Export VHDX" with the raw engine, so restore it with the
 					// raw engine too (AV-transparent, preserves ACLs/hardlinks/reparse/ADS/EFS/WOF) — unlike the .wim path.
-					await RestoreVhdxToDriveAsync(sourcePath, diskItem);
+					await RestoreVhdxToDriveAsync(image, diskItem);
 				}
 				else
 				{
-					await ApplyFfuAsync(sourcePath, diskItem);
+					await ApplyFfuAsync(image, diskItem);
 				}
 				if (operationAbortedBeforeWrite)
 				{
@@ -3540,7 +3545,7 @@ public partial class MainWindow : Window, IComponentConnector
 				StatusText.Text = L("SxReady");
 			_operationStatusText = "";
 		}
-		if (!string.IsNullOrWhiteSpace(status))
+		if (!string.IsNullOrWhiteSpace(status) && StatusText != null)
 		{
 			StatusText.Text = status;
 		}
