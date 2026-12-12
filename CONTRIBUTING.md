@@ -48,7 +48,13 @@ The output is `bin/Release/net10.0-windows/win-x64/publish/DriveForge.exe`
 
 | File | What it holds |
 |---|---|
-| `MainWindow.cs` | The shared part of the window: startup, settings, progress, running processes, dialogs, USB and diagnostics |
+| `MainWindow.cs` | The shared core of the window: startup, settings, navigation, disk list, and the USB-creation flow |
+| `MainWindow.Process.cs` | Running external programs, progress and ETA, stop/pause, the process tree |
+| `MainWindow.Dialogs.cs` | The chooser, action-menu and input dialogs |
+| `MainWindow.Diagnostics.cs` | Drive health, SMART, speed test, chkdsk, the health trend and the diagnostic kit |
+| `MainWindow.DriveTools.cs` | Capacity test, surface scan, test boot in a VM, VHDX export |
+| `MainWindow.TargetPrep.cs` | Options applied to a target: local account, BitLocker, install bypasses, debloat |
+| `MainWindow.Support.cs` | "Report a problem", the support and donate prompts |
 | `MainWindow.Clone.cs` | Cloning this PC, Windows To Go, first-boot repair, clone verification |
 | `MainWindow.ImageBackup.cs` | Backup to and restore from WIM, VHDX and FFU; wimlib; shadow copies |
 | `MainWindow.ImageWrite.cs` | Writing ISO and raw images, the multi-drive duplicator |
