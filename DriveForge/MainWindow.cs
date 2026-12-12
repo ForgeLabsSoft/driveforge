@@ -2876,56 +2876,12 @@ public partial class MainWindow : Window, IComponentConnector
 		catch { }
 		return EstimateImagePayloadBytes(pickedBytes);
 	}
-
-	private static string BuildWindowsToGoDiskpartScript(int diskNumber, char bootLetter, char windowsLetter, int windowsSizeMb = 0, char dataLetter = '\0')
-	{
-		var lines = new List<string>
-		{
-			$"select disk {diskNumber}",
-			// `clean` is NOT in this script, on purpose: inside a script a refused clean aborts every line after
-			// it, so the stick is left emptied with nothing created on it. The caller empties the disk first,
-			// through CleanDiskAsync, which checks the result and escalates instead of giving up.
-			// noerr because `convert mbr` has nothing to convert on a just-cleaned disk and refuses on some builds,
-			// aborting everything below. Tolerating it is safe HERE and only here: MBR is the layout this script
-			// wants, and MBR is exactly what `create partition` falls back to on an uninitialised disk. Do not copy
-			// this to a `convert gpt` — there the fallback is MBR too, which is the wrong answer, silently.
-			"convert mbr noerr",
-			"create partition primary size=300 align=1024",
-			"format quick fs=fat32 label=\"WINTOGO\"",
-			"active",
-			$"assign letter={bootLetter}",
-			windowsSizeMb > 0 ? $"create partition primary size={windowsSizeMb} align=1024" : "create partition primary align=1024",
-			// 64K NTFS clusters: far fewer metadata updates for the many-small-file Windows apply => faster write on
-			// USB (a Windows-To-Go staple). Windows boots fine from 64K; the only tradeoff is a little slack space and
-			// that classic NTFS-compressed files restore uncompressed (Windows uses cluster-independent WOF anyway).
-			"format quick fs=ntfs unit=64K label=\"Windows\"",
-			$"assign letter={windowsLetter}"
-		};
-		if (windowsSizeMb > 0 && dataLetter != '\0')
-		{
-			lines.Add("create partition primary align=1024");
-			lines.Add("format quick fs=ntfs label=\"Data\"");
-			lines.Add($"assign letter={dataLetter}");
-		}
-		lines.Add("exit");
-		return string.Join(Environment.NewLine, lines);
-	}
-
-	private static string BuildDetachVhdxDiskpartScript(string vhdPath)
-	{
-		return string.Join(Environment.NewLine, new string[3]
-		{
-			$"select vdisk file=\"{vhdPath}\"",
-			"detach vdisk",
-			"exit"
-		});
-	}
 	private async Task DetachVhdxAsync(string vhdPath)
 	{
 		string detachScriptPath = Path.Combine(Path.GetTempPath(), $"driveforge-detach-vhdx-{Guid.NewGuid():N}.txt");
 		try
 		{
-			await File.WriteAllTextAsync(detachScriptPath, BuildDetachVhdxDiskpartScript(vhdPath), Encoding.ASCII);
+			await File.WriteAllTextAsync(detachScriptPath, DiskpartScript.BuildDetachVhdxDiskpartScript(vhdPath), Encoding.ASCII);
 			await RunProcessAsync("diskpart.exe", "/s \"" + detachScriptPath + "\"", allowFailure: true);
 			// Belt-and-suspenders: a diskpart "detach vdisk" can silently fail (e.g. a shell handle from a
 			// double-click still holds the volume). Clear any mount diskpart missed with the native VirtDisk API.

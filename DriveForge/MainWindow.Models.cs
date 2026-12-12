@@ -195,9 +195,7 @@ public partial class MainWindow
 		public bool WinMaximized { get; set; } = true;
 	}
 
-	// One extra NTFS partition to create after Windows. SizeMb <= 0 means "use the remaining space"
-	// (valid only for the last extra). Letter is the temporary drive letter; Label is the volume label.
-	private sealed record ExtraPartitionSpec(int SizeMb, char Letter, string Label);
+	// ExtraPartitionSpec moved to DiskpartScript.cs, next to the script that consumes it.
 
 	private sealed record SourceDataPartition(char Letter, string Label, long UsedBytes, long SizeBytes);
 

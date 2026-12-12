@@ -824,7 +824,7 @@ public partial class MainWindow
 			// fails and diskpart throws, the finally must still try to detach it. DetachVhdxAsync is harmless (and
 			// caught) if the vdisk was never actually attached.
 			attached = true;
-			string createOut = await RunDiskpartAsync(BuildAttachBlankVhdxDiskpartScript(vhdPath, maxMb));
+			string createOut = await RunDiskpartAsync(DiskpartScript.BuildAttachBlankVhdxDiskpartScript(vhdPath, maxMb));
 			// A new vdisk is RAW, and `convert gpt` refuses a disk with no partition table on some builds. Measured:
 			// tolerating that leaves the disk MBR and the EFI partition below fails with 0x80070057. So the style is
 			// obtained explicitly and checked before anything is created on it.
@@ -839,7 +839,7 @@ public partial class MainWindow
 			if (!await EnsureDiskPartitionStyleAsync(vhdDiskNumber, "GPT"))
 				throw new InvalidOperationException("The new virtual disk could not be given a GPT partition table, "
 					+ "which the bootable layout requires.\r\n\r\ndiskpart output:\r\n" + createOut);
-			createOut += await RunDiskpartAsync(BuildLayOutBootableVhdxDiskpartScript(vhdDiskNumber, espLetter, windowsLetter));
+			createOut += await RunDiskpartAsync(DiskpartScript.BuildLayOutBootableVhdxDiskpartScript(vhdDiskNumber, espLetter, windowsLetter));
 			Log("VHDX created + attached (GPT ESP+MSR+Windows), virtual size " + (maxMb / 1024) + " GB.");
 			if (!Directory.Exists(realRoot))
 				throw new InvalidOperationException("The VHDX Windows partition (" + windowsLetter + ":) did not mount.\r\n\r\ndiskpart output:\r\n" + createOut);
@@ -1128,51 +1128,6 @@ public partial class MainWindow
 			catch { }
 		}
 		return null;
-	}
-
-	// GPT layout for a self-contained bootable VHDX: ESP (FAT32, holds \EFI\Microsoft\Boot\bootmgfw.efi + BCD) +
-	// MSR + a 64K-cluster NTFS Windows partition. The vdisk is created expandable so the file only grows with data.
-	// Step 1 of the export: make the vdisk and bring it online. It stops before any partition is created, because
-	// a freshly attached vdisk is RAW and the layout below needs GPT — see BuildLayOutBootableVhdxDiskpartScript.
-	// `detail vdisk` is only there so a failure report shows what diskpart attached. Its text is localised, so
-	// nothing is parsed from it: the caller asks the Virtual Disk API for the disk number.
-	private static string BuildAttachBlankVhdxDiskpartScript(string vhdPath, long maximumMb)
-	{
-		return string.Join(Environment.NewLine, new string[]
-		{
-			// NOTE: no "san policy=OnlineAll" here — that writes the PERSISTENT machine-wide VDS SAN policy and would
-			// outlive the export (auto-onlining deliberately-offline SAN/iSCSI LUNs on Server/offline-policy hosts). The
-			// explicit "online disk noerr" below already brings THIS freshly-attached vdisk online regardless of policy.
-			$"create vdisk file=\"{vhdPath}\" maximum={maximumMb} type=expandable",
-			$"select vdisk file=\"{vhdPath}\"",
-			"attach vdisk",
-			"attributes disk clear readonly noerr",
-			"online disk noerr",
-			"attributes disk clear readonly noerr",
-			"detail vdisk",
-			"exit"
-		});
-	}
-
-	// Step 2: the GPT layout — ESP + MSR + Windows. Only called once the disk is known to BE GPT, because
-	// `create partition efi` on anything else fails with 0x80070057 ("MSR and EFI partitions are only supported on
-	// GPT disks"), which is the same failure a user hit on the SSD erase.
-	private static string BuildLayOutBootableVhdxDiskpartScript(int diskNumber, char espLetter, char windowsLetter)
-	{
-		return string.Join(Environment.NewLine, new string[]
-		{
-			$"select disk {diskNumber}",
-			"create partition efi size=100",
-			"format quick fs=fat32 label=\"System\"",
-			$"assign letter={espLetter}",
-			"create partition msr size=128",
-			"create partition primary",
-			// Default 4K NTFS clusters to MATCH the source volume (Windows is 4K). 64K would round every one of the
-			// ~hundreds-of-thousands of small Windows files up to a 64K cluster, writing far MORE than the source uses.
-			"format quick fs=ntfs label=\"Windows\"",
-			$"assign letter={windowsLetter}",
-			"exit"
-		});
 	}
 
 	// Virtual size cap for the expandable VHDX: current Windows used space + 40 GB headroom, at least 64 GB.

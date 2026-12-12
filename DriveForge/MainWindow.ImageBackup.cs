@@ -238,7 +238,7 @@ public partial class MainWindow
 		// Empty the disk first, and check it: a clean refused inside the script below would abort
 		// everything after it and leave the drive blank. See CleanDiskAsync.
 		await CleanDiskAsync(disk.Number);
-		await RunDiskpartAsync(BuildRealNtfsUsbLayoutDiskpartScript(disk.Number, bootLetter, windowsLetter));   // deletes its temp script even if diskpart throws
+		await RunDiskpartAsync(DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(disk.Number, bootLetter, windowsLetter));   // deletes its temp script even if diskpart throws
 
 		SetStage(L("StgRestoreToDrive"), 20.0);
 		progressDoneGiB = 0.0;
@@ -422,7 +422,7 @@ public partial class MainWindow
 			// Empty the disk first, and check it: a clean refused inside the script below would abort
 			// everything after it and leave the drive blank. See CleanDiskAsync.
 			await CleanDiskAsync(disk.Number);
-			await RunDiskpartAsync(BuildRealNtfsUsbLayoutDiskpartScript(disk.Number, bootLetter, windowsLetter));
+			await RunDiskpartAsync(DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(disk.Number, bootLetter, windowsLetter));
 			if (!Directory.Exists(realRoot))
 				throw new InvalidOperationException("The target Windows partition (" + windowsLetter + ":) did not mount after formatting.");
 

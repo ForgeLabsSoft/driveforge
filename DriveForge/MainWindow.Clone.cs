@@ -187,7 +187,7 @@ public partial class MainWindow
 			// Empty the disk first, and check it: a clean refused inside the script below would abort
 			// everything after it and leave the drive blank. See CleanDiskAsync.
 			await CleanDiskAsync(disk.Number);
-			await File.WriteAllTextAsync(diskpartPath, BuildWindowsToGoDiskpartScript(disk.Number, bootLetter, windowsLetter, windowsSizeMb, dataLetter), Encoding.ASCII);
+			await File.WriteAllTextAsync(diskpartPath, DiskpartScript.BuildWindowsToGoDiskpartScript(disk.Number, bootLetter, windowsLetter, windowsSizeMb, dataLetter), Encoding.ASCII);
 			await RunProcessAsync("diskpart.exe", "/s \"" + diskpartPath + "\"");
 			SetStage(L("StgApplyDism"), 20.0);
 			string compactArg = optCompactImage ? " /Compact" : "";
@@ -286,67 +286,6 @@ public partial class MainWindow
 			.Select((string line) => line.Trim())
 			.FirstOrDefault((string line) => line.StartsWith(valueName, StringComparison.OrdinalIgnoreCase) || (valueName == "(default)" && line.StartsWith("(Default)", StringComparison.OrdinalIgnoreCase))) ?? "value present";
 		return "QUERY OK: " + keyPath + " :: " + valueName + " -> " + valueLine;
-	}
-
-	private static string BuildRealNtfsUsbLayoutDiskpartScript(int diskNumber, char bootLetter, char windowsLetter, int windowsSizeMb = 0, IReadOnlyList<ExtraPartitionSpec>? extraPartitions = null)
-	{
-		// Universal boot layout (standard Windows-To-Go shape): MBR disk with an ACTIVE FAT32 boot partition
-		// plus the NTFS Windows partition. With bcdboot /f ALL this carries BOTH the BIOS boot files
-		// (bootmgr in \) and the UEFI boot files (\EFI\Boot\bootx64.efi) on one FAT32 partition, so the
-		// clone boots on legacy-BIOS PCs AND on UEFI PCs. With windowsSizeMb > 0 the Windows partition is
-		// capped and extra NTFS partitions follow (an empty data partition, or partitions cloned from the
-		// source PC's other data partitions).
-		var lines = new List<string>
-		{
-			// `san policy=OnlineAll` was the first line of this script. It does not do what it looks like: the
-			// SAN policy governs disks DISCOVERED LATER, not the one selected below, so it never brought this
-			// target online - and it is PERSISTENT and machine-wide (SanPolicy under partmgr), so it outlived
-			// the run, the app and the reboot.
-			//
-			// Worse, it is the very setting this app writes as 4 - "keep host disks offline" - into every
-			// portable Windows it builds, re-asserts in unattend.xml at every specialize pass, and reports as a
-			// feature. A host that is itself a portable Windows therefore had its own protection rewritten to 1
-			// by building a stick, and would auto-mount the next PC's internal disks read-write. Three flows
-			// reach this script.
-			//
-			// The two lines after `select` are the per-disk, non-persistent way to the same end, and they are
-			// what the other six places in this file already use - including BuildAttachBlankVhdxDiskpartScript,
-			// whose comment spells out why the policy must not be used. readonly is cleared twice because the
-			// attribute can come back when a disk onlines.
-			$"select disk {diskNumber}",
-			"attributes disk clear readonly noerr",
-			"online disk noerr",
-			"attributes disk clear readonly noerr",
-			"detail disk",
-			// `clean` is NOT in this script, on purpose: inside a script a refused clean aborts every line after
-			// it, so the stick is left emptied with nothing created on it. The caller empties the disk first,
-			// through CleanDiskAsync, which checks the result and escalates instead of giving up.
-			"rem MBR layout (no 'convert gpt') so legacy BIOS can boot it too",
-			"rem align=1024 forces a 1 MiB partition offset = 4K-aligned, for full SSD write performance",
-			"create partition primary size=350 align=1024",
-			"format quick fs=fat32 label=\"WINUSB-BOOT\"",
-			$"assign letter={bootLetter}",
-			"active",
-			windowsSizeMb > 0 ? $"create partition primary size={windowsSizeMb} align=1024" : "create partition primary align=1024",
-			// 64K NTFS clusters: far fewer metadata updates for the many-small-file Windows apply => faster write on
-			// USB (a Windows-To-Go staple). Windows boots fine from 64K; the only tradeoff is a little slack space and
-			// that classic NTFS-compressed files restore uncompressed (Windows uses cluster-independent WOF anyway).
-			"format quick fs=ntfs unit=64K label=\"Windows\"",
-			$"assign letter={windowsLetter}"
-		};
-		if (windowsSizeMb > 0 && extraPartitions != null)
-		{
-			foreach (ExtraPartitionSpec ex in extraPartitions)
-			{
-				lines.Add(ex.SizeMb > 0 ? $"create partition primary size={ex.SizeMb} align=1024" : "create partition primary align=1024");
-				string safeLabel = (string.IsNullOrWhiteSpace(ex.Label) ? "Data" : ex.Label).Replace("\"", "");
-				lines.Add($"format quick fs=ntfs label=\"{safeLabel}\"");
-				lines.Add($"assign letter={ex.Letter}");
-			}
-		}
-		lines.Add("list volume");
-		lines.Add("exit");
-		return string.Join(Environment.NewLine, lines);
 	}
 
 	// Returns the display name of the antivirus actively protecting in REAL TIME (any vendor, via the Windows
@@ -628,7 +567,7 @@ public partial class MainWindow
 			// Empty the disk first, and check it: a clean refused inside the script below would abort
 			// everything after it and leave the drive blank. See CleanDiskAsync.
 			await CleanDiskAsync(targetDisk.Number);
-			await File.WriteAllTextAsync(diskpartPath, BuildRealNtfsUsbLayoutDiskpartScript(targetDisk.Number, bootLetter, windowsLetter, windowsSizeMb, extraPartitions), Encoding.ASCII);
+			await File.WriteAllTextAsync(diskpartPath, DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(targetDisk.Number, bootLetter, windowsLetter, windowsSizeMb, extraPartitions), Encoding.ASCII);
 			diskpartOutput = await RunProcessCaptureAsync("diskpart.exe", "/s " + QuoteArgument(diskpartPath));
 			diskpartOk = true;
 
