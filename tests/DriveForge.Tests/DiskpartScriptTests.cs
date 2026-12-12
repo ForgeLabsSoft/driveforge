@@ -83,7 +83,7 @@ public class DiskpartScriptTests
 	[Fact]
 	public void NoFlowBuildsTheseScriptsByHand()
 	{
-		string[] pinned = { "shrink desired=", "delete volume override", "attributes disk clear readonly\\r\\nexit", "offline disk\\r\\nexit" };
+		string[] pinned = { "shrink desired=", "delete volume override", "attributes disk clear readonly\\r\\nexit", "offline disk\\r\\nexit", "\\r\\nextend" };
 		var offenders = SourceModel.SourceFiles
 			.Where(f => Path.GetFileName(f) != "DiskpartScript.cs")
 			.SelectMany(f => File.ReadAllLines(f).Select((line, n) => (f, n: n + 1, line)))

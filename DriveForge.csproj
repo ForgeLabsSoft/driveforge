@@ -10,6 +10,7 @@
     <!-- Nullable analysis is on for every file: a possible null dereference is a build warning, and the build has none.
          Keep it that way (a test fails on any #nullable disable). -->
     <Nullable>enable</Nullable>
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
     <!-- This .csproj sits at the repo ROOT with no explicit Compile items, so it globs **/*.cs (and **/*.xaml as
          Page). Without this exclusion, adding tests/ silently pulls the test sources — and the test project's own
          generated obj/**/*.cs — into the APP build, which then fails on 'Xunit not found' and duplicate assembly

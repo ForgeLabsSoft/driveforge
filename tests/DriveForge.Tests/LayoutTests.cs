@@ -33,7 +33,11 @@ public class LayoutTests
 	public void NullableAnalysisStaysOn()
 	{
 		string csproj = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge.csproj"));
-		Assert.Contains("<Nullable>enable</Nullable>", csproj);
+		// A commented-out line must not satisfy this, and nothing may switch the nullable warnings back off.
+		string live = System.Text.RegularExpressions.Regex.Replace(csproj, "<!--.*?-->", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+		Assert.Contains("<Nullable>enable</Nullable>", live);
+		Assert.Contains("<WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>", live);
+		Assert.DoesNotContain("<NoWarn>", live);
 		var offenders = SourceModel.SourceFiles
 			.SelectMany(f => File.ReadAllLines(f).Select((line, n) => (f, n: n + 1, line)))
 			.Where(x => x.line.TrimStart().StartsWith("#nullable disable", StringComparison.Ordinal)
@@ -58,7 +62,7 @@ public class LayoutTests
 			string method = "Strings" + char.ToUpperInvariant(code[0]) + code.Substring(1);
 			string text = File.ReadAllText(file);
 			Assert.True(text.Contains($"Dictionary<string, string>> {method}() => new()"), $"{Path.GetFileName(file)} does not define {method}().");
-			Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(text, "\\[\"\\w\\w\"\\] = new\\(\\)").Count);
+			Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "\\[\"\\w\\w\"\\] = new\\(\\)"));
 			Assert.Contains($"[\"{code}\"] = new()", text);
 			Assert.True(index.Contains($"{method}()"), $"UiStrings.cs does not call {method}().");
 			Assert.True(File.ReadLines(file).Count() < 1500, $"{Path.GetFileName(file)} is unusually long for one language.");

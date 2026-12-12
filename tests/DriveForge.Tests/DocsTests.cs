@@ -54,8 +54,11 @@ public class DocsTests
 	}
 
 	[Fact]
-	public void TheReadmeAndTheHelpListTheSameCommands() =>
+	public void TheReadmeAndTheHelpListTheSameCommands()
+	{
+		Assert.Equal(4, Verbs(Cli.Usage()).Length);   // list-disks, health, version, help: an empty match on both sides must not pass
 		Assert.Equal(Verbs(Cli.Usage()), Verbs(ReadmeCommandSection()));
+	}
 
 	[Fact]
 	public void EveryExitCodeIsDocumentedInTheHelpTheReadmeAndTheHeader()
