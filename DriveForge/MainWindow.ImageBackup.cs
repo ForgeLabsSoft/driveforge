@@ -308,6 +308,7 @@ public partial class MainWindow
 				{
 					volume = VirtDisk.FindWindowsVolumeOnDisk(imageDiskNumber, 1L << 30, out hasWindows);
 					if (hasWindows) break;
+					if (i == 6 && volume == null) VirtDisk.TryBringDiskOnline(imageDiskNumber);   // an offline SAN policy hides every volume
 					Thread.Sleep(250);
 				}
 				if (volume == null)

@@ -225,6 +225,34 @@ internal static class VirtDisk
 		return total;
 	}
 
+	// A machine whose SAN policy is "offline" (partmgr SanPolicy 3 or 4: the setting that keeps new disks from
+	// being touched) attaches a virtual disk OFFLINE, and an offline disk surfaces no volumes at all. Measured
+	// 2026-12-13 with SanPolicy = 4: restoring a .vhdx failed after ten seconds with "No Windows partition larger
+	// than 1 GB was found inside the image", though the image was fine. Onlining it is harmless on a read-only
+	// attach (nothing on it can be modified) and "noerr" keeps a refusal from aborting the script.
+	public static void TryBringDiskOnline(int diskNumber)
+	{
+		string script = Path.Combine(Path.GetTempPath(), "driveforge-online-" + Guid.NewGuid().ToString("N") + ".txt");
+		try
+		{
+			File.WriteAllText(script, "select disk " + diskNumber + "\r\nonline disk noerr\r\nexit\r\n", Encoding.ASCII);
+			using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+			{
+				FileName = Path.Combine(Environment.SystemDirectory, "diskpart.exe"),
+				Arguments = "/s \"" + script + "\"",
+				UseShellExecute = false,
+				CreateNoWindow = true,
+				RedirectStandardOutput = true,
+				RedirectStandardError = true
+			});
+			if (p == null) return;
+			p.StandardOutput.ReadToEnd();
+			p.WaitForExit(30000);
+		}
+		catch { /* best effort: the caller's own poll reports the failure if the disk stays offline */ }
+		finally { try { File.Delete(script); } catch { } }
+	}
+
 	public static void AssignDriveLetter(char letter, string volumeGuidPath)
 	{
 		if (!SetVolumeMountPoint(letter + ":\\", volumeGuidPath))
