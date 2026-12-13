@@ -728,6 +728,7 @@ public partial class MainWindow
 		// The export panel hides the whole footer; show the Stop button so a running export can be cancelled
 		// (the raw engine polls stopRequested). Restore it hidden in the finally.
 		StopButton.Visibility = Visibility.Visible;
+		bool exportStopped = false;
 		try
 		{
 			await ExportBootableVhdxCoreAsync(workVhdPath, vhdPath, maxMbChoice);
@@ -739,7 +740,8 @@ public partial class MainWindow
 			// core leaves busy raised so the report offer still appears, and the caller's finally lowers it.
 			operationTimer.Stop(); operationStopwatch.Stop();
 			ResetProgressWidgets();
-			StatusText.Text = L("SxReady");
+			exportStopped = stopRequested;
+			StatusText.Text = L(exportStopped ? "SxStopped" : "SxReady");
 			ShowError(L("ErrExportVhdx"), ex);
 		}
 		finally
@@ -748,6 +750,13 @@ public partial class MainWindow
 			// Export click can't slip in during the VM-offer's async Hyper-V probe and launch a concurrent pipeline.
 			SetBusy(false);
 			StopButton.Visibility = Visibility.Collapsed;
+			// AFTER SetBusy, like every other flow: its stop-branch resets the stats line. Without this a stopped
+			// export ended on "Ready." and "Progress: 0.0%", with nothing to say it had been stopped.
+			if (exportStopped)
+			{
+				ProgressStatsText.Text = string.Format(L("ProgStopped"), FormatDuration(operationStopwatch.Elapsed));
+				stopRequested = false;
+			}
 		}
 	}
 
