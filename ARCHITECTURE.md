@@ -59,8 +59,10 @@ taking its notes from the changelog. See "Cutting a release" in CONTRIBUTING.
 
 ## Known limits
 
-- A drive reporting a single wear counter and nothing else reads as "no signs of failure"; there is no "limited
-  data" state yet.
+- The full clone to a USB drive (`RunExperimentalFullRootUsbCloneAsync`, in `MainWindow.CloneFullRoot.cs`) was last
+  run by hand on real hardware after it was split out of `MainWindow.Clone.cs`: the clone completed, the data
+  matched a sample of 662 files, and Windows booted from the target. It is not run automatically, and that run
+  had "Verify cloned data after writing" switched off.
 - Chkdsk wording on non-English Windows is not recognized; those runs report "issues found" unless the exit code
   says otherwise.
 - `MainWindow.cs` is still the largest file (about 3,000 lines) and a few flows exceed 200 lines (see
