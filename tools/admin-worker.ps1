@@ -48,6 +48,13 @@ function Job-CheckBoot([string]$letter) {
     if (Test-Path -LiteralPath $k) { "ntoskrnl version: " + (Get-Item -LiteralPath $k).VersionInfo.FileVersion }
 }
 
+function Job-ChkdskScan([string]$letter) {
+    # Online scan only (/scan): reads, never repairs. Refused for the system drive.
+    if ($letter -eq $env:SystemDrive.Substring(0,1)) { return 'refused: not scanning the system drive here' }
+    $t = (& chkdsk.exe "${letter}:" /scan 2>&1 | Out-String)
+    "Windows UI language: $((Get-UICulture).Name)`r`nchkdsk ${letter}: /scan -> exit $LASTEXITCODE`r`n$t"
+}
+
 function Job-SanPolicy {
     (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\partmgr\Parameters' -Name SanPolicy -ErrorAction SilentlyContinue | Out-String)
     (& bcdedit /enum '{current}' 2>&1 | Out-String)
@@ -68,6 +75,7 @@ while (-not (Test-Path (Join-Path $root 'stop'))) {
                 'cli-suite'  { Job-CliSuite }
                 'disk-info'  { Job-DiskInfo }
                 'san-policy' { Job-SanPolicy }
+                'chkdsk-scan' { if ($arg -match '^[A-Za-z]$') { Job-ChkdskScan $arg.ToUpper() } else { 'refused: argument must be one drive letter' } }
                 'check-boot' { if ($arg -match '^[A-Za-z]$') { Job-CheckBoot $arg.ToUpper() } else { 'refused: argument must be one drive letter' } }
                 default      { "refused: unknown job '$name'" }
             }
