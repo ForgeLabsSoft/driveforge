@@ -81,7 +81,6 @@ public class LayoutTests
 	/// </summary>
 	private static readonly System.Collections.Generic.Dictionary<string, int> LongMethods = new()
 	{
-		["StartButton_Click"] = 250,
 		["RawNtfsWriteClone"] = 248,
 		["ExportBootableVhdxCoreAsync"] = 230,
 		["BackupThisPcToImageAsync"] = 206,

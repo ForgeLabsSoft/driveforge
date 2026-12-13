@@ -65,5 +65,6 @@ taking its notes from the changelog. See "Cutting a release" in CONTRIBUTING.
   had "Verify cloned data after writing" switched off.
 - Chkdsk wording on non-English Windows is not recognized; those runs report "issues found" unless the exit code
   says otherwise.
-- `MainWindow.cs` is still the largest file (about 3,000 lines) and a few flows exceed 200 lines (see
-  `LayoutTests.LongMethods`). Splitting them is the next structural step.
+- `MainWindow.cs` is still the largest file (about 2,600 lines) and three flows exceed 200 lines (see
+  `LayoutTests.LongMethods`): the raw NTFS write, the VHDX export and the PC backup. They are straight sequences of
+  steps with no tests of their own, so they are left as they are until a change needs them.

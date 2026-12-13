@@ -53,6 +53,7 @@ The output is `bin/Release/net10.0-windows/win-x64/publish/DriveForge.exe`
 | `MainWindow.cs` | The shared core of the window: startup, settings, navigation, disk list, and the USB-creation flow |
 | `MainWindow.Settings.cs`, `MainWindow.DeviceChange.cs`, `MainWindow.Power.cs` | Saved settings, plug/unplug detection, keeping the PC awake during an operation |
 | `MainWindow.Scheduled.cs`, `MainWindow.Preflight.cs` | Scheduled and headless clone runs; space and target checks before a run |
+| `MainWindow.StartFlows.cs` | The two flows the Start button hands over to: the full-root clone, and the image / ISO write modes |
 | `MainWindow.Process.cs` | Running external programs, progress and ETA, stop/pause, the process tree |
 | `MainWindow.Dialogs.cs` | The chooser, action-menu and input dialogs |
 | `UiStrings.cs` + `Strings/UiStrings.<code>.cs` | The language index, and one translation table per language |

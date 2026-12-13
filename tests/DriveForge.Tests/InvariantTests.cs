@@ -1678,7 +1678,7 @@ public class InvariantTests
 		HashSet<string> stopCannotReachTheEnding = new HashSet<string>(StringComparer.Ordinal)
 		{
 			"RunSpeedTestAsync",                      // MeasureDiskSpeed throws OperationCanceledException
-			"StartButton_Click",                      // a stop lands in the "aborted before any write" branch
+			"RunImageWriteFlowAsync",                 // (was StartButton_Click) a stop lands in the "aborted before any write" branch
 			"BackupThisPcToImageAsync",               // the capture is verified, and `ok` needs the file on disk
 			"FullRootReportAndFinishAsync",           // (the ending of the full-root clone) FullRootCopyWindowsAsync throws on stop; `ok` also requires !rawIncomplete
 			"ExportBootableVhdxCoreAsync",            // throws on stop before the ending
@@ -2906,8 +2906,8 @@ public class InvariantTests
 				+ "something else:\n  " + string.Join("\n  ", unreported));
 
 		// ...and each reporter has to actually reach the dialog.
-		var start = SourceModel.Methods().Where(m => m.Name == "StartButton_Click").ToArray();
-		Assert.True(start.Length == 1, $"expected one StartButton_Click, found {start.Length}");
+		var start = SourceModel.Methods().Where(m => m.Name == "RunImageWriteFlowAsync").ToArray();
+		Assert.True(start.Length == 1, $"expected one RunImageWriteFlowAsync, found {start.Length}");
 		string dispatch = start[0].Method.ToString();
 		string[] uncalled = summaries.Keys.Where(n => !dispatch.Contains(n + "()", StringComparison.Ordinal))
 			.OrderBy(n => n, StringComparer.Ordinal).ToArray();
@@ -3469,20 +3469,27 @@ public class InvariantTests
 		// StartButton_Click reads everything in the pre-write phase, which ends at the last confirmation -
 		// except EjectWhenDoneCheck, read when the run is already over. That one name is the WHOLE exception,
 		// so a second read creeping into the success tail fails here.
-		var starter = SourceModel.Methods().Where(m => m.Name == "StartButton_Click").ToArray();
-		Assert.True(starter.Length == 1, $"expected one StartButton_Click, found {starter.Length}");
-		var confirms = starter[0].Method.DescendantNodes().OfType<InvocationExpressionSyntax>()
-			.Where(i => i.Expression.ToString().EndsWith("ConfirmOperationSummary", StringComparison.Ordinal)).ToArray();
-		Assert.True(confirms.Length == 2,
-			$"StartButton_Click confirms once per branch - two calls; found {confirms.Length}.");
-		int preWriteEnds = confirms.Max(c => c.Span.End);
+		// The Start button's work lives in two flows now. The clone flow's pre-write phase ends where the clone is
+		// called; the image flow's ends at its one confirmation.
 		var afterTheRun = new List<string>();
 		int inPreWrite = 0;
-		foreach (SyntaxNode n in starter[0].Method.DescendantNodes())
+		foreach (string flowName in new[] { "RunFullRootCloneFlowAsync", "RunImageWriteFlowAsync" })
 		{
-			if (!IsOptionRead(n, out string box)) continue;
-			if (n.SpanStart < preWriteEnds) { inPreWrite++; continue; }
-			afterTheRun.Add(box);
+			var starter = SourceModel.Methods().Where(m => m.Name == flowName).ToArray();
+			Assert.True(starter.Length == 1, $"expected one {flowName}, found {starter.Length}");
+			var confirms = starter[0].Method.DescendantNodes().OfType<InvocationExpressionSyntax>()
+				.Where(i => i.Expression.ToString().EndsWith("ConfirmOperationSummary", StringComparison.Ordinal)).ToArray();
+			Assert.True(confirms.Length == 1, $"{flowName} confirms once; found {confirms.Length}.");
+			int preWriteEnds = flowName == "RunFullRootCloneFlowAsync"
+				? starter[0].Method.DescendantNodes().OfType<InvocationExpressionSyntax>()
+					.Single(i => i.Expression.ToString() == "RunExperimentalFullRootUsbCloneAsync").SpanStart
+				: confirms[0].Span.End;
+			foreach (SyntaxNode n in starter[0].Method.DescendantNodes())
+			{
+				if (!IsOptionRead(n, out string box)) continue;
+				if (n.SpanStart < preWriteEnds) { inPreWrite++; continue; }
+				afterTheRun.Add(box);
+			}
 		}
 		Assert.True(inPreWrite >= 4,
 			$"Only {inPreWrite} option read(s) in StartButton_Click's pre-write phase; there were four. "
