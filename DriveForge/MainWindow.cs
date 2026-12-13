@@ -537,9 +537,22 @@ public partial class MainWindow : Window, IComponentConnector
 	// starts on a virtual machine's UEFI firmware.
 	private async Task<string> RunBcdbootAsync(string windowsFolder, char bootLetter, string firmware = "ALL")
 	{
-		ProcessResult bootFiles = await RunProcessInternalAsync("bcdboot.exe",
-			QuoteArgument(windowsFolder) + $" /s {bootLetter}: /f {firmware} /v");
+		string bcdbootArgs = QuoteArgument(windowsFolder) + $" /s {bootLetter}: /f {firmware} /v";
+		ProcessResult bootFiles = await RunProcessInternalAsync("bcdboot.exe", bcdbootArgs);
 		if (bootFiles.ExitCode == 0) return bootFiles.Output;
+		// This PC's bcdboot is newer than the Windows being written when that Windows is an older ISO: the newer tool
+		// looks for boot files the older image does not carry (Boot\EFI_EX\bootmgfw_EX.efi) and stops with "Failed to
+		// validate boot manager checksum", exit 193. Measured 2026-12-13: a Windows 10 22H2 ISO written from a
+		// Windows 11 PC. The image's OWN bcdboot knows exactly what that image carries, so try it once before giving
+		// up. Only after a failure, so every run that works today is unchanged.
+		string imageBcdboot = Path.Combine(windowsFolder, "System32", "bcdboot.exe");
+		if (File.Exists(imageBcdboot))
+		{
+			Log("bcdboot from this PC failed (exit " + bootFiles.ExitCode + "); retrying with the bcdboot inside the image.");
+			ProcessResult again = await RunProcessInternalAsync(imageBcdboot, bcdbootArgs);
+			if (again.ExitCode == 0) return again.Output;
+			bootFiles = again.Output.Contains("Error", StringComparison.OrdinalIgnoreCase) ? again : bootFiles;
+		}
 		// Fatal - a drive carrying a full Windows and no boot record starts nothing - but say so in words, and keep
 		// only the lines that carry the failure. The whole trace is in the log either way.
 		string why = ExplainBcdbootFailure(bootFiles.Output);
