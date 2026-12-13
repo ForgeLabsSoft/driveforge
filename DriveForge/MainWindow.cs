@@ -948,7 +948,8 @@ public partial class MainWindow : Window, IComponentConnector
 	{
 		// A headless (Task Scheduler) run drives its own shutdown and has no user to answer a prompt — never block it.
 		if (headlessRun) return;
-		if (isBusy || _cleanBusy || _analyzerBusy)
+		// A disk rescan (after a device change, e.g. right after a restore) also raises busy but writes nothing: not worth a prompt.
+		if ((isBusy && !_refreshOwnsBusy) || _cleanBusy || _analyzerBusy)
 		{
 			MessageBoxResult messageBoxResult = MessageBox.Show(L("Mb004"), "DriveForge", MessageBoxButton.YesNo, MessageBoxImage.Exclamation, MessageBoxResult.No);
 			e.Cancel = messageBoxResult != MessageBoxResult.Yes;
