@@ -1524,6 +1524,10 @@ public partial class MainWindow : Window, IComponentConnector
 		{
 			if (isBusy)
 			{
+				// Already asked to stop and waiting for the engine to notice: another press adds nothing, and used to
+				// raise the same confirmation again. (Not applied while a child process is alive: there a second press
+				// can still kill one that survived the first.)
+				if (stopRequested) { Log("Stop already requested; waiting for the operation to stop."); return; }
 				if (MessageBox.Show(StopPromptBody("Mb005"), L("MbStopTitle"), MessageBoxButton.YesNo, MessageBoxImage.Exclamation) != MessageBoxResult.Yes)
 				{
 					return;
