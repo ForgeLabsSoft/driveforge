@@ -625,6 +625,10 @@ public partial class MainWindow
 		return s;
 	}
 
+	// Stop is polled between MFT chunks (about a thousand records), and a chunk can hold gigabytes of files. Measured
+	// 2026-12-13 on a VHDX export: Stop took four presses, because each press only armed the flag and the walker had
+	// not reached its next chunk boundary. The copy callback therefore also returns at once when Stop is set, which
+	// bounds the wait to the one file in hand.
 	private RawCloneStats RawNtfsWriteClone(char sourceLetter, string targetRoot)
 	{
 		var stats = new RawCloneStats();
@@ -681,7 +685,7 @@ public partial class MainWindow
 		double totalGiB = Math.Max(1.0, GetCurrentWindowsUsedBytes() / 1073741824.0);
 		WalkMftRecords(vr, mftRuns, recSize, clusterSize, bytesPerSector, (recNo, buf, off, flags, baseRef, torn) =>
 		{
-			if ((flags & 0x01) == 0 || baseRef != 0) return;
+			if (stopRequested || (flags & 0x01) == 0 || baseRef != 0) return;   // Stop is checked per record: see above RawNtfsWriteClone
 			if (recNo < 16) return;                          // NTFS metafiles
 			if (torn) { stats.Errors++; return; }            // torn/partially-updated data record — stale runs would corrupt the file
 			bool isDir = (flags & 0x02) != 0;
