@@ -183,7 +183,7 @@ public partial class MainWindow
 
 		// Inspect the image BEFORE touching the disk: pick the latest restore point and learn how much
 		// data it holds, so we can refuse a too-small target instead of formatting and then failing.
-		SetStage(L("StgReadImage"), 6.0);
+		SetStage(L("StgReadImage"), 2.0);
 		string wimlibPath = await EnsureWimlibAsync();
 		int imageIndex = 1;
 		long imageBytes = 0, imageHardLinkBytes = 0, imageFileCount = 0;
@@ -234,14 +234,20 @@ public partial class MainWindow
 
 		// Verify the image's integrity BEFORE formatting the target — finding a corrupt backup AFTER erasing the
 		// destination (often a dead-PC recovery) is the worst possible ordering. Read-only pass; throws on corruption.
-		SetStage(L("StgVerifyBeforeWrite"), 8.0);
+		// The verify reads the whole image (16 minutes for 134 GB), so it gets its own slice of the bar (3..18%) and real
+		// bytes from wimlib's progress lines, instead of one fixed 8% with an invented countdown.
+		SetStage(L("StgVerifyBeforeWrite"), 3.0);
+		_progressBand = (3.0, 18.0);
+		_verifyExpectedGiB = imageBytes / 1073741824.0;   // the second pass reads the image's uncompressed content
+		progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
 		try { await RunProcessCaptureAsync(wimlibPath, "verify " + QuoteArgument(wimPath)); }
 		catch (Exception vex)
 		{
 			throw new UserFacingException(L("ErrImageBadCheck") + Environment.NewLine + Environment.NewLine + L("ErrDetail") + Environment.NewLine + vex.Message);
 		}
+		progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();   // the verify's bytes must not drive the format stage
 
-		SetStage(L("StgFormatTarget"), 10.0);
+		SetStage(L("StgFormatTarget"), 19.0);
 		// Empty the disk first, and check it: a clean refused inside the script below would abort
 		// everything after it and leave the drive blank. See CleanDiskAsync.
 		await CleanDiskAsync(disk.Number);

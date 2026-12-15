@@ -382,6 +382,34 @@ public partial class MainWindow
 			UpdateProgressStats();
 			return;
 		}
+		// wimlib verify: "Verifying file data: 12 GiB of 169 GiB (7%) done". Real bytes, so the stats line gets a real speed and
+		// "Remaining". It must NOT fall through to the generic "N%" rule below, which maps 0-100% onto the 20..82 bar band and
+		// walked the bar up to 82% during a pre-write verify before the next stage sent it back to 10%. The bar moves only inside
+		// _progressBand; with none set (a verify inside a flow that did not give one) it stays where it is.
+		// An image with integrity info is verified in TWO passes, each counting from zero: first 'Verifying integrity of "<file>":
+		// X MiB of Y MiB' over the compressed file, then 'Verifying file data:' over the uncompressed content. They are joined
+		// into one rising number (pass 2 starts where pass 1 ended), so the bar, the speed window and the remaining time never
+		// see a drop. During pass 1 the second total is not known yet: the caller's _verifyExpectedGiB, else 1.3x the first.
+		Match verifying = Regex.Match(line, @"Verifying (?<kind>file data|integrity of ""[^""]*""):\s+(?<done>\d+(?:\.\d+)?)\s*(?<doneUnit>GiB|MiB|KiB)\s+of\s+(?<total>\d+(?:\.\d+)?)\s*(?<totalUnit>GiB|MiB|KiB)", RegexOptions.IgnoreCase);
+		if (verifying.Success)
+		{
+			double vDone = ConvertToGiB(verifying.Groups["done"].Value, verifying.Groups["doneUnit"].Value);
+			double vTotal = ConvertToGiB(verifying.Groups["total"].Value, verifying.Groups["totalUnit"].Value);
+			if (verifying.Groups["kind"].Value.StartsWith("integrity", StringComparison.OrdinalIgnoreCase))
+			{
+				_verifyIntegrityGiB = vTotal;
+				progressDoneGiB = vDone;
+				progressTotalGiB = Math.Max(0.5, vTotal + (_verifyExpectedGiB > 0.0 ? _verifyExpectedGiB : vTotal * 1.3));
+			}
+			else
+			{
+				progressDoneGiB = _verifyIntegrityGiB + vDone;
+				progressTotalGiB = Math.Max(0.5, _verifyIntegrityGiB + vTotal);
+			}
+			_progressBand ??= (ProgressBar.Value, ProgressBar.Value);
+			UpdateProgressStats();
+			return;
+		}
 		Match archiving = Regex.Match(line, @"Archiving file data:\s+(?<done>\d+(?:\.\d+)?)\s*(?<doneUnit>GiB|MiB)\s+of\s+(?<total>\d+(?:\.\d+)?)\s*(?<totalUnit>GiB|MiB)", RegexOptions.IgnoreCase);
 		if (archiving.Success)
 		{
@@ -416,6 +444,7 @@ public partial class MainWindow
 		{
 			return 0.0;
 		}
+		if (unit.Equals("KiB", StringComparison.OrdinalIgnoreCase)) return number / 1048576.0;
 		return unit.Equals("MiB", StringComparison.OrdinalIgnoreCase) ? number / 1024.0 : number;
 	}
 
@@ -442,6 +471,25 @@ public partial class MainWindow
 		// Clear the Windows taskbar overlay too. SetBusy normally owns it, but the two analyzer flows flip `isBusy`
 		// directly instead of calling SetBusy, so their taskbar bar kept scrolling after the scan had finished.
 		if (TaskbarInfo != null) TaskbarInfo.ProgressState = System.Windows.Shell.TaskbarItemProgressState.None;
+	}
+
+	// How fast the BAR has really been moving over the last SpeedWindowSeconds, in percent per second (0 = not moving).
+	// The old fallback extrapolated elapsed x (100 - p) / p, which treats every percentage as time-proportional. It is not:
+	// stages sit on fixed values (verifying an image held the bar on 20% for 16 minutes and quoted "Remaining 03:36" from
+	// the first minute). A bar that is not moving has no estimate, and a stage change (SetStage) empties the window so a
+	// jump between stages is never read as speed.
+	private readonly Queue<(DateTime Time, double Percent)> _barWindow = new Queue<(DateTime Time, double Percent)>();
+	private double _barLastPercent;
+
+	private double BarPercentPerSecond(DateTime nowUtc, double percent)
+	{
+		if (_barWindow.Count > 0 && percent < _barLastPercent - 0.01) _barWindow.Clear();   // the bar started over: a new operation
+		_barLastPercent = percent;
+		_barWindow.Enqueue((nowUtc, percent));
+		while (_barWindow.Count > 1 && (nowUtc - _barWindow.Peek().Time).TotalSeconds > SpeedWindowSeconds) _barWindow.Dequeue();
+		var oldest = _barWindow.Peek();
+		double span = (nowUtc - oldest.Time).TotalSeconds;
+		return span >= 10.0 && percent - oldest.Percent > 0.05 ? (percent - oldest.Percent) / span : 0.0;
 	}
 
 	private void UpdateProgressStats()
@@ -488,7 +536,8 @@ public partial class MainWindow
 			if (!_progressFixedTotal && currentGiB >= progressTotalGiB * 0.97 && currentGiB < progressTotalGiB)
 				progressTotalGiB = currentGiB * 1.12; // push ceiling 12% ahead of current position
 			double frac = Math.Min(1.0, currentGiB / progressTotalGiB);
-			double barTarget = _progressFullRange ? frac * 100.0 : 40.0 + frac * 42.0;
+			double barTarget = _progressBand is { } band ? band.Lo + frac * (band.Hi - band.Lo)
+				: _progressFullRange ? frac * 100.0 : 40.0 + frac * 42.0;
 			if (barTarget > ProgressBar.Value)
 				ProgressBar.Value = barTarget;
 		}
@@ -526,6 +575,7 @@ public partial class MainWindow
 			}
 		}
 		progressPrevGiB = currentGiB;
+		double barSlope = BarPercentPerSecond(nowUtc, percent);   // sampled every call, so the window is warm when the byte branch has no answer
 
 		string remaining = "--:--:--";
 		// `_progressNoEta`: the caller is rendering the end state of an operation that has already stopped. Both
@@ -542,9 +592,9 @@ public partial class MainWindow
 				double remainingSeconds = (totalBeforeBar - currentGiB) * 1024.0 / progressSpeedMb;
 				remaining = FormatDuration(TimeSpan.FromSeconds(Math.Max(0.0, remainingSeconds)));
 			}
-			else if (elapsed.TotalSeconds > 20.0 && percent > 1.0 && percent < 99.0)
+			else if (barSlope > 0.0 && percent < 99.0)
 			{
-				double remainingSeconds = elapsed.TotalSeconds * (100.0 - percent) / percent;
+				double remainingSeconds = (100.0 - percent) / barSlope;
 				remaining = FormatDuration(TimeSpan.FromSeconds(Math.Max(0.0, remainingSeconds)));
 			}
 		}
