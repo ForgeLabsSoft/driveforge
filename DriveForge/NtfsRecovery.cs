@@ -256,6 +256,34 @@ public partial class MainWindow
 		public void Dispose() => _fs.Dispose();
 	}
 
+	// A read that survives bad sectors, for the scans: the whole range at once when the drive allows it, otherwise
+	// in 64 KiB pieces and then 4 KiB ones, with zeros only where nothing could be read. Without it one bad sector
+	// threw out of the scan and took every file already found with it — on the failing drives this screen is for.
+	// nothingReadable says the whole range failed, which is what a drive that has been unplugged looks like.
+	private static byte[] ReadAroundBadSectors(Func<long, int, byte[]> read, long offset, int length, Func<bool> giveUp,
+		out int badPieces, out bool nothingReadable)
+	{
+		badPieces = 0; nothingReadable = false;
+		try { return read(offset, length); }
+		catch (IOException) { }
+		var result = new byte[length];
+		int goodPieces = 0;
+		for (int big = 0; big < length && !giveUp(); big += 64 << 10)
+		{
+			int bigLen = Math.Min(64 << 10, length - big);
+			try { Array.Copy(read(offset + big, bigLen), 0, result, big, bigLen); goodPieces++; continue; }
+			catch (IOException) { }
+			for (int off = big; off < big + bigLen && !giveUp(); off += 4096)
+			{
+				int len = Math.Min(4096, big + bigLen - off);
+				try { Array.Copy(read(offset + off, len), 0, result, off, len); goodPieces++; }
+				catch (IOException) { badPieces++; }
+			}
+		}
+		nothingReadable = goodPieces == 0 && badPieces > 0;
+		return result;
+	}
+
 	private VolumeReader OpenVolume(char letter)
 	{
 		var h = CreateFile($"\\\\.\\{char.ToUpperInvariant(letter)}:", GenericRead, 0x3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero);
@@ -413,8 +441,8 @@ public partial class MainWindow
 				if (ct.IsCancellationRequested) break;
 				int take = (int)Math.Min(chunkClusters, count - c);
 				int bytes = take * clusterSize;
-				byte[] buf = new byte[bytes];
-				vr.ReadInto((lcn + c) * (long)clusterSize, buf, bytes);
+				// Bad sectors inside the file table cost the records in them, not the whole scan.
+				byte[] buf = ReadAroundBadSectors(vr.Read, (lcn + c) * (long)clusterSize, bytes, () => ct.IsCancellationRequested, out _, out _);
 				int recsInBuf = bytes / recSize;
 				for (int r = 0; r < recsInBuf; r++)
 				{
@@ -1112,6 +1140,7 @@ public partial class MainWindow
 			int count = startCount;
 			long lastPush = 0;
 			long skipUntil = 0; // absolute byte offset a prior carved file extends to — skip re-scanning its interior across 32 MB blocks
+			int deadBlocks = 0, badPieces = 0;
 			pos -= pos % block; // resume on a block boundary
 			while (pos < total && !stopRequested)
 			{
@@ -1119,7 +1148,13 @@ public partial class MainWindow
 				if (stopRequested) break;
 				int want = (int)Math.Min(block + maxHeader, total - pos);
 				if (want <= maxHeader) break;
-				byte[] chunk = vr.Read(pos, want);
+				byte[] chunk = ReadAroundBadSectors(vr.Read, pos, want, () => stopRequested, out int bad, out bool dead);
+				if (stopRequested) break;
+				badPieces += bad;
+				// Four blocks in a row with nothing at all in them is a drive that is gone, not a bad patch. Stop
+				// there and keep what was found: the checkpoint goes back to the first of them, so it can resume.
+				deadBlocks = dead ? deadBlocks + 1 : 0;
+				if (deadBlocks >= 4) { pos -= (deadBlocks - 1) * (long)block; break; }
 				int limit = want - maxHeader;
 				int blkStartFiles; lock (result.Files) blkStartFiles = result.Files.Count;
 				int blkStartCount = count; // roll-back anchors: if Stop lands mid-block we undo this block and re-scan it on resume
@@ -1186,6 +1221,8 @@ public partial class MainWindow
 					Dispatcher.Invoke(() => { if (RecoverStatusText != null) RecoverStatusText.Text = string.Format(L("RfDeepLive"), FormatBytes(scanned), found); });
 				}
 			}
+			if (badPieces > 0)
+				Dispatcher.Invoke(() => Log($"WARNING: deep scan of {letter}: could not read {badPieces} block(s) of 4 KB; files in them may be missing or damaged."));
 		}
 		finally { vr.Dispose(); }
 		result.ResumeOffset = pos; result.DeepPartial = pos < total;
@@ -1436,7 +1473,8 @@ public partial class MainWindow
 		while (pos < limit && !stopRequested)
 		{
 			int want = (int)Math.Min(step, limit - pos);
-			byte[] b = vr.Read(pos, want);
+			byte[] b;
+			try { b = vr.Read(pos, want); } catch (IOException) { return 0; }   // no footer to be had past a bad sector
 			// build a small joined view across the boundary
 			if (prev.Length > 0)
 			{
@@ -1479,7 +1517,8 @@ public partial class MainWindow
 		int boxes = 0;
 		while (pos + 8 <= limit && !stopRequested)
 		{
-			byte[] h = vr.Read(pos, 16);
+			byte[] h;
+			try { h = vr.Read(pos, 16); } catch (IOException) { return 0; }
 			long size = ((long)h[0] << 24) | ((long)h[1] << 16) | ((long)h[2] << 8) | h[3];
 			string type = Encoding.ASCII.GetString(h, 4, 4);
 			if (!IsMp4BoxType(type)) break;
