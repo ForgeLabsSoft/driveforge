@@ -40,7 +40,7 @@ public partial class MainWindow
 		}
 		// BitLocker on the faithful clone: pick the recovery-key folder and (optionally) a password
 		// up front, just like the ISO path. Cancelling the folder picker turns BitLocker off.
-		if (BitLockerCheck.IsChecked == true && string.IsNullOrWhiteSpace(bitLockerRecoveryFolder) && !ChooseBitLockerRecoveryFolder())
+		if (BitLockerCheck.IsChecked == true && !EnsureBitLockerRecoveryFolder(diskItem))
 		{
 			return;
 		}
@@ -111,7 +111,7 @@ public partial class MainWindow
 			MessageBox.Show(spaceMessage, L("MbNoSpaceTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation);
 			return;
 		}
-		if (BitLockerCheck.IsChecked == true && string.IsNullOrWhiteSpace(bitLockerRecoveryFolder) && !ChooseBitLockerRecoveryFolder())
+		if (BitLockerCheck.IsChecked == true && !EnsureBitLockerRecoveryFolder(diskItem))
 		{
 			return;
 		}
@@ -242,5 +242,24 @@ public partial class MainWindow
 				stopRequested = false;   // see the clone path: the sticky flag would let a later refresh wipe this line
 			}
 		}
+	}
+
+
+	/// <summary>True when the folder lies on one of these drive letters. A network (UNC) path has none.</summary>
+	private static bool IsFolderOnDrive(string folder, IEnumerable<char> letters)
+	{
+		string root = Path.GetPathRoot(folder) ?? "";
+		return root.Length >= 2 && root[1] == ':' && letters.Any(l => char.ToUpperInvariant(l) == char.ToUpperInvariant(root[0]));
+	}
+
+	// The folder is remembered between runs, so it is checked against THIS target every time: a key saved on the drive
+	// being erased is destroyed with it, or ends up only inside the volume it is meant to unlock.
+	private bool EnsureBitLockerRecoveryFolder(DiskItem target)
+	{
+		if (string.IsNullOrWhiteSpace(bitLockerRecoveryFolder) && !ChooseBitLockerRecoveryFolder()) return false;
+		if (!IsFolderOnDrive(bitLockerRecoveryFolder!, target.DriveLetters)) return true;
+		bitLockerRecoveryFolder = "";
+		MessageBox.Show(L("MbKeyFolderOnTarget"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+		return false;
 	}
 }
