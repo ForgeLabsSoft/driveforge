@@ -415,6 +415,22 @@ public partial class MainWindow
 	private const uint OpenExisting = 3;
 	private const uint FsctlSetSparse = 0x000900C4;
 
+	// OneDrive and other cloud providers mark every file they sync with a reparse point, also the ones kept on this PC
+	// whose bytes are all in the file's own clusters. Such a file replayed as a link is an empty file carrying a tag.
+	// An online-only placeholder has sparse runs instead of data, and is still replayed as the placeholder it is.
+	private static bool IsHydratedCloudFile(RawNode node)
+	{
+		if (node.IsDir || (node.ReparseTag & 0xFFFF0FFF) != 0x9000001A) return false;
+		if (!node.Streams.TryGetValue("", out RawStream? main) || main.Compressed) return false;
+		if (main.Resident) return true;
+		return main.SawVcnZero && !node.ExtIncomplete && main.ValidDataLength >= main.RealSize
+			&& main.Fragments.All(f => f.Runs.All(r => r.Lcn >= 0));
+	}
+
+	// WOF files are plain files to the copy as well: their content is read through the file system.
+	private static bool ReplaysAsLink(RawNode node)
+		=> node.ReparseTag != 0 && node.ReparseTag != ReparseTagWof && !IsHydratedCloudFile(node);
+
 	// Recreates a reparse point (symlink / junction / WOF) on the target by replaying its raw REPARSE_DATA_BUFFER —
 	// exactly what Bitdefender's service-config symlinks need so its services start on the clone. For a directory
 	// junction the empty dir already exists (dir pass); for a file symlink we create the empty file here first.
@@ -698,7 +714,7 @@ public partial class MainWindow
 			// empty dir already exists (dir pass); a file symlink's empty file is created inside CreateReparse.
 			// WOF/CompactOS files (0x80000017) are NOT reparse-recreated — they fall through to the file path below and
 			// are materialised UNCOMPRESSED by reading the OS-decompressed bytes via the file API (else they'd be dropped).
-			if (node.ReparseTag != 0 && node.ReparseTag != ReparseTagWof)
+			if (ReplaysAsLink(node))
 			{
 				var rnames = node.Names.Count > 0 ? node.Names : new List<(string Name, long ParentRef)> { (node.PrimaryName, node.ParentRef) };
 				foreach (var (nm, par) in rnames)
@@ -943,7 +959,7 @@ public partial class MainWindow
 			RawNode node;
 			try { node = BuildNode(recNo, buf, off, false, vr, mftRuns, recSize, clusterSize, bytesPerSector); }
 			catch { return; }
-			if (node.ReparseTag != 0 && node.ReparseTag != ReparseTagWof)
+			if (ReplaysAsLink(node))
 			{
 				// A genuine file link: remembered for the link pass. WOF/CompactOS files WERE materialised as plain
 				// files, so they are ACL'd here with the rest.
