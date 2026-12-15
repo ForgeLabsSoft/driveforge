@@ -392,9 +392,11 @@ internal static class Cli
 		psi.ArgumentList.Add("[Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n" + script);
 		using Process p = Process.Start(psi) ?? throw new InvalidOperationException("powershell.exe did not start.");
 		Task<string> err = p.StandardError.ReadToEndAsync();
-		string text = p.StandardOutput.ReadToEnd();
+		// Read while waiting, not before: a ReadToEnd first blocks until the child closes its output, so a hung
+		// storage query never reached the timeout and the script calling us waited for ever.
+		Task<string> text = p.StandardOutput.ReadToEndAsync();
 		if (!p.WaitForExit(60_000)) { try { p.Kill(true); } catch { } throw new TimeoutException("PowerShell took longer than 60 seconds."); }
-		return text;
+		return text.GetAwaiter().GetResult();
 	}
 
 	// A WinExe starts with no console. When it is run from one, attach to it and point stdout/stderr at it unless the

@@ -509,6 +509,10 @@ public partial class MainWindow
 				Log("Ventoy download verified against the published SHA-256 (" + expected.Substring(0, 16) + "...).");
 			}
 			string zip = Path.Combine(root, "ventoy-windows.zip");
+			// The archive unpacks into a folder named after its version, so extracting beside what is already there
+			// leaves two engines - which FindVentoyExe refuses, on this run and on every one after it.
+			Directory.Delete(root, recursive: true);
+			Directory.CreateDirectory(root);
 			await File.WriteAllBytesAsync(zip, bytes);
 			ZipFile.ExtractToDirectory(zip, root, overwriteFiles: true);
 			try { File.Delete(zip); } catch { }
