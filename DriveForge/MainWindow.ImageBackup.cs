@@ -186,7 +186,7 @@ public partial class MainWindow
 		SetStage(L("StgReadImage"), 6.0);
 		string wimlibPath = await EnsureWimlibAsync();
 		int imageIndex = 1;
-		long imageBytes = 0;
+		long imageBytes = 0, imageHardLinkBytes = 0, imageFileCount = 0;
 		try
 		{
 			string info = await RunProcessCaptureAsync(wimlibPath, "info " + QuoteArgument(wimPath));
@@ -195,6 +195,10 @@ public partial class MainWindow
 			string detail = await RunProcessCaptureAsync(wimlibPath, "info " + QuoteArgument(wimPath) + " " + imageIndex);
 			var b = Regex.Match(detail, @"Total Bytes:\s*([\d,]+)", RegexOptions.IgnoreCase);
 			if (b.Success && long.TryParse(b.Groups[1].Value.Replace(",", ""), out long tb)) imageBytes = tb;
+			var hl = Regex.Match(detail, @"Hard Link Bytes:\s*([\d,]+)", RegexOptions.IgnoreCase);
+			if (hl.Success && long.TryParse(hl.Groups[1].Value.Replace(",", ""), out long hlb)) imageHardLinkBytes = hlb;
+			var fc = Regex.Match(detail, @"File Count:\s*([\d,]+)", RegexOptions.IgnoreCase);
+			if (fc.Success && long.TryParse(fc.Groups[1].Value.Replace(",", ""), out long fcount)) imageFileCount = fcount;
 		}
 		catch { }
 
@@ -202,10 +206,13 @@ public partial class MainWindow
 		// hundreds of thousands of Windows files each round up to a 64K cluster — the on-disk footprint runs well above
 		// the image's logical "Total Bytes". Use a generous margin (25% + 512 MB for the boot partition) so a target
 		// only marginally larger than the image isn't formatted and then failed with ENOSPC mid-apply.
-		if (imageBytes > 0 && disk.Size < (long)(imageBytes * 1.25) + 512L * 1024 * 1024)
+		// The estimate itself (and why it is no longer a flat 1.25x) lives in WimApplyRequiredBytes. The message shows
+		// what was REQUIRED, not the image size, so "Needed" is never smaller than the drive it refuses.
+		long wimRequired = WimApplyRequiredBytes(imageBytes, imageHardLinkBytes, imageFileCount);
+		if (imageBytes > 0 && disk.Size < wimRequired)
 		{
 			throw new UserFacingException(string.Format(L("ErrDriveTooSmall"),
-				FormatBytes(imageBytes), FormatBytes(disk.Size)));
+				FormatBytes(wimRequired), FormatBytes(disk.Size)));
 		}
 
 		// The restore builds an MBR layout (BuildRealNtfsUsbLayoutDiskpartScript), whose single Windows partition tops out

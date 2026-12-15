@@ -391,6 +391,20 @@ public partial class MainWindow
 	// reading. 64 GiB is 68.7e9 bytes, which no drive sold as 64 GB (64.0e9 = 59.6 GiB) can satisfy.
 	private static long MinimumWindowsTargetBytes() => 40L * 1024L * 1024L * 1024L;
 
+	// Room a WIM needs once applied to the 64K-cluster NTFS the restore creates. wimlib's "Total Bytes" counts every hard link
+	// as a full file, but they are written once on disk (WinSxS is mostly hard links: 18 GB of a 214 GB image here), and each
+	// file wastes on average half a 64K cluster. So: (total - hard links) + files x 32 KiB, plus 5% for the MFT and metadata
+	// and 512 MiB for the boot partition. Measured: a 199.2 GiB "Total Bytes" image with 301,940 files needs ~215 GB, which
+	// the old flat 1.25x (249.5 GiB) refused on a 238.5 GiB disk. When wimlib did not report the two extra figures, keep 1.25x.
+	internal static long WimApplyRequiredBytes(long totalBytes, long hardLinkBytes, long fileCount)
+	{
+		long boot = 512L * 1024 * 1024;
+		if (totalBytes <= 0) return 0;
+		if (fileCount <= 0 || hardLinkBytes < 0 || hardLinkBytes >= totalBytes) return (long)(totalBytes * 1.25) + boot;
+		long physical = totalBytes - hardLinkBytes + fileCount * 32L * 1024;
+		return (long)(physical * 1.05) + boot;
+	}
+
 	private static long EstimateImagePayloadBytes(long imageFileBytes)
 	{
 		return Math.Max(MinimumWindowsTargetBytes(), imageFileBytes * 3 + 8L * 1024L * 1024L * 1024L);
