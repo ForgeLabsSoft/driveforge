@@ -290,10 +290,10 @@ public partial class MainWindow
 
 
 	// Enumerates files safely (no throw) under a folder, optionally recursing, optionally by pattern.
-	private static IEnumerable<string> SafeFiles(string dir, string pattern = "*", bool recurse = true)
+	private static IEnumerable<string> SafeFiles(string dir, string pattern = "*", bool recurse = true, bool forDeletion = true)
 	{
 		if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) yield break;
-		if (IsUnsafeCleanRoot(dir)) yield break;   // never enumerate a profile/root as a "temp" folder
+		if (forDeletion && IsUnsafeCleanRoot(dir)) yield break;   // never enumerate a profile/root as a "temp" folder
 		if (IsLiveProgramCodeDir(dir)) yield break;   // never sweep a running program out of its own folder
 		var stack = new Stack<string>();
 		stack.Push(dir);

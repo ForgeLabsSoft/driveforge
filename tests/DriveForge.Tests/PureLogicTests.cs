@@ -379,7 +379,7 @@ public class PureLogicTests
 
 			// The sweep, exactly as the Temp category runs it.
 			var swept = new HashSet<string>(
-				Mw.Call<IEnumerable<string>>("SafeFiles", temp, "*", true), StringComparer.OrdinalIgnoreCase);
+				Mw.Call<IEnumerable<string>>("SafeFiles", temp, "*", true, true), StringComparer.OrdinalIgnoreCase);
 
 			Assert.True(swept.Contains(fGunoi),
 				"The sweep no longer picks up ordinary temp files, so this test is proving nothing. "
@@ -391,7 +391,7 @@ public class PureLogicTests
 
 			// And the other way in: handed the base directly, it must refuse to enumerate it at all.
 			var direct = new HashSet<string>(
-				Mw.Call<IEnumerable<string>>("SafeFiles", baza, "*", true), StringComparer.OrdinalIgnoreCase);
+				Mw.Call<IEnumerable<string>>("SafeFiles", baza, "*", true, true), StringComparer.OrdinalIgnoreCase);
 			Assert.False(direct.Contains(fInBaza),
 				$"Called straight on {baza}, the sweep handed back a file lying in it - the entry guard is missing, "
 					+ "so any category naming that folder itself would empty a running app's code.");

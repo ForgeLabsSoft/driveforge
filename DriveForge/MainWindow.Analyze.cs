@@ -227,9 +227,20 @@ public partial class MainWindow
 		string raw = AnalyzeMasterBox?.Text ?? "";
 		string full = "";
 		if (!string.IsNullOrWhiteSpace(raw)) { try { full = Path.GetFullPath(raw).TrimEnd('\\'); } catch { full = ""; } }
-		if (rows != null) foreach (var d in rows) d.IsReference = full.Length > 0 && UnderFolder(d.FullPath, full);
+		if (rows != null) foreach (var d in rows) d.IsReference = IsSystemFile(d.FullPath) || (full.Length > 0 && UnderFolder(d.FullPath, full));
 		return full;
 	}
+
+	// Windows' own folders are always protected. A scan of a whole drive lists their duplicates like any other,
+	// and the app runs elevated - "keep one per set" there would recycle parts of the system and installed programs.
+	private static bool IsSystemFile(string path) =>
+		new[]
+		{
+			Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles,
+			Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.CommonApplicationData,
+		}
+		.Select(Environment.GetFolderPath)
+		.Any(folder => folder.Length > 0 && UnderFolder(path, folder));
 
 	[System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
 	private static extern uint GetLongPathName(string lpszShortPath, System.Text.StringBuilder lpszLongPath, uint cchBuffer);
@@ -264,7 +275,7 @@ public partial class MainWindow
 		long total = 0; int count = 0, sinceUi = 0, dupTracked = 0; bool truncated = false;
 		string rootFull = Path.GetFullPath(root).TrimEnd('\\');
 		bar.Report(-1.0); // file walk: total unknown -> indeterminate bar
-		foreach (var f in SafeFiles(root))
+		foreach (var f in SafeFiles(root, forDeletion: false))   // a read-only walk of the folder the user chose
 		{
 			if (_analyzerStop) break;
 			long sz; DateTime mt;
@@ -602,7 +613,7 @@ public partial class MainWindow
 		bar.Report(-1.0);
 		var imgs = new List<(string Path, long Size, DateTime Mt)>();
 		int seen = 0;
-		foreach (var f in SafeFiles(root))
+		foreach (var f in SafeFiles(root, forDeletion: false))   // a read-only walk of the folder the user chose
 		{
 			if (_analyzerStop) break;
 			if (CategoryOf(f) != 0) continue; // images only
@@ -908,7 +919,7 @@ public partial class MainWindow
 		var paths = new List<(string Path, long Size)>();
 		// Master-folder ("protected") filter for the Largest-files grid: a ticked big file inside the master folder must
 		// NEVER be deleted. BigFileRow has no IsReference flag, so filter by the LIVE master path computed above.
-		if (BigFilesGrid?.ItemsSource is IEnumerable<BigFileRow> bf) paths.AddRange(bf.Where(x => x.Selected && (amMasterFull.Length == 0 || !UnderFolder(x.FullPath, amMasterFull))).Select(x => (x.FullPath, x.Size)));
+		if (BigFilesGrid?.ItemsSource is IEnumerable<BigFileRow> bf) paths.AddRange(bf.Where(x => x.Selected && !IsSystemFile(x.FullPath) && (amMasterFull.Length == 0 || !UnderFolder(x.FullPath, amMasterFull))).Select(x => (x.FullPath, x.Size)));
 		if (DupesGrid?.ItemsSource is IEnumerable<DupRow> dr) paths.AddRange(dr.Where(x => x.Selected && !x.IsReference).Select(x => (x.FullPath, x.Size)));
 		paths = paths.GroupBy(p => p.Path, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
 		// Cross-grid last-copy safety: a file can be in BOTH the Largest-files grid and a duplicate set. If EVERY copy of
