@@ -4,8 +4,24 @@ All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD
 
 ## Unreleased
 
-A read-only command line, and a tidier source tree. Nothing changes in the window: no saved setting or file
-format is touched.
+A read-only command line, a tidier source tree and a round of fixes. No saved setting or file format is
+touched.
+
+### Fixed
+
+- **A BitLocker recovery key could be saved on the drive being erased.** The chosen folder is now checked against
+  the target on every run.
+- **One bad sector could end a recovery scan and lose everything it had found.** Both scans now read around it.
+- **Find lost partitions did not work on 4K-native drives.**
+- **A failed scheduled clone or a file that survived shredding could be reported as success.** Long scheduled
+  clone commands are now created correctly.
+- **Re-creating a multi-boot drive with Ventoy could mix old and new Ventoy files.**
+- **The disk analyzer refused your own profile, Documents, Desktop and drive roots.** System files are never
+  offered for deletion.
+- **Create USB used the bypass and privacy options as ticked when the image finished**, not as ticked at Start.
+- **The command line could hang** if PowerShell never answered.
+- **qemu-img now runs only from protected folders** (Windows and Program Files).
+- **The clone helper scripts used `wmic`**, which current Windows no longer includes.
 
 ### Added
 
