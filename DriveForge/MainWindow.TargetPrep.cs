@@ -214,13 +214,13 @@ public partial class MainWindow
 		return true;
 	}
 
-	private async Task ApplyInstallBypassOptionsAsync(char windowsLetter)
+	private async Task ApplyInstallBypassOptionsAsync(char windowsLetter, bool bypassRequirements, bool bypassAccount, bool debloat)
 	{
-		if (!BypassRequirementsWanted && !BypassAccountWanted && DebloatCheck.IsChecked != true)
+		if (!bypassRequirements && !bypassAccount && !debloat)
 		{
 			return;
 		}
-		if (BypassRequirementsWanted)
+		if (bypassRequirements)
 		{
 			SetStage(L("StgBypassCompat"), 88.0);
 			string systemHive = $"{windowsLetter}:\\Windows\\System32\\config\\SYSTEM";
@@ -252,7 +252,7 @@ public partial class MainWindow
 				}
 			}
 		}
-		if (BypassAccountWanted)
+		if (bypassAccount)
 		{
 			SetStage(L("StgBypassAccount"), 89.0);
 			string softwareHive = $"{windowsLetter}:\\Windows\\System32\\config\\SOFTWARE";
@@ -280,7 +280,7 @@ public partial class MainWindow
 				}
 			}
 		}
-		if (DebloatCheck.IsChecked == true)
+		if (debloat)
 		{
 			await ApplyDebloatToImageAsync(windowsLetter);
 		}

@@ -112,6 +112,9 @@ public partial class MainWindow
 		bool optNetworkDrivers = AddNetworkDriversCheck?.IsChecked == true;
 		bool optBitLocker = BitLockerCheck?.IsChecked == true;
 		bool optBitLockerResume = BitLockerResumeCheck?.IsChecked == true;
+		bool optBypassRequirements = BypassRequirementsWanted;
+		bool optBypassAccount = BypassAccountWanted;
+		bool optDebloat = DebloatCheck?.IsChecked == true;
 		string? mountedIso = null;
 		string? diskpartPath = null;
 		try
@@ -207,7 +210,7 @@ public partial class MainWindow
 			SetStage(L("StgMarkPortable"), 86.0);
 			await MarkPortableWindowsAsync(windowsLetter);
 			await ConfigurePortablePagefileAsync(windowsLetter);
-			await ApplyInstallBypassOptionsAsync(windowsLetter);
+			await ApplyInstallBypassOptionsAsync(windowsLetter, optBypassRequirements, optBypassAccount, optDebloat);
 			if (optAllDrivers)
 			{
 				await InjectCurrentPcDriversAsync(windowsLetter, allDrivers: true);
