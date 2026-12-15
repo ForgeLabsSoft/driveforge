@@ -415,6 +415,10 @@ public partial class MainWindow
 							await StreamCloneWithWimlibAsync(st.WimlibPath, dataShadowLetter + ":\\", job.Target, dataConfigPath);
 							Log($"Data partition {job.Source}: cloned to {job.Target}:.");
 						}
+						catch (Exception) when (stopRequested || internalOperationStopped)
+						{
+							throw new StoppedException(L("OpStoppedPartial"));
+						}
 						catch (Exception dpEx)
 						{
 							st.DataCloneFailures++;
@@ -559,7 +563,7 @@ public partial class MainWindow
 			// were filled with zeros to keep the file length correct. The clone is complete in size but those bytes are
 			// LOST — that is not a byte-faithful clone, so treat it as review-needed like a dropped-file error.
 			long rawZeroFilled = st.RawStats != null ? st.RawStats.RunShortfalls + st.RawStats.ReadShortfalls : 0;
-			bool ok = st.DiskpartOk && st.CopyOk && st.RegistryOk && st.BcdbootOk && st.BcdStoreOk && st.Bootx64Ok && st.LoaderPathOk && !st.BitLockerRequestedButFailed && !rawIncomplete && rawZeroFilled == 0 && !stopRequested && !internalOperationStopped && (!st.VerifyRan || st.VerifyMismatches == 0);
+			bool ok = st.DiskpartOk && st.CopyOk && st.RegistryOk && st.BcdbootOk && st.BcdStoreOk && st.Bootx64Ok && st.LoaderPathOk && st.DataCloneFailures == 0 && !st.BitLockerRequestedButFailed && !rawIncomplete && rawZeroFilled == 0 && !stopRequested && !internalOperationStopped && (!st.VerifyRan || st.VerifyMismatches == 0);
 			// A report is only SAVED TO DISK (Desktop folder + .txt) when the clone needs review — a clean success is
 			// shown in-app below and leaves nothing behind on the Desktop.
 			string? reportPath = null;
@@ -605,7 +609,7 @@ public partial class MainWindow
 			string rawErrorsNote = rawIncomplete ? "\n\n" + string.Format(L("MbCloneFilesSkipped"), st.RawStats!.Errors) : "";
 			string rawZeroNote = rawZeroFilled > 0 ? "\n\n" + string.Format(L("MbRawZeroFilled"), rawZeroFilled) : "";
 			string reportNote = reportPath != null ? "\n\n" + L("MbCloneReportLabel") + "\n" + reportPath : "";
-			MessageBox.Show((ok ? L("MbCloneDoneOk") : L("MbCloneDoneReview")) + dataCloneNote + bitLockerFailNote + rawErrorsNote + rawZeroNote + "\n\n" + L("MbCloneBody") + "\n\n" +(bitLockerEncrypting ? L("MbCloneBitlockerBusy") : L("MbCloneSafeRemove")) + "\n\n" + L("MbCloneBootHelp") + reportNote + BuildWithheldPromiseSummary() + BuildSkippedHiveSummary() + "\n\n" + L("MbAvCloneNote"), "DriveForge", MessageBoxButton.OK, (ok && st.DataCloneFailures == 0) ? MessageBoxImage.Information : MessageBoxImage.Exclamation);
+			MessageBox.Show((ok ? L("MbCloneDoneOk") : L("MbCloneDoneReview")) + dataCloneNote + bitLockerFailNote + rawErrorsNote + rawZeroNote + "\n\n" + L("MbCloneBody") + "\n\n" +(bitLockerEncrypting ? L("MbCloneBitlockerBusy") : L("MbCloneSafeRemove")) + "\n\n" + L("MbCloneBootHelp") + reportNote + BuildWithheldPromiseSummary() + BuildSkippedHiveSummary() + "\n\n" + L("MbAvCloneNote"), "DriveForge", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Exclamation);
 			// No MaybeOfferDonation() here any more: NotifyOperationDone above already armed it, and the offer
 			// now waits for this dialog to close by itself. Asking twice is what advanced the saved counter
 			// two per run.
