@@ -391,6 +391,12 @@ public partial class MainWindow
 
 	private sealed class RawCloneStats { public long Dirs, Files, Bytes, Links, LinkCopies, Reparse, ReparseSet, AttrErrors, LinkSecApplied, Errors, SecApplied, SecErrors, RunShortfalls, ReadShortfalls, CompressedViaApi, EfsSkipped, EfsCopied, DiskFull, AdsCopied, AdsErrors; public int SdsLoaded = -1; public int FirstSecError; }
 
+	// A count alone does not say which files are missing from the clone. The first hundred are named in the log.
+	private void NoteCopyError(RawCloneStats stats, string path, string why)
+	{
+		if (++stats.Errors <= 100) Log("Raw engine: not copied: " + path + " - " + why);
+	}
+
 	// Copies one alternate data stream (path:streamname) from the snapshot to the target via the file API, reading the
 	// OS view so resident / non-resident / NTFS-compressed streams are handled uniformly. Backup semantics for ACLs.
 	private void CopyStreamViaApi(string srcStreamPath, string tgtStreamPath, RawCloneStats stats)
@@ -441,7 +447,7 @@ public partial class MainWindow
 		uint disposition = isDir ? OpenExisting : CreateAlways;
 		using var h = new SafeFileHandleWrite(CreateFile(Ext(fullPath), GenericWrite, 0x3u, IntPtr.Zero, disposition,
 			FileFlagBackupSemantics | FileFlagOpenReparsePoint, IntPtr.Zero));
-		if (h.Handle.IsInvalid) { stats.Errors++; return; }
+		if (h.Handle.IsInvalid) { NoteCopyError(stats, fullPath, "link not created, Windows error " + Marshal.GetLastWin32Error()); return; }
 		if (DeviceIoControl(h.Handle, FsctlSetReparsePoint, node.ReparseBuffer, node.ReparseBuffer.Length, null, 0, out _, IntPtr.Zero))
 		{
 			stats.ReparseSet++;
@@ -454,7 +460,7 @@ public partial class MainWindow
 			// A file symlink is finished here; a directory junction gets its attributes with the other folders.
 			if (!isDir && !ApplyCloneAttributes(fullPath, node.DosAttributes)) stats.AttrErrors++;
 		}
-		else stats.Errors++;
+		else NoteCopyError(stats, fullPath, "link not recreated, Windows error " + Marshal.GetLastWin32Error());
 	}
 
 	// Puts the source's settable DOS attributes on a folder or a link. SetFileAttributes acts on a reparse point
@@ -691,7 +697,7 @@ public partial class MainWindow
 			string full = "\\" + relDir;
 			if (full.StartsWith("\\$Extend", StringComparison.OrdinalIgnoreCase)) continue;
 			if (IsNtfsCloneExcluded(full, true)) continue;
-			try { Directory.CreateDirectory(Ext(root + relDir)); stats.Dirs++; } catch { stats.Errors++; }
+			try { Directory.CreateDirectory(Ext(root + relDir)); stats.Dirs++; } catch (Exception ex) { NoteCopyError(stats, root + relDir, ex.Message); }
 		}
 
 		// Pass 2: write every in-use file — main stream + timestamps + attributes + hardlinks.
@@ -703,11 +709,11 @@ public partial class MainWindow
 		{
 			if (stopRequested || (flags & 0x01) == 0 || baseRef != 0) return;   // Stop is checked per record: see above RawNtfsWriteClone
 			if (recNo < 16) return;                          // NTFS metafiles
-			if (torn) { stats.Errors++; return; }            // torn/partially-updated data record — stale runs would corrupt the file
+			if (torn) { NoteCopyError(stats, $"MFT record {recNo}", "torn record"); return; }   // torn/partially-updated data record — stale runs would corrupt the file
 			bool isDir = (flags & 0x02) != 0;
 			RawNode node;
 			try { node = BuildNode(recNo, buf, off, isDir, vr, mftRuns, recSize, clusterSize, bytesPerSector); }
-			catch { stats.Errors++; return; }   // one torn/unreadable record must not abort the whole destructive clone
+			catch (Exception ex) { NoteCopyError(stats, $"MFT record {recNo}", ex.Message); return; }   // one torn/unreadable record must not abort the whole destructive clone
 			if (string.IsNullOrEmpty(node.PrimaryName) && node.Names.Count == 0) return;
 
 			// Reparse points (symlinks / junctions): recreate them by replaying the raw buffer. A dir junction's
@@ -820,7 +826,7 @@ public partial class MainWindow
 					else if (CreateHardLink(Ext(full), Ext(writtenPath), IntPtr.Zero)) stats.Links++;
 					else { WriteFileWithMeta(vr, node, main, full, sourceFull, clusterSize, zeroBuf, stats); stats.LinkCopies++; }  // >1024 links / cross-dir: full copy so the path still exists
 				}
-				catch (Exception ex) { stats.Errors++; if (IsDiskFull(ex)) stats.DiskFull++; }
+				catch (Exception ex) { NoteCopyError(stats, full, ex.Message); if (IsDiskFull(ex)) stats.DiskFull++; }
 			}
 
 			// Alternate data streams (attached to the file, so shared by all hardlink names): copy each named $DATA
