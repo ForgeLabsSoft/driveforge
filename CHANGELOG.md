@@ -9,6 +9,10 @@ touched.
 
 ### Fixed
 
+- **Fast Clone could write OneDrive files as empty.** A synced file kept on the PC is now copied with its
+  content. Online-only files stay online-only.
+- **A clone with a data partition that failed to copy was reported as successful.** It now needs review, and
+  Stop during such a copy stops the clone instead of moving on to the next partition.
 - **A BitLocker recovery key could be saved on the drive being erased.** The chosen folder is now checked against
   the target on every run.
 - **One bad sector could end a recovery scan and lose everything it had found.** Both scans now read around it.
