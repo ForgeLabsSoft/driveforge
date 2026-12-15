@@ -1091,7 +1091,7 @@ public partial class MainWindow
 	private async Task<bool> ConvertVhdToVmdkAsync(string vhdPath, string vmdkPath)
 	{
 		// Probe FIRST — never touch the user's existing destination unless we can actually produce a replacement.
-		string? qemu = FindExternalTool("qemu-img.exe", new[] { @"C:\Program Files\qemu", @"C:\Program Files (x86)\qemu", @"C:\qemu" });
+		string? qemu = FindExternalTool("qemu-img.exe", new[] { @"C:\Program Files\qemu", @"C:\Program Files (x86)\qemu" });
 		if (qemu == null) { Log("qemu-img not found (PATH or C:\\Program Files\\qemu) — cannot produce a .vmdk."); return false; }
 		// Convert to an ASCII temp path on the same volume, then move onto the destination ONLY after a verified
 		// convert — so a missing qemu-img / failed convert can never destroy an existing .vmdk at vmdkPath.
@@ -1113,14 +1113,30 @@ public partial class MainWindow
 		finally { try { if (File.Exists(tmpVmdk)) File.Delete(tmpVmdk); } catch { } }
 	}
 
+	// True for a folder only an administrator can put files into. DriveForge runs elevated, so an .exe picked up from
+	// a folder anyone can write to (a user's own PATH entry, or C:\qemu, which any account may create) would be run
+	// with administrator rights on behalf of whoever put it there.
+	private static bool IsAdminOnlyFolder(string dir)
+	{
+		string full;
+		try { full = Path.GetFullPath(dir).TrimEnd('\\') + "\\"; } catch { return false; }
+		foreach (var special in new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 })
+		{
+			string root = Environment.GetFolderPath(special);
+			if (root.Length > 0 && full.StartsWith(root.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) return true;
+		}
+		return false;
+	}
+
 	// Locates an external .exe: first on PATH, then in a few common install directories (shallow recursive). Null if absent.
+	// PATH entries count only where IsAdminOnlyFolder says so.
 	private static string? FindExternalTool(string exeName, string[] dirs)
 	{
 		try
 		{
 			foreach (string d in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'))
 			{
-				try { if (!string.IsNullOrWhiteSpace(d)) { string cand = Path.Combine(d.Trim(), exeName); if (File.Exists(cand)) return cand; } } catch { }
+				try { if (!string.IsNullOrWhiteSpace(d) && IsAdminOnlyFolder(d.Trim())) { string cand = Path.Combine(d.Trim(), exeName); if (File.Exists(cand)) return cand; } } catch { }
 			}
 		}
 		catch { }
