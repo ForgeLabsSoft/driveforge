@@ -1306,14 +1306,16 @@ public partial class MainWindow
 		using var fs = new FileStream(h, FileAccess.Read);
 		long step = 1L << 20; // partitions align to 1 MiB on modern disks
 		long total = diskSize > 0 ? diskSize : 256L << 30;
-		byte[] sec = new byte[512];
+		// 4096, not 512: this handle reads whole physical sectors, and on a 4Kn drive a 512-byte read is refused,
+		// which was swallowed below and ended as "no partitions found" on a disk that was never actually read.
+		byte[] sec = new byte[4096];
 		var seen = new HashSet<long>();
 		for (long pos = 0; pos + 512 <= total && !stopRequested && list.Count < 128; pos += step)
 		{
 			int got;
-			try { fs.Seek(pos, SeekOrigin.Begin); got = 0; while (got < 512) { int r = fs.Read(sec, got, 512 - got); if (r <= 0) break; got += r; } }
+			try { fs.Seek(pos, SeekOrigin.Begin); got = 0; while (got < sec.Length) { int r = fs.Read(sec, got, sec.Length - got); if (r <= 0) break; got += r; } }
 			catch { got = 0; }
-			if (got == 512)
+			if (got >= 512)
 			{
 				var fp = IdentifyVbr(sec, pos);
 				if (fp != null && fp.Bytes > 0 && fp.Bytes <= total && seen.Add(pos)) list.Add(fp);
