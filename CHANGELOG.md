@@ -26,6 +26,8 @@ touched.
 - **The command line could hang** if PowerShell never answered.
 - **qemu-img now runs only from protected folders** (Windows and Program Files).
 - **The clone helper scripts used `wmic`**, which current Windows no longer includes.
+- **A file Fast Clone could not copy is now named in the log**, not only counted.
+- **Esc closes the chooser and input windows**, and Enter confirms the input window.
 
 ### Added
 

@@ -54,7 +54,7 @@ public partial class MainWindow
 		panel.Children.Add(combo);
 		var row = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
 		var ok = new System.Windows.Controls.Button { Content = L("BtnOk"), Width = 96, Style = (Style)FindResource("GreenButtonStyle") };
-		var cancel = new System.Windows.Controls.Button { Content = L("BtnCancel"), Width = 96, Margin = new Thickness(8, 0, 0, 0), Style = (Style)FindResource("GhostButtonStyle") };
+		var cancel = new System.Windows.Controls.Button { Content = L("BtnCancel"), IsCancel = true, Width = 96, Margin = new Thickness(8, 0, 0, 0), Style = (Style)FindResource("GhostButtonStyle") };
 		ok.Click += (_, __) => { win.DialogResult = true; };
 		cancel.Click += (_, __) => { win.DialogResult = false; };
 		row.Children.Add(ok); row.Children.Add(cancel);
@@ -114,7 +114,7 @@ public partial class MainWindow
 		};
 		var cancelBtn = new System.Windows.Controls.Button
 		{
-			Content = L("BtnCancel"), Width = 100, HorizontalAlignment = HorizontalAlignment.Right,
+			Content = L("BtnCancel"), IsCancel = true, Width = 100, HorizontalAlignment = HorizontalAlignment.Right,
 			Style = (Style)FindResource("GhostButtonStyle")
 		};
 		ftr.Child = cancelBtn;
@@ -270,8 +270,8 @@ public partial class MainWindow
 		var box = new System.Windows.Controls.TextBox { Height = 32, FontSize = 13, Text = defaultText ?? "" };
 		panel.Children.Add(box);
 		var row = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
-		var ok = new System.Windows.Controls.Button { Content = L("BtnOk"), Width = 96, Style = (Style)FindResource("GreenButtonStyle") };
-		var cancel = new System.Windows.Controls.Button { Content = L("BtnCancel"), Width = 96, Margin = new Thickness(8, 0, 0, 0), Style = (Style)FindResource("GhostButtonStyle") };
+		var ok = new System.Windows.Controls.Button { Content = L("BtnOk"), IsDefault = true, Width = 96, Style = (Style)FindResource("GreenButtonStyle") };
+		var cancel = new System.Windows.Controls.Button { Content = L("BtnCancel"), IsCancel = true, Width = 96, Margin = new Thickness(8, 0, 0, 0), Style = (Style)FindResource("GhostButtonStyle") };
 		ok.Click += (_, __) => { win.DialogResult = true; };
 		cancel.Click += (_, __) => { win.DialogResult = false; };
 		row.Children.Add(ok); row.Children.Add(cancel);
