@@ -305,14 +305,16 @@ public partial class MainWindow
 		// Stop pressed mid-shred: the file is only partially overwritten — deleting it now would lose it AND leave
 		// its remaining data recoverable. Keep it; the user was told it was not shredded.
 		if (stopRequested) return false;   // interrupted mid-shred: the (partial) file is deliberately kept — do NOT count it as shredded
+		string masked = Path.Combine(Path.GetDirectoryName(path) ?? "", Guid.NewGuid().ToString("N"));
 		try
 		{
-			string dir = Path.GetDirectoryName(path) ?? "";
-			string masked = Path.Combine(dir, Guid.NewGuid().ToString("N"));
 			File.Move(path, masked);
 			File.Delete(masked);
 		}
 		catch { try { File.Delete(path); } catch { } }
+		// A file that would not go (held open, no delete right on the folder) is a failure to report, not one more
+		// "securely erased" in the summary: its name - or the renamed copy - is still there.
+		if (File.Exists(path) || File.Exists(masked)) throw new IOException(path);   // only counted by the caller, never shown
 		return true;
 	}
 
