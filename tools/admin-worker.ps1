@@ -1,5 +1,6 @@
 <#
-  Elevated READ-ONLY check worker. Start it once from an Administrator PowerShell:
+  Elevated check worker. Read-only, except engine-tests, which creates, formats and deletes its own virtual disks
+  in %TEMP% and runs the test assembly already built in this repository. Start it from an Administrator PowerShell:
       powershell -ExecutionPolicy Bypass -File tools\admin-worker.ps1
   It watches %USERPROFILE%\Desktop\df-worker\jobs for files named <anything>.job whose first line is a job
   name from the fixed list below (plus at most one argument), runs it and writes results\<same name>.txt.
@@ -55,13 +56,23 @@ function Job-ChkdskScan([string]$letter) {
     "Windows UI language: $((Get-UICulture).Name)`r`nchkdsk ${letter}: /scan -> exit $LASTEXITCODE`r`n$t"
 }
 
+function Job-EngineTests {
+    # The test assembly must already be built. Only virtual disks created by the tests are written to.
+    $proj = Join-Path (Split-Path $PSScriptRoot -Parent) 'tests\DriveForge.Tests\DriveForge.Tests.csproj'
+    $env:DF_ADMIN_TESTS = '1'
+    try {
+        $t = (& dotnet test $proj -c Release --no-build --filter FullyQualifiedName~ElevatedDiskTests --logger 'console;verbosity=detailed' 2>&1 | Out-String)
+        "exit $LASTEXITCODE`r`n$t"
+    } finally { Remove-Item Env:DF_ADMIN_TESTS }
+}
+
 function Job-SanPolicy {
     (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\partmgr\Parameters' -Name SanPolicy -ErrorAction SilentlyContinue | Out-String)
     (& bcdedit /enum '{current}' 2>&1 | Out-String)
 }
 
 Write-Host "DriveForge admin worker ready. Jobs folder: $jobs"
-Write-Host 'Jobs: cli-suite | disk-info | check-boot <letter> | san-policy.   Ctrl+C or a file named "stop" ends it.'
+Write-Host 'Jobs: cli-suite | disk-info | check-boot <letter> | san-policy | engine-tests.   Ctrl+C or a file named "stop" ends it.'
 while (-not (Test-Path (Join-Path $root 'stop'))) {
     foreach ($f in Get-ChildItem $jobs -Filter *.job -File -ErrorAction SilentlyContinue) {
         $lines = @(Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue | Where-Object { $_.Trim() })
@@ -75,6 +86,7 @@ while (-not (Test-Path (Join-Path $root 'stop'))) {
                 'cli-suite'  { Job-CliSuite }
                 'disk-info'  { Job-DiskInfo }
                 'san-policy' { Job-SanPolicy }
+                'engine-tests' { Job-EngineTests }
                 'chkdsk-scan' { if ($arg -match '^[A-Za-z]$') { Job-ChkdskScan $arg.ToUpper() } else { 'refused: argument must be one drive letter' } }
                 'check-boot' { if ($arg -match '^[A-Za-z]$') { Job-CheckBoot $arg.ToUpper() } else { 'refused: argument must be one drive letter' } }
                 default      { "refused: unknown job '$name'" }

@@ -1,0 +1,274 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text;
+using System.Threading;
+using Microsoft.Win32.SafeHandles;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace DriveForge.Tests;
+
+/// <summary>Runs only when DF_ADMIN_TESTS=1 (set by tools\admin-worker.ps1); skipped in every ordinary run.</summary>
+public sealed class ElevatedFactAttribute : FactAttribute
+{
+	public ElevatedFactAttribute()
+	{
+		if (Environment.GetEnvironmentVariable("DF_ADMIN_TESTS") != "1") Skip = "needs the elevated worker (engine-tests job)";
+	}
+}
+
+/// <summary>
+/// The engines that need raw disk access, run against virtual disks this class creates in %TEMP% and deletes again.
+/// Nothing here opens, partitions or formats a physical drive: every disk operation first checks that the disk
+/// Windows reports for the image is file backed.
+/// </summary>
+public sealed class ElevatedDiskTests
+{
+	private readonly ITestOutputHelper _out;
+	public ElevatedDiskTests(ITestOutputHelper output) => _out = output;
+
+	private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+
+	[ElevatedFact]
+	public void FastCloneReproducesEveryKindOfFile() => Sta(() =>
+	{
+		using var source = new VirtualNtfs(512, 512);
+		using var target = new VirtualNtfs(512, 512);
+		string s = source.Root, t = target.Root;
+
+		var big = new byte[5 * 1024 * 1024 + 123];
+		new Random(1).NextBytes(big);
+		Directory.CreateDirectory(s + @"data\sub");
+		File.WriteAllText(s + @"data\small.txt", "resident");
+		File.WriteAllBytes(s + @"data\big.bin", big);
+		File.WriteAllText(s + @"data\sub\ads.txt", "main");
+		File.WriteAllText(s + @"data\sub\ads.txt:extra", "in the stream");
+		Ps($"New-Item -ItemType HardLink -Path '{s}data\\hard.bin' -Target '{s}data\\big.bin' | Out-Null");
+		Ps($"New-Item -ItemType Junction -Path '{s}data\\junction' -Target '{s}data\\sub' | Out-Null");
+		Ps($"New-Item -ItemType SymbolicLink -Path '{s}data\\symlink.txt' -Target '{s}data\\small.txt' | Out-Null");
+		File.WriteAllBytes(s + @"data\compressed.txt", Encoding.ASCII.GetBytes(new string('a', 500_000)));
+		Run("compact.exe", $"/c \"{s}data\\compressed.txt\"");
+		File.WriteAllText(s + @"data\sparse.bin", "");
+		Run("fsutil.exe", $"sparse setflag \"{s}data\\sparse.bin\"");
+		using (var fs = new FileStream(s + @"data\sparse.bin", FileMode.Open)) { fs.SetLength(20 * 1024 * 1024); fs.Seek(10 * 1024 * 1024, SeekOrigin.Begin); fs.WriteByte(7); }
+		string deep = s + @"data\" + string.Join(@"\", Enumerable.Repeat(new string('d', 60), 6));
+		Directory.CreateDirectory(deep);
+		File.WriteAllText(deep + @"\deep.txt", "long path");
+		Directory.CreateDirectory(s + "hidden");
+		File.SetAttributes(s + "hidden", FileAttributes.Hidden);
+		File.WriteAllText(s + @"data\readonly.txt", "ro");
+		File.SetAttributes(s + @"data\readonly.txt", FileAttributes.ReadOnly);
+		var acl = new FileInfo(s + @"data\small.txt").GetAccessControl();
+		acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinGuestsSid, null), FileSystemRights.Write, AccessControlType.Deny));
+		new FileInfo(s + @"data\small.txt").SetAccessControl(acl);
+
+		var cloudContent = new byte[300_000];
+		new Random(2).NextBytes(cloudContent);
+		File.WriteAllBytes(s + @"data\cloud.bin", cloudContent);
+		bool cloudTagged = TrySetReparseTag(s + @"data\cloud.bin", 0x9000001A);
+		_out.WriteLine("cloud tag set on the source file: " + cloudTagged);
+
+		source.Flush();
+		object window = NewWindow();
+		// The privileges the app enables before it runs this engine.
+		foreach (string privilege in new[] { "SeBackupPrivilege", "SeRestorePrivilege", "SeSecurityPrivilege", "SeTakeOwnershipPrivilege", "SeCreateSymbolicLinkPrivilege" })
+			Mw.Call("TryEnablePrivilege", privilege);
+		object stats = Invoke(window, "RawNtfsWriteClone", source.Letter, t);
+		object security = Invoke(window, "RawNtfsApplySecurity", source.Letter, t);
+		foreach (var f in stats.GetType().GetFields(All).Where(f => !f.IsStatic)) _out.WriteLine($"  {f.Name} = {f.GetValue(stats)}");
+		_out.WriteLine($"  security: applied {Field(security, "SecApplied")}, errors {Field(security, "SecErrors")}");
+
+		var problems = new List<string>();
+		void Check(bool ok, string what) { _out.WriteLine((ok ? "ok    " : "FAIL  ") + what); if (!ok) problems.Add(what); }
+		Check((long)Field(stats, "Errors") == 0, "no write errors");
+		Check(File.ReadAllText(t + @"data\small.txt") == "resident", "resident file");
+		Check(File.ReadAllBytes(t + @"data\big.bin").SequenceEqual(big), "5 MB file, byte for byte");
+		Check(File.ReadAllBytes(t + @"data\hard.bin").SequenceEqual(big) && (long)Field(stats, "Links") >= 1, "hardlink kept as a hardlink");
+		Check(File.ReadAllText(t + @"data\sub\ads.txt:extra") == "in the stream", "alternate data stream");
+		Check((File.GetAttributes(t + @"data\junction") & FileAttributes.ReparsePoint) != 0, "junction is still a junction");
+		Check((File.GetAttributes(t + @"data\symlink.txt") & FileAttributes.ReparsePoint) != 0, "file symlink is still a symlink");
+		Check(File.ReadAllText(t + @"data\compressed.txt") == new string('a', 500_000), "NTFS-compressed file");
+		var sparse = File.ReadAllBytes(t + @"data\sparse.bin");
+		Check(sparse.Length == 20 * 1024 * 1024 && sparse[10 * 1024 * 1024] == 7, "sparse file");
+		Check(File.ReadAllText(t + deep.Substring(s.Length) + @"\deep.txt") == "long path", "path over 260 characters");
+		Check((File.GetAttributes(t + "hidden") & FileAttributes.Hidden) != 0, "hidden folder stays hidden");
+		Check((File.GetAttributes(t + @"data\readonly.txt") & FileAttributes.ReadOnly) != 0, "read-only file");
+		Check(new FileInfo(t + @"data\small.txt").GetAccessControl().GetAccessRules(true, false, typeof(SecurityIdentifier))
+			.Cast<FileSystemAccessRule>().Any(r => r.AccessControlType == AccessControlType.Deny), "explicit permission copied");
+		if (cloudTagged)
+		{
+			bool same = false;
+			try { same = File.ReadAllBytes(t + @"data\cloud.bin").SequenceEqual(cloudContent); } catch (Exception ex) { _out.WriteLine("cloud read: " + ex.Message); }
+			Check(same, "cloud-tagged file kept on the PC has its bytes");
+		}
+		Assert.True(problems.Count == 0, "Fast Clone differences: " + string.Join("; ", problems));
+	});
+
+	[ElevatedFact]
+	public void DeletedFileIsFoundByTheNtfsScan() => Sta(() =>
+	{
+		using var disk = new VirtualNtfs(256, 512);
+		var content = new byte[200_000];
+		new Random(3).NextBytes(content);
+		File.WriteAllBytes(disk.Root + "gone.jpg", content);
+		disk.Flush();
+		File.Delete(disk.Root + "gone.jpg");
+		disk.Flush();
+		object window = NewWindow();
+		object result = Invoke(window, "ScanDeletedFilesImage", $"\\\\.\\{disk.Letter}:", CancellationToken.None, (Action<int>)(_ => { }));
+		var names = ((IEnumerable)Field(result, "Files")).Cast<object>().Select(f => (string)f.GetType().GetProperty("Name")!.GetValue(f)!).ToList();
+		_out.WriteLine("found: " + string.Join(", ", names));
+		Assert.Contains("gone.jpg", names);
+	});
+
+	[ElevatedFact]
+	public void LostPartitionScanWorksOnA4KSectorDisk() => Sta(() =>
+	{
+		using var disk = new VirtualNtfs(512, 4096);
+		disk.Flush();
+		object window = NewWindow();
+		var found = ((IEnumerable)Invoke(window, "ScanPhysicalForPartitions", disk.Number, disk.Size, (Action<int>)(_ => { }))).Cast<object>().ToList();
+		foreach (var p in found) _out.WriteLine($"  {Field(p, "Fs")} at {Field(p, "Offset")}, {Field(p, "Bytes")} bytes");
+		Assert.Contains(found, p => (string)Field(p, "Fs") == "NTFS");
+	});
+
+	[ElevatedFact]
+	public void TaskSchedulerAcceptsTheScheduledCloneDefinition()
+	{
+		string xml = (string)Mw.Call("BuildCloneTaskXml", @"C:\Program Files\DriveForge\" + new string('x', 200) + @"\DriveForge.exe",
+			"--clone \"A drive with a long name\" SERIAL123", true, WindowsIdentity.GetCurrent().Name, DateTime.Today);
+		dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")!)!;
+		service.Connect();
+		// TASK_VALIDATE_ONLY (1): the definition is checked and nothing is registered.
+		service.GetFolder("\\").RegisterTask("DriveForge validation", xml, 1, null, null, 3, null);
+	}
+
+	// ---- helpers ------------------------------------------------------------------------------------------------
+
+	private static object NewWindow() => Activator.CreateInstance(typeof(MainWindow))!;
+
+	private static object Invoke(object window, string name, params object[] args)
+	{
+		MethodInfo m = typeof(MainWindow).GetMethods(All).Single(x => x.Name == name && x.GetParameters().Length == args.Length);
+		try { return m.Invoke(window, args)!; }
+		catch (TargetInvocationException ex) when (ex.InnerException != null) { ExceptionDispatchInfo.Capture(ex.InnerException).Throw(); throw; }
+	}
+
+	private static object Field(object o, string name) => o.GetType().GetField(name, All)!.GetValue(o)!;
+
+	private static void Sta(Action body)
+	{
+		ExceptionDispatchInfo? failure = null;
+		var thread = new Thread(() => { try { body(); } catch (Exception ex) { failure = ExceptionDispatchInfo.Capture(ex); } });
+		thread.SetApartmentState(ApartmentState.STA);
+		thread.Start();
+		thread.Join();
+		failure?.Throw();
+	}
+
+	private static string Run(string exe, string arguments)
+	{
+		var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, exe), arguments)
+		{ UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+		using var p = Process.Start(psi)!;
+		var error = p.StandardError.ReadToEndAsync();
+		string output = p.StandardOutput.ReadToEnd();
+		p.WaitForExit();
+		if (p.ExitCode != 0) throw new InvalidOperationException($"{exe} {arguments} -> {p.ExitCode}: {output} {error.Result}");
+		return output;
+	}
+
+	private static string Ps(string script) => Run(@"WindowsPowerShell\v1.0\powershell.exe",
+		"-NoProfile -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes("$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; " + script)));
+
+	/// <summary>A VHDX in %TEMP% with one NTFS volume, attached for the life of the object.</summary>
+	private sealed class VirtualNtfs : IDisposable
+	{
+		private readonly string _path = Path.Combine(Path.GetTempPath(), "df-test-" + Guid.NewGuid().ToString("N") + ".vhdx");
+		public char Letter { get; }
+		public int Number { get; }
+		public long Size { get; }
+		public string Root => Letter + ":\\";
+
+		public VirtualNtfs(int megabytes, int sectorSize)
+		{
+			CreateVhdx(_path, megabytes * 1024L * 1024, sectorSize);
+			try
+			{
+				string[] r = Ps($@"Mount-DiskImage -ImagePath '{_path}' | Out-Null
+$d = Get-DiskImage -ImagePath '{_path}' | Get-Disk
+if ([string]$d.BusType -ne 'File Backed Virtual') {{ throw 'not a virtual disk' }}
+Initialize-Disk -Number $d.Number -PartitionStyle GPT
+$p = New-Partition -DiskNumber $d.Number -UseMaximumSize -AssignDriveLetter
+Format-Volume -Partition $p -FileSystem NTFS -Confirm:$false | Out-Null
+""$($p.DriveLetter)|$($d.Number)|$($d.Size)""").Trim().Split('|');
+				Letter = r[0][0];
+				Number = int.Parse(r[1]);
+				Size = long.Parse(r[2]);
+			}
+			catch { Dispose(); throw; }
+		}
+
+		public void Flush() => Ps($"Write-VolumeCache -DriveLetter {Letter}");
+
+		public void Dispose()
+		{
+			try { Ps($"Dismount-DiskImage -ImagePath '{_path}' | Out-Null"); } catch { }
+			try { File.Delete(_path); } catch { }
+		}
+	}
+
+	[StructLayout(LayoutKind.Sequential)]
+	private struct StorageType { public uint DeviceId; public Guid VendorId; }
+
+	[StructLayout(LayoutKind.Sequential)]
+	private struct CreateParameters
+	{
+		public int Version;
+		public Guid UniqueId;
+		public ulong MaximumSize;
+		public uint BlockSizeInBytes;
+		public uint SectorSizeInBytes;
+		public IntPtr ParentPath;
+		public IntPtr SourcePath;
+	}
+
+	[DllImport("virtdisk.dll", CharSet = CharSet.Unicode)]
+	private static extern int CreateVirtualDisk(ref StorageType type, string path, uint accessMask, IntPtr securityDescriptor,
+		uint flags, uint providerFlags, ref CreateParameters parameters, IntPtr overlapped, out SafeFileHandle handle);
+
+	private static void CreateVhdx(string path, long bytes, int sectorSize)
+	{
+		var type = new StorageType { DeviceId = 3, VendorId = new Guid("EC984AEC-A0F9-47E9-901F-71415A66345B") };
+		var parameters = new CreateParameters { Version = 1, MaximumSize = (ulong)bytes, SectorSizeInBytes = (uint)sectorSize };
+		int error = CreateVirtualDisk(ref type, path, 0x00100000 /* CREATE */, IntPtr.Zero, 0, 0, ref parameters, IntPtr.Zero, out SafeFileHandle handle);
+		if (error != 0) throw new InvalidOperationException("CreateVirtualDisk failed: " + error);
+		handle.Dispose();
+	}
+
+	[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+	private static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr sa, uint disposition, uint flags, IntPtr template);
+
+	[DllImport("kernel32.dll", SetLastError = true)]
+	private static extern bool DeviceIoControl(SafeFileHandle device, uint code, byte[] input, int inputSize, IntPtr output, int outputSize, out int returned, IntPtr overlapped);
+
+	private bool TrySetReparseTag(string path, uint tag)
+	{
+		var buffer = new byte[8 + 16];
+		BitConverter.GetBytes(tag).CopyTo(buffer, 0);
+		BitConverter.GetBytes((ushort)16).CopyTo(buffer, 4);
+		using SafeFileHandle h = CreateFileW(path, 0x40000000, 3, IntPtr.Zero, 3, 0x02200000, IntPtr.Zero);
+		bool ok = !h.IsInvalid && DeviceIoControl(h, 0x000900A4, buffer, buffer.Length, IntPtr.Zero, 0, out _, IntPtr.Zero);
+		if (!ok) _out.WriteLine("setting the tag failed: " + Marshal.GetLastWin32Error());
+		return ok;
+	}
+}
