@@ -243,6 +243,7 @@ public partial class MainWindow
 		try { await RunProcessCaptureAsync(wimlibPath, "verify " + QuoteArgument(wimPath)); }
 		catch (Exception vex)
 		{
+			ThrowIfStoppedBeforeErase();   // a Stop killed the check: say so, do not blame the image
 			throw new UserFacingException(L("ErrImageBadCheck") + Environment.NewLine + Environment.NewLine + L("ErrDetail") + Environment.NewLine + vex.Message);
 		}
 		progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();   // the verify's bytes must not drive the format stage
@@ -253,6 +254,7 @@ public partial class MainWindow
 		SetStage(L("StgFormatTarget"), 19.0);
 		// Empty the disk first, and check it: a clean refused inside the script below would abort
 		// everything after it and leave the drive blank. See CleanDiskAsync.
+		ThrowIfStoppedBeforeErase();
 		await CleanDiskAsync(disk.Number);
 		await RunDiskpartAsync(DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(disk.Number, bootLetter, windowsLetter));   // deletes its temp script even if diskpart throws
 
@@ -401,7 +403,6 @@ public partial class MainWindow
 			return;
 		}
 
-		stopRequested = false;
 		internalOperationStopped = false;
 		bool attached = false;
 		try
@@ -441,6 +442,7 @@ public partial class MainWindow
 			SetStage(L("StgFormatTarget"), 12.0);
 			// Empty the disk first, and check it: a clean refused inside the script below would abort
 			// everything after it and leave the drive blank. See CleanDiskAsync.
+			ThrowIfStoppedBeforeErase();
 			await CleanDiskAsync(disk.Number);
 			await RunDiskpartAsync(DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(disk.Number, bootLetter, windowsLetter));
 			if (!Directory.Exists(realRoot))
@@ -546,6 +548,7 @@ public partial class MainWindow
 		try { await RunProcessCaptureAsync("dism.exe", "/Get-ImageInfo /ImageFile:" + QuoteArgument(path) + " /Index:1"); }
 		catch (Exception vex)
 		{
+			ThrowIfStoppedBeforeErase();   // a Stop killed the check: say so, do not blame the image
 			throw new UserFacingException(L("ErrFfuUnreadable")
 				+ Environment.NewLine + Environment.NewLine + L("ErrDetail") + Environment.NewLine
 				+ vex.Message);
@@ -581,6 +584,7 @@ public partial class MainWindow
 		// AFTER the clean) the bar used to stay indeterminate, and UpdateProgressStats blanks the percent label in that
 		// mode, so the error dialog appeared beside a completely empty label.
 		ProgressBar.IsIndeterminate = true;
+		ThrowIfStoppedBeforeErase();
 		try { await RunProcessAsync("dism.exe", $"/Apply-FFU /ImageFile:\"{path}\" /ApplyDrive:\\\\.\\PhysicalDrive{disk.Number}"); }
 		finally { ProgressBar.IsIndeterminate = false; }
 

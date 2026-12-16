@@ -427,6 +427,7 @@ public partial class MainWindow
 			["ErrWipeFlush"] = "Não foi possível gravar os últimos dados na unidade (erro {0}). A unidade pode não estar totalmente apagada.",
 			["MvMbrSector"] = "Este disco MBR usa setores de {0} bytes e não é possível mover partições nele. Nada foi alterado.",
 			["StgCancelDiskChanged"] = "Cancelado (o disco de destino mudou).",
+			["OpStoppedUntouched"] = "Parado a seu pedido, antes de apagar ou gravar qualquer coisa no disco de destino.",
 			["ProgSizeData"] = "dados: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificados: {0} de {1} GiB",
 			["StKitCreating"] = "A criar kit de diagnóstico...",

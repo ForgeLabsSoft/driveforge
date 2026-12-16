@@ -427,6 +427,7 @@ public partial class MainWindow
 			["ErrWipeFlush"] = "Impossibile scrivere gli ultimi dati sull'unità (errore {0}). L'unità potrebbe non essere cancellata del tutto.",
 			["MvMbrSector"] = "Questo disco MBR usa settori di {0} byte e lo spostamento delle partizioni non è supportato. Non è stato modificato nulla.",
 			["StgCancelDiskChanged"] = "Annullato (il disco di destinazione è cambiato).",
+			["OpStoppedUntouched"] = "Interrotto su richiesta, prima di cancellare o scrivere qualsiasi cosa sul disco di destinazione.",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

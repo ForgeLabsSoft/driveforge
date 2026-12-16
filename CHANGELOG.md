@@ -9,6 +9,8 @@ touched.
 
 ### Fixed
 
+- **Pressing Stop before a drive was erased now really stops.** Between two steps the press was noted but
+  the erase went ahead, and a Stop during the image check was reported as a damaged image.
 - **Restoring a WIM or VHDX backup now confirms the target drive again just before erasing it.** Checking a
   large image takes minutes, long enough for the drive to be swapped for another.
 - **SMART data could be shown for the wrong drive** when two drives of the same model were connected and

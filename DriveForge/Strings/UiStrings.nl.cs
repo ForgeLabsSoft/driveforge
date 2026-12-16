@@ -426,6 +426,7 @@ public partial class MainWindow
 			["ErrWipeFlush"] = "De laatste gegevens konden niet naar het station worden geschreven (fout {0}). Het station is mogelijk niet volledig gewist.",
 			["MvMbrSector"] = "Deze MBR-schijf gebruikt sectoren van {0} bytes; partities verplaatsen wordt dan niet ondersteund. Er is niets gewijzigd.",
 			["StgCancelDiskChanged"] = "Geannuleerd (de doelschijf is gewijzigd).",
+			["OpStoppedUntouched"] = "Op uw verzoek gestopt voordat er iets op de doelschijf is gewist of geschreven.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

@@ -427,6 +427,7 @@ public partial class MainWindow
 			["ErrWipeFlush"] = "Les dernières données n'ont pas pu être écrites sur le lecteur (erreur {0}). Le lecteur n'est peut-être pas entièrement effacé.",
 			["MvMbrSector"] = "Ce disque MBR utilise des secteurs de {0} octets ; le déplacement de partitions n’est pas pris en charge dans ce cas. Rien n’a été modifié.",
 			["StgCancelDiskChanged"] = "Annulé (le disque cible a changé).",
+			["OpStoppedUntouched"] = "Arrêté à votre demande, avant tout effacement ou écriture sur le disque cible.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

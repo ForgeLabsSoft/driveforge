@@ -550,6 +550,7 @@ public partial class MainWindow
 		// with a hex code AFTER the partition table was gone - and this is the tool the SSD-erase warning sends
 		// flash drives to, so it is the last place that may fail that way.
 		SetStage(L("StgPrepDiskRemove"), 2.0);
+		ThrowIfStoppedBeforeErase();
 		await CleanDiskAsync(disk.Number);
 
 		if (fills == null || fills.Length == 0) { Volatile.Write(ref _progressDoneBytes, (long)(progressTotalGiB * 1073741824.0)); return; } // Quick

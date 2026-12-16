@@ -189,6 +189,7 @@ public partial class MainWindow
 			diskpartPath = Path.Combine(ElevatedTemp.Path, $"driveforge-diskpart-{Guid.NewGuid():N}.txt");
 			// Empty the disk first, and check it: a clean refused inside the script below would abort
 			// everything after it and leave the drive blank. See CleanDiskAsync.
+			ThrowIfStoppedBeforeErase();
 			await CleanDiskAsync(disk.Number);
 			await File.WriteAllTextAsync(diskpartPath, DiskpartScript.BuildWindowsToGoDiskpartScript(disk.Number, bootLetter, windowsLetter, windowsSizeMb, dataLetter), Encoding.ASCII);
 			await RunProcessAsync("diskpart.exe", "/s \"" + diskpartPath + "\"");

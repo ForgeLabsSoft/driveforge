@@ -2125,6 +2125,12 @@ public partial class MainWindow : Window, IComponentConnector
 	/// (mountvol /p) leaves the device answering ERROR_NOT_READY until it is physically unplugged, and
 	/// `Set-Disk -IsOffline` is refused outright on removable media.
 	/// </summary>
+	// Between two child processes a Stop has nothing to kill and only sets the flag, so ask before erasing.
+	private void ThrowIfStoppedBeforeErase()
+	{
+		if (stopRequested) throw new StoppedException(L("OpStoppedUntouched"));
+	}
+
 	private async Task<string> CleanDiskAsync(int diskNumber)
 	{
 		string script = DiskpartScript.CleanDisk(diskNumber);

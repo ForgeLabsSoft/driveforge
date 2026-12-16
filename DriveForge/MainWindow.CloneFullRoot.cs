@@ -293,6 +293,7 @@ public partial class MainWindow
 			}
 			// Empty the disk first, and check it: a clean refused inside the script below would abort
 			// everything after it and leave the drive blank. See CleanDiskAsync.
+			ThrowIfStoppedBeforeErase();
 			await CleanDiskAsync(targetDisk.Number);
 			await File.WriteAllTextAsync(st.DiskpartPath, DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(targetDisk.Number, st.BootLetter, st.WindowsLetter, st.WindowsSizeMb, st.ExtraPartitions), Encoding.ASCII);
 			st.DiskpartOutput = await RunProcessCaptureAsync("diskpart.exe", "/s " + QuoteArgument(st.DiskpartPath));

@@ -427,6 +427,7 @@ public partial class MainWindow
 			["ErrWipeFlush"] = "无法将最后的数据写入驱动器（错误 {0}）。驱动器可能未被完全擦除。",
 			["MvMbrSector"] = "此 MBR 磁盘使用 {0} 字节扇区，不支持在其上移动分区。未做任何更改。",
 			["StgCancelDiskChanged"] = "已取消（目标磁盘已更改）。",
+			["OpStoppedUntouched"] = "已按您的要求停止，目标磁盘上尚未擦除或写入任何内容。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

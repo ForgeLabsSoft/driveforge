@@ -426,6 +426,7 @@ public partial class MainWindow
 			["ErrWipeFlush"] = "Son veriler sürücüye yazılamadı (hata {0}). Sürücü tamamen silinmemiş olabilir.",
 			["MvMbrSector"] = "Bu MBR diski {0} baytlık sektörler kullanıyor; böyle bir diskte bölüm taşıma desteklenmiyor. Hiçbir şey değiştirilmedi.",
 			["StgCancelDiskChanged"] = "İptal edildi (hedef disk değişti).",
+			["OpStoppedUntouched"] = "İsteğiniz üzerine, hedef diskte herhangi bir şey silinmeden veya yazılmadan önce durduruldu.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",
