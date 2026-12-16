@@ -9,6 +9,8 @@ touched.
 
 ### Fixed
 
+- **Pressing Stop while a drive was being erased no longer carries on.** The stopped erase was taken for a
+  refused one, so it was retried and the operation continued.
 - **Pressing Stop before a drive was erased now really stops.** Between two steps the press was noted but
   the erase went ahead, and a Stop during the image check was reported as a damaged image.
 - **Restoring a WIM or VHDX backup now confirms the target drive again just before erasing it.** Checking a

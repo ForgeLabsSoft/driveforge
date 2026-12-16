@@ -164,7 +164,7 @@ public partial class MainWindow
 			// Swallowed ON PURPOSE, and only here: one dead drive must not abandon the ones behind it in the queue,
 			// and the finally below still puts THIS one back before the next drive is touched.
 			Log("Disk " + disk.Number + ": " + ex.Message);
-			result = Result(DriveWriteOutcome.Failed) with { Error = ex };
+			result = stopRequested ? Result(DriveWriteOutcome.Stopped) : Result(DriveWriteOutcome.Failed) with { Error = ex };
 		}
 		finally
 		{

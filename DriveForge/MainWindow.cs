@@ -2136,8 +2136,11 @@ public partial class MainWindow : Window, IComponentConnector
 		string script = DiskpartScript.CleanDisk(diskNumber);
 		var log = new StringBuilder();
 		bool refused = false;
+		bool stoppedOnEntry = stopRequested;   // the flag is sticky; only a press made during this erase counts
 		try { log.Append(await RunDiskpartAsync(script)); }
 		catch (Exception ex) { refused = true; log.AppendLine(ex.Message); }
+		// Stop kills diskpart, which reads as a refusal: without this the fallbacks erased anyway and the run went on.
+		if (stopRequested && !stoppedOnEntry) throw new StoppedException(L("OpStoppedPartial"));
 
 		int left = await PartitionCountAsync(diskNumber);
 		if (left == 0)
