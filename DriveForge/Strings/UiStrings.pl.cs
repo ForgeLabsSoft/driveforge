@@ -425,6 +425,7 @@ public partial class MainWindow
 			["MapNoPartitions"] = "Brak partycji",
 			["MapEmptyDisk"] = "Pusty lub niesformatowany dysk",
 			["ErrWipeFlush"] = "Nie udało się zapisać ostatnich danych na dysku (błąd {0}). Dysk może nie być w pełni wymazany.",
+			["MvMbrSector"] = "Ten dysk MBR ma sektory {0}-bajtowe i przenoszenie partycji nie jest na nim obsługiwane. Niczego nie zmieniono.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

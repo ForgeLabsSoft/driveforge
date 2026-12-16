@@ -790,11 +790,14 @@ public partial class MainWindow
 		return 0L;
 	}
 
-	/// <summary>A volume's total size: the file system's own number when there is one, the device's when there is not.</summary>
+	/// <summary>A volume's total size: the device's number, the file system's when the device cannot be asked.</summary>
 	private static long VolumeTotalBytes(char letter)
 	{
-		try { long t = new DriveInfo(letter + ":").TotalSize; if (t > 0L) return t; } catch { }
-		return VolumeLengthBytes(letter);
+		// The volume first: DriveInfo reports the space for files, which on FAT32/exFAT leaves out the FATs -
+		// an image or deep scan of that length stops short of the end of the partition.
+		long length = VolumeLengthBytes(letter);
+		if (length > 0L) return length;
+		try { return new DriveInfo(letter + ":").TotalSize; } catch { return 0L; }
 	}
 
 	// One answer to "can a list of files be read off this volume", returning the file system's name when

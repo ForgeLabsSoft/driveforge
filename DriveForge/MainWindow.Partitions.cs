@@ -148,6 +148,18 @@ public partial class MainWindow
 		return offsets;
 	}
 
+	// 0 when it cannot be read.
+	private async Task<int> LogicalSectorSizeAsync(int diskNumber)
+	{
+		try
+		{
+			string s = await RunProcessCaptureAsync("powershell.exe",
+				"-NoProfile -Command " + QuoteArgument($"(Get-Disk -Number {diskNumber} -ErrorAction SilentlyContinue).LogicalSectorSize"));
+			return int.TryParse(s.Trim(), out int v) ? v : 0;
+		}
+		catch { return 0; }
+	}
+
 	// The physical disk number a drive letter currently lives on (-1 if it can't be read). Used to confirm a letter
 	// hasn't migrated to another disk before a disk-agnostic `select volume {letter}` delete.
 	private async Task<int> DiskNumberOfDriveLetterAsync(char letter)
@@ -653,6 +665,10 @@ public partial class MainWindow
 		// Detect the partition style LIVE from the disk (not the possibly-stale cached DiskItem), so a disk
 		// converted outside the app still routes correctly.
 		if (IsGptDisk(disk.Number)) { await MoveGptFlow(disk); return; }
+
+		// Everything below counts in 512-byte sectors; on another size it would move the wrong bytes.
+		int sector = await LogicalSectorSizeAsync(disk.Number);
+		if (sector > 512) { MessageBox.Show(string.Format(L("MvMbrSector"), sector), L("MvTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 
 		List<MbrEntry> entries;
 		try { entries = ReadMbrEntries(disk.Number); } catch (Exception ex) { ShowError(L("ErrMoveMbrRead"), ex); return; }
@@ -1264,9 +1280,11 @@ public partial class MainWindow
 		try
 		{
 			SetBusy(busy: true, string.Format(L("PtChecking"), letter));
-			var r = await RunProcessInternalAsync("cmd.exe", $"/c chkdsk {letter}: /scan"); // online, read-only-safe, no reboot
+			// /scan is NTFS only; without a switch chkdsk reads FAT32/exFAT and changes nothing.
+			string check = string.Equals(RecoverableFsName(letter), "NTFS", StringComparison.OrdinalIgnoreCase) ? $"{letter}: /scan" : $"{letter}:";
+			var r = await RunProcessInternalAsync("cmd.exe", "/c chkdsk " + check); // online, read-only-safe, no reboot
 			string outp = r.Output ?? "";
-			SetToolOutput($"chkdsk {letter}: /scan\r\n\r\n" + outp);
+			SetToolOutput("chkdsk " + check + "\r\n\r\n" + outp);
 			string tail = outp.Length > 700 ? outp.Substring(outp.Length - 700) : outp;
 			// chkdsk /scan exits non-zero when it finds problems (0 = clean). Showing the same "done" + Information icon
 			// regardless made a volume WITH filesystem errors look identical to a clean one.

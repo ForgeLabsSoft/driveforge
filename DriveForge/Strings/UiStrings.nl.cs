@@ -424,6 +424,7 @@ public partial class MainWindow
 			["MapNoPartitions"] = "Geen partities",
 			["MapEmptyDisk"] = "Lege of niet-geformatteerde schijf",
 			["ErrWipeFlush"] = "De laatste gegevens konden niet naar het station worden geschreven (fout {0}). Het station is mogelijk niet volledig gewist.",
+			["MvMbrSector"] = "Deze MBR-schijf gebruikt sectoren van {0} bytes; partities verplaatsen wordt dan niet ondersteund. Er is niets gewijzigd.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

@@ -288,6 +288,8 @@ public partial class MainWindow
 	{
 		var h = CreateFile($"\\\\.\\{char.ToUpperInvariant(letter)}:", GenericRead, 0x3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero);
 		if (h.IsInvalid) throw new UserFacingIoException(string.Format(L("ErrOpenVolumeRead"), letter));
+		// Without this the file system refuses reads past its own end (NTFS keeps a copy of the boot sector there).
+		DeviceIoControl(h, 0x00090083u /*FSCTL_ALLOW_EXTENDED_DASD_IO*/, null, 0, Array.Empty<byte>(), 0, out _, IntPtr.Zero);
 		return new VolumeReader(h);
 	}
 
@@ -1741,7 +1743,11 @@ public partial class MainWindow
 	{
 		Directory.CreateDirectory(destDir);
 		foreach (var file in Directory.GetFiles(src)) File.Copy(file, Path.Combine(destDir, Path.GetFileName(file)), true);
-		foreach (var sub in Directory.GetDirectories(src)) CopyDirectory(sub, Path.Combine(destDir, Path.GetFileName(sub)));
+		foreach (var sub in Directory.GetDirectories(src))
+		{
+			// A junction would pull in whatever it points at - possibly a whole drive, or itself.
+			if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) == 0) CopyDirectory(sub, Path.Combine(destDir, Path.GetFileName(sub)));
+		}
 	}
 
 	// `allZero` is true when every byte that came back was zero. The file name, the size and the path can all

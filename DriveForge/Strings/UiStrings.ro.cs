@@ -425,6 +425,7 @@ public partial class MainWindow
 			["MapNoPartitions"] = "Fără partiții",
 			["MapEmptyDisk"] = "Disc gol sau neformatat",
 			["ErrWipeFlush"] = "Ultimele date nu au putut fi scrise efectiv pe unitate (eroarea {0}). Unitatea poate să nu fie ștearsă complet.",
+			["MvMbrSector"] = "Discul MBR are sectoare de {0} octeți, iar mutarea partițiilor pe un astfel de disc MBR nu este suportată. Nu s-a modificat nimic.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

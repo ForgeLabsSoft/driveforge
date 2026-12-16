@@ -425,6 +425,7 @@ public partial class MainWindow
 			["MapNoPartitions"] = "Keine Partitionen",
 			["MapEmptyDisk"] = "Leerer oder unformatierter Datenträger",
 			["ErrWipeFlush"] = "Die letzten Daten konnten nicht auf das Laufwerk geschrieben werden (Fehler {0}). Das Laufwerk ist möglicherweise nicht vollständig gelöscht.",
+			["MvMbrSector"] = "Diese MBR-Festplatte verwendet Sektoren mit {0} Byte; das Verschieben von Partitionen wird dabei nicht unterstützt. Es wurde nichts geändert.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

@@ -424,6 +424,7 @@ public partial class MainWindow
 			["MapNoPartitions"] = "Bölüm yok",
 			["MapEmptyDisk"] = "Boş veya biçimlendirilmemiş disk",
 			["ErrWipeFlush"] = "Son veriler sürücüye yazılamadı (hata {0}). Sürücü tamamen silinmemiş olabilir.",
+			["MvMbrSector"] = "Bu MBR diski {0} baytlık sektörler kullanıyor; böyle bir diskte bölüm taşıma desteklenmiyor. Hiçbir şey değiştirilmedi.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

@@ -9,6 +9,13 @@ touched.
 
 ### Fixed
 
+- **A disk image of a FAT32 or exFAT volume stopped short of the end.** It was sized by the space for files, so
+  the last megabytes - and whatever was stored there - were left out; deep scan skipped them too. Images made
+  that way should be made again.
+- **Check file system reported errors on FAT32 and exFAT drives that had none**, because it asked for an
+  NTFS-only scan.
+- **Move a partition on an MBR disk with 4K sectors** would have moved the wrong data. It is now refused.
+- **Recovering a deleted folder from the Recycle Bin followed junctions** inside it into unrelated folders.
 - **Fast Clone could write OneDrive files as empty.** A synced file kept on the PC is now copied with its
   content. Online-only files stay online-only.
 - **A clone with a data partition that failed to copy was reported as successful.** It now needs review, and

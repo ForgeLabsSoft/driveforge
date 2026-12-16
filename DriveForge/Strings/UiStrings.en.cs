@@ -422,6 +422,7 @@ public partial class MainWindow
 			["MapNoPartitions"] = "No partitions",
 			["MapEmptyDisk"] = "Empty or unformatted disk",
 			["ErrWipeFlush"] = "The last data could not be flushed to the drive (error {0}). The drive may not be fully wiped.",
+			["MvMbrSector"] = "This MBR disk uses {0}-byte sectors, and moving partitions on such an MBR disk is not supported. Nothing was changed.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

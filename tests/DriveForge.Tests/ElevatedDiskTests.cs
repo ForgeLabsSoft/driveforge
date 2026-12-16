@@ -142,6 +142,34 @@ public sealed class ElevatedDiskTests
 	});
 
 	[ElevatedFact]
+	public void VolumeImageCoversTheWholeFat32Partition() => ImageCoversPartition("FAT32");
+
+	[ElevatedFact]
+	public void VolumeImageCoversTheWholeExFatPartition() => ImageCoversPartition("exFAT");
+
+	[ElevatedFact]
+	public void VolumeImageCoversTheWholeNtfsPartition() => ImageCoversPartition("NTFS");
+
+	private void ImageCoversPartition(string fileSystem) => Sta(() =>
+	{
+		using var disk = new VirtualNtfs(600, 512, fileSystem: fileSystem);
+		disk.Flush();
+		long partition = long.Parse(Ps($"(Get-Partition -DriveLetter {disk.Letter}).Size").Trim());
+		long forFiles = new DriveInfo(disk.Root).TotalSize;
+		object window = NewWindow();
+		long total = (long)Mw.Call("VolumeTotalBytes", disk.Letter)!;
+		_out.WriteLine($"{fileSystem}: partition {partition}, space for files {forFiles}, imaged {total}");
+		string image = Path.Combine(Path.GetTempPath(), "df-test-" + Guid.NewGuid().ToString("N") + ".img");
+		try
+		{
+			long bad = (long)Invoke(window, "CreateDiskImage", disk.Letter, image, total, (Action<int>)(_ => { }));
+			Assert.Equal(0, bad);
+			Assert.Equal(partition, new FileInfo(image).Length);
+		}
+		finally { try { File.Delete(image); } catch { } }
+	});
+
+	[ElevatedFact]
 	public void TaskSchedulerAcceptsTheScheduledCloneDefinition()
 	{
 		string xml = (string)Mw.Call("BuildCloneTaskXml", @"C:\Program Files\DriveForge\" + new string('x', 200) + @"\DriveForge.exe",
@@ -287,7 +315,7 @@ public sealed class ElevatedDiskTests
 		public long Size { get; }
 		public string Root => Letter + ":\\";
 
-		public VirtualNtfs(int megabytes, int sectorSize, int mbrPartitionMegabytes = 0, int gptPartitionMegabytes = 0)
+		public VirtualNtfs(int megabytes, int sectorSize, int mbrPartitionMegabytes = 0, int gptPartitionMegabytes = 0, string fileSystem = "NTFS")
 		{
 			CreateVhdx(_path, megabytes * 1024L * 1024, sectorSize);
 			try
@@ -297,7 +325,7 @@ $d = Get-DiskImage -ImagePath '{_path}' | Get-Disk
 if ([string]$d.BusType -ne 'File Backed Virtual') {{ throw 'not a virtual disk' }}
 Initialize-Disk -Number $d.Number -PartitionStyle {(mbrPartitionMegabytes > 0 ? "MBR" : "GPT")}
 $p = New-Partition -DiskNumber $d.Number {(mbrPartitionMegabytes + gptPartitionMegabytes > 0 ? "-Size " + (mbrPartitionMegabytes + gptPartitionMegabytes) + "MB" : "-UseMaximumSize")} -AssignDriveLetter
-Format-Volume -Partition $p -FileSystem NTFS -Confirm:$false | Out-Null
+Format-Volume -Partition $p -FileSystem {fileSystem} -Confirm:$false | Out-Null
 ""$($p.DriveLetter)|$($d.Number)|$($d.Size)""").Trim().Split('|');
 				Letter = r[0][0];
 				Number = int.Parse(r[1]);

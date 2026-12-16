@@ -425,6 +425,7 @@ public partial class MainWindow
 			["MapNoPartitions"] = "Tidak ada partisi",
 			["MapEmptyDisk"] = "Disk kosong atau belum diformat",
 			["ErrWipeFlush"] = "Data terakhir tidak dapat ditulis ke drive (kesalahan {0}). Drive mungkin belum terhapus sepenuhnya.",
+			["MvMbrSector"] = "Disk MBR ini memakai sektor {0} byte; memindahkan partisi pada disk seperti ini tidak didukung. Tidak ada yang diubah.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

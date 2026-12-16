@@ -425,6 +425,7 @@ public partial class MainWindow
 			["MapNoPartitions"] = "无分区",
 			["MapEmptyDisk"] = "空白或未格式化的磁盘",
 			["ErrWipeFlush"] = "无法将最后的数据写入驱动器（错误 {0}）。驱动器可能未被完全擦除。",
+			["MvMbrSector"] = "此 MBR 磁盘使用 {0} 字节扇区，不支持在其上移动分区。未做任何更改。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",
