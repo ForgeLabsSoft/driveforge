@@ -315,7 +315,7 @@ public partial class MainWindow
 			// wimlib is needed for the wimlib capture, for data-partition clones, AND to APPLY the DISM-captured WIM
 			// (wimlib's apply tolerates the security-label quirks that trip dism.exe /Apply-Image with error 1299).
 			st.WimlibPath = await EnsureWimlibAsync();
-			string captureConfigPath = Path.Combine(Path.GetTempPath(), $"driveforge-fullroot-config-{Guid.NewGuid():N}.ini");
+			string captureConfigPath = Path.Combine(ElevatedTemp.Path, $"driveforge-fullroot-config-{Guid.NewGuid():N}.ini");
 			await File.WriteAllTextAsync(captureConfigPath, BuildCaptureConfig(), Encoding.ASCII);
 			// wimlib runs as an external piped process with no progress hook, so the clone phase used to sit
 			// frozen. Re-point the bar/ETA at this phase (total = source used bytes) and poll the target
@@ -394,7 +394,7 @@ public partial class MainWindow
 			st.DataCloneFailures = 0;
 			if (st.DataCloneJobs.Count > 0)
 			{
-				string dataConfigPath = Path.Combine(Path.GetTempPath(), $"driveforge-data-config-{Guid.NewGuid():N}.ini");
+				string dataConfigPath = Path.Combine(ElevatedTemp.Path, $"driveforge-data-config-{Guid.NewGuid():N}.ini");
 				await File.WriteAllTextAsync(dataConfigPath, "[ExclusionList]\r\n\\System Volume Information\r\n\\$Recycle.Bin\r\n\\pagefile.sys\r\n\\hiberfil.sys\r\n\\swapfile.sys\r\n", Encoding.ASCII);
 				try
 				{

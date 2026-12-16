@@ -809,7 +809,7 @@ public partial class MainWindow
 	private async Task<string> DismCaptureToWimAsync(string sourceRoot, string scratchDir)
 	{
 		string wimPath = Path.Combine(scratchDir, $"driveforge-clone-{Guid.NewGuid():N}.wim");
-		string configPath = Path.Combine(Path.GetTempPath(), $"driveforge-dism-config-{Guid.NewGuid():N}.ini");
+		string configPath = Path.Combine(ElevatedTemp.Path, $"driveforge-dism-config-{Guid.NewGuid():N}.ini");
 		await File.WriteAllTextAsync(configPath, BuildCaptureConfig(), Encoding.ASCII); // WimScript.ini [ExclusionList] is DISM's native /ConfigFile format
 		try
 		{
@@ -1020,7 +1020,7 @@ public partial class MainWindow
 
 			SetStage(incremental ? L("StgIncremental") : L("StgCompressing"), 12.0);
 			string wimlibPath = await EnsureWimlibAsync();
-			string captureConfigPath = Path.Combine(Path.GetTempPath(), $"driveforge-backup-config-{Guid.NewGuid():N}.ini");
+			string captureConfigPath = Path.Combine(ElevatedTemp.Path, $"driveforge-backup-config-{Guid.NewGuid():N}.ini");
 			await File.WriteAllTextAsync(captureConfigPath, BuildCaptureConfig(), Encoding.ASCII);
 			if (!incremental) TryDeleteFile(capturePath);   // clear a stale temp from a prior interrupted run — the real backup is left untouched
 			int threads = Math.Max(2, Math.Min(Environment.ProcessorCount, 8));

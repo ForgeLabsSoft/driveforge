@@ -61,7 +61,7 @@ public partial class MainWindow
 		string arguments = $"--auto-clone --diskname=\"{safeName}\" --disksize={disk.Size} --diskserial=\"{disk.Serial}\" --mode={(internalMode ? "internal" : "portable")}";
 		// Created from an XML definition: schtasks refuses a /TR longer than 261 characters, and an exe in an ordinary
 		// deep folder plus the drive's name and serial is past that - the schedule could not be created at all.
-		string xmlPath = Path.Combine(Path.GetTempPath(), $"driveforge-task-{Guid.NewGuid():N}.xml");
+		string xmlPath = Path.Combine(ElevatedTemp.Path, $"driveforge-task-{Guid.NewGuid():N}.xml");
 		try
 		{
 			using var me = WindowsIdentity.GetCurrent();

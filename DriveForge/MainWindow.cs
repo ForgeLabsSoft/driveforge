@@ -1893,7 +1893,7 @@ public partial class MainWindow : Window, IComponentConnector
 	}
 	private async Task DetachVhdxAsync(string vhdPath)
 	{
-		string detachScriptPath = Path.Combine(Path.GetTempPath(), $"driveforge-detach-vhdx-{Guid.NewGuid():N}.txt");
+		string detachScriptPath = Path.Combine(ElevatedTemp.Path, $"driveforge-detach-vhdx-{Guid.NewGuid():N}.txt");
 		try
 		{
 			await File.WriteAllTextAsync(detachScriptPath, DiskpartScript.BuildDetachVhdxDiskpartScript(vhdPath), Encoding.ASCII);

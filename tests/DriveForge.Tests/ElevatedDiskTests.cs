@@ -185,6 +185,24 @@ public sealed class ElevatedDiskTests
 		_out.WriteLine(Run("chkdsk.exe", now + ":"));
 	});
 
+	[ElevatedFact]
+	public void ElevatedScriptsGoToAFolderOnlyAdministratorsCanTouch()
+	{
+		string folder = (string)typeof(MainWindow).Assembly.GetType("DriveForge.ElevatedTemp")!.GetProperty("Path")!.GetValue(null)!;
+		var security = new DirectoryInfo(folder).GetAccessControl();
+		var who = security.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>()
+			.Select(r => r.IdentityReference.Value).Distinct().OrderBy(x => x).ToList();
+		_out.WriteLine(folder + " -> " + string.Join(", ", who));
+		Assert.Equal(new[] { "S-1-5-18", "S-1-5-32-544" }, who);
+		string script = Path.Combine(folder, "list.txt");
+		try
+		{
+			File.WriteAllText(script, "list disk\r\n", Encoding.ASCII);
+			Assert.Contains("Disk 0", Run("diskpart.exe", $"/s \"{script}\""));
+		}
+		finally { File.Delete(script); Directory.Delete(folder); }
+	}
+
 	// ---- helpers ------------------------------------------------------------------------------------------------
 
 	private static object NewWindow() => Activator.CreateInstance(typeof(MainWindow))!;

@@ -37,7 +37,7 @@ public partial class MainWindow
 		try
 		{
 			SetStage(allDrivers ? L("StgAddDriversAll") : L("StgAddDriversNet"), 84.0);
-			dest = Path.Combine(Path.GetTempPath(), $"winforge-drv-{Guid.NewGuid():N}");
+			dest = Path.Combine(ElevatedTemp.Path, $"winforge-drv-{Guid.NewGuid():N}");
 			Directory.CreateDirectory(dest);
 			// The temp path contains the user profile folder, which can hold an apostrophe (e.g. C:\Users\O'Brien\...); an
 			// unescaped ' would terminate the single-quoted PowerShell literals below early — breaking the driver export
@@ -186,7 +186,7 @@ public partial class MainWindow
 			}
 
 			SetStage(L("StgPartitionTarget"), 10.0);
-			diskpartPath = Path.Combine(Path.GetTempPath(), $"driveforge-diskpart-{Guid.NewGuid():N}.txt");
+			diskpartPath = Path.Combine(ElevatedTemp.Path, $"driveforge-diskpart-{Guid.NewGuid():N}.txt");
 			// Empty the disk first, and check it: a clean refused inside the script below would abort
 			// everything after it and leave the drive blank. See CleanDiskAsync.
 			await CleanDiskAsync(disk.Number);
@@ -290,7 +290,7 @@ public partial class MainWindow
 		// end of this method) — a clean success no longer litters the Desktop. The script itself is staged in TEMP
 		// (it must exist as a real file for diskpart.exe /s to read) and copied into reportRoot only on failure.
 		st.ReportRoot = Path.Combine(desktop, "DriveForge-NTFS-FullRootClone-" + runId);
-		st.DiskpartPath = Path.Combine(Path.GetTempPath(), $"driveforge-fullroot-diskpart-{Guid.NewGuid():N}.txt");
+		st.DiskpartPath = Path.Combine(ElevatedTemp.Path, $"driveforge-fullroot-diskpart-{Guid.NewGuid():N}.txt");
 		st.RealRoot = st.WindowsLetter + ":\\";
 		st.RealWindowsFolder = Path.Combine(st.RealRoot, "Windows");
 		st.BcdStore = st.BootLetter + ":\\EFI\\Microsoft\\Boot\\BCD";

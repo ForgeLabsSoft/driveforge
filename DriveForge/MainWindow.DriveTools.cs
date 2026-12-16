@@ -625,7 +625,7 @@ public partial class MainWindow
 	// Runs a small PowerShell script (written to a temp .ps1) and returns its exit code + combined output.
 	private async Task<ProcessResult> RunPowerShellScriptAsync(string script)
 	{
-		string path = Path.Combine(Path.GetTempPath(), $"driveforge-ps-{Guid.NewGuid():N}.ps1");
+		string path = Path.Combine(ElevatedTemp.Path, $"driveforge-ps-{Guid.NewGuid():N}.ps1");
 		// UTF-8 WITH BOM: Windows PowerShell 5.1 reads a BOM-less .ps1 as ANSI, which corrupts any non-ASCII byte
 		// (e.g. an em-dash) and breaks string parsing. The BOM makes 5.1 (and PowerShell 7) read it as UTF-8.
 		await File.WriteAllTextAsync(path, script, new UTF8Encoding(true));

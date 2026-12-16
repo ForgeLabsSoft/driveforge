@@ -67,7 +67,7 @@ public partial class MainWindow
 					!= MessageBoxResult.OK)
 				return;
 
-			scriptPath = Path.Combine(Path.GetTempPath(), $"winforge-format-{Guid.NewGuid():N}.txt");
+			scriptPath = Path.Combine(ElevatedTemp.Path, $"winforge-format-{Guid.NewGuid():N}.txt");
 			SetBusy(busy: true, string.Format(L("BzFormat"), disk.Number, fs.ToUpperInvariant()));
 			busyRaised = true;
 			if (!await VerifyTargetDiskUnchangedAsync(disk)) return; // make sure this is still the same physical drive
@@ -114,7 +114,7 @@ public partial class MainWindow
 
 	private async Task<string> RunDiskpartAsync(string script)
 	{
-		string path = Path.Combine(Path.GetTempPath(), $"driveforge-dp-{Guid.NewGuid():N}.txt");
+		string path = Path.Combine(ElevatedTemp.Path, $"driveforge-dp-{Guid.NewGuid():N}.txt");
 		try { await File.WriteAllTextAsync(path, script, Encoding.ASCII); return await RunProcessCaptureAsync("diskpart.exe", "/s " + QuoteArgument(path)); }
 		finally { TryDeleteFile(path); }
 	}

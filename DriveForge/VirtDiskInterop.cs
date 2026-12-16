@@ -232,7 +232,7 @@ internal static class VirtDisk
 	// attach (nothing on it can be modified) and "noerr" keeps a refusal from aborting the script.
 	public static void TryBringDiskOnline(int diskNumber)
 	{
-		string script = Path.Combine(Path.GetTempPath(), "driveforge-online-" + Guid.NewGuid().ToString("N") + ".txt");
+		string script = Path.Combine(ElevatedTemp.Path, "driveforge-online-" + Guid.NewGuid().ToString("N") + ".txt");
 		try
 		{
 			File.WriteAllText(script, "select disk " + diskNumber + "\r\nonline disk noerr\r\nexit\r\n", Encoding.ASCII);
