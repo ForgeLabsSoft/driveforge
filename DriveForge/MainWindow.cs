@@ -190,6 +190,8 @@ public partial class MainWindow : Window, IComponentConnector
 	private volatile bool _suppressLineProgress;
 	// Set while wimlib is reporting the bytes it writes: the used space of the target is then not counted.
 	private volatile bool _realByteProgress;
+	// Set while the bytes counted are being read back and checked, so the stats line does not call them copied data.
+	private bool _checkingBytes;
 
 	// When true (e.g. secure wipe), the bar shows the TRUE 0–100% fraction of bytes done, not the 40–82%
 	// "data copy" band used by clone/install.
@@ -2324,6 +2326,7 @@ public partial class MainWindow : Window, IComponentConnector
 		ProgressBar.Value = Math.Max(0.0, Math.Min(100.0, progress));
 		_barWindow.Clear();   // a stage jump is not speed (see BarPercentPerSecond)
 		_progressBand = null; _verifyIntegrityGiB = 0.0; _verifyExpectedGiB = 0.0; _realByteProgress = false;
+		if (progress < 100.0) _checkingBytes = false;   // the finished line still describes the last phase
 		Log(text);
 	}
 

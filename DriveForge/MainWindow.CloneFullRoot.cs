@@ -468,7 +468,7 @@ public partial class MainWindow
 				progressDoneGiB = 0.0;
 				progressTotalGiB = Math.Max(0.5, verifyTotalBytes / 1073741824.0);
 				progressSpeedMb = 0.0; _speedWindow.Clear();   // verify is a new phase: its first ETA must not come from the copy speed
-				_progressBand = (74.0, 82.0);
+				_progressBand = (74.0, 82.0); _checkingBytes = true;
 				await Task.Run(() => VerifyCloneContent(st.RealRoot, st.SourceRoot, IsNtfsCloneExcluded, out st.VerifyVerifiedFiles, out st.VerifyVerifiedBytes, out st.VerifyMismatches, out st.VerifyUnverifiable, st.VerifySamples, st.VerifyUnverifiableSamples, st.UseRawEngine));
 				st.VerifyRan = !stopRequested && !internalOperationStopped;
 				Log(st.VerifyRan

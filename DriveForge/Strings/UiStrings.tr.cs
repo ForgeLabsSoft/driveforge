@@ -413,6 +413,8 @@ public partial class MainWindow
 			["ErrCheck"] = "Denetim başarısız", ["ErrDriveTooSmall"] = "Seçilen sürücü bunun için fazla küçük.\n\nGereken: {0}\nSeçilen sürücü: {1}\n\nHiçbir şey değiştirilmedi - sürücü biçimlendirilmedi.", ["ErrTargetTooSmallExtra"] = "Hedef, diğer veri bölümlerini de klonlamak için fazla küçük.\n\nGereken: {0}\nHedef: {1}\n\n[[CloneOtherPartitionsCheck]] seçeneğinin işaretini kaldırın ya da daha büyük bir sürücü kullanın. Hiçbir şey değiştirilmedi.", ["ErrFfuUnreadable"] = "Bu .ffu geçerli bir FFU görüntüsü olarak okunamadı; bozuk ya da eksik olabilir. Hiçbir şey değiştirilmedi - sürücüye yazılmadı.", ["ErrEngineChecksum"] = "İndirilen klonlama motoru (wimlib) bütünlük denetimini geçemedi ve reddedildi, yani kullanılmadı. İndirme bozuk ya da engellenmiş olabilir - bağlantınızı denetleyip yeniden deneyin.", ["ErrEngineExtract"] = "Klonlama motoru hazırlanamadı: doğrulanmış arşivden çıkarılan dosyalar beklenen sağlama toplamlarıyla uyuşmadı. DriveForge kullanırken bir şey {0} içeriğini değiştiriyor.", ["ErrNoGptHeader"] = "Bu diskte GPT bölüm tablosu yok, bu yüzden bölüm düzeni okunamadı.", ["ErrVhdxNoWinPart"] = "Görüntünün içinde 1 GB'den büyük bir Windows bölümü bulunamadı.",
 			["MbKeyFolderOnTarget"] = "BitLocker kurtarma anahtarı için seçilen klasör, silinmek üzere olan sürücüde bulunuyor. Başka bir sürücüde bir klasör seçin.",
 			["MbFat32FileLimit"] = "Hedef sürücü FAT32 biçiminde ve 4 GB'tan büyük dosya tutamaz. NTFS veya exFAT bir sürücü seçin.",
+			["ProgSizeData"] = "veri: {0} / {1} GiB",
+			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",
 			["StDiagResumed"] = "Tanılama işlemi sürdürüldü.",
 			["ErrCreateUsb"] = "USB oluşturma başarısız",

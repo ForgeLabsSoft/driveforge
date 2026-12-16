@@ -414,6 +414,8 @@ public partial class MainWindow
 			["ErrCheck"] = "检查失败", ["ErrDriveTooSmall"] = "选中的驱动器装不下这个。\n\n需要：{0}\n选中的驱动器：{1}\n\n什么都没有改动，驱动器没有被格式化。", ["ErrTargetTooSmallExtra"] = "目标盘太小，装不下连同其他数据分区一起克隆。\n\n需要：{0}\n目标：{1}\n\n请取消勾选[[CloneOtherPartitionsCheck]]，或者换一个更大的驱动器。什么都没有改动。", ["ErrFfuUnreadable"] = "这个 .ffu 读不出有效的 FFU 映像，可能已损坏或不完整。什么都没有改动，也没有往驱动器写入任何东西。", ["ErrEngineChecksum"] = "下载来的克隆引擎（wimlib）没有通过完整性检查，被拒绝使用了。下载可能已损坏或被拦截——请检查网络连接后重试。", ["ErrEngineExtract"] = "克隆引擎没能准备好：从已校验的压缩包里解出的文件和预期的校验和不一致。DriveForge 正在使用 {0} 时，有别的东西在改动它。", ["ErrNoGptHeader"] = "这个磁盘没有 GPT 分区表，所以读不出它的分区布局。", ["ErrVhdxNoWinPart"] = "映像里没有找到大于 1 GB 的 Windows 分区。",
 			["MbKeyFolderOnTarget"] = "为 BitLocker 恢复密钥选择的文件夹位于即将被清除的驱动器上。请选择其他驱动器上的文件夹。",
 			["MbFat32FileLimit"] = "目标驱动器为 FAT32 格式，无法保存大于 4 GB 的文件。请选择 NTFS 或 exFAT 驱动器。",
+			["ProgSizeData"] = "数据：{0} / {1} GiB",
+			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",
 			["StDiagResumed"] = "诊断操作已恢复。",
 			["ErrCreateUsb"] = "创建 USB 失败",

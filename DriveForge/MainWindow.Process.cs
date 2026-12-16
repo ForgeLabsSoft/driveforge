@@ -408,6 +408,7 @@ public partial class MainWindow
 				progressDoneGiB = _verifyIntegrityGiB + vDone;
 				progressTotalGiB = Math.Max(0.5, _verifyIntegrityGiB + vTotal);
 			}
+			_checkingBytes = true;
 			_progressBand ??= (ProgressBar.Value, ProgressBar.Value);
 			UpdateProgressStats();
 			return;
@@ -621,7 +622,7 @@ public partial class MainWindow
 		// would otherwise have just pushed the ceiling 12% ahead, so every successful clone/backup/export ended on a
 		// line like "100.0% (120.0 / 134.4 GiB)" — a total larger than anything that was ever copied.
 		string sizeInfo = totalBeforeBar > 0.5 && currentGiB > 0.3
-			? $" ({currentGiB:F1} / {totalBeforeBar:F1} GiB)"
+			? " (" + string.Format(L(_checkingBytes ? "ProgSizeChecked" : "ProgSizeData"), currentGiB.ToString("F1"), totalBeforeBar.ToString("F1")) + ")"
 			: string.Empty;
 
 		// Show GB/s for fast drives (NVMe, USB4), plain MB/s otherwise

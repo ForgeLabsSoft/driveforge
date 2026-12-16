@@ -411,6 +411,8 @@ public partial class MainWindow
 			["ErrCheck"] = "Check failed", ["ErrDriveTooSmall"] = "The selected drive is too small for this.\n\nNeeded: {0}\nSelected drive: {1}\n\nNothing was changed - the drive was not formatted.", ["ErrTargetTooSmallExtra"] = "The target is too small to also clone the other data partitions.\n\nNeeded: {0}\nTarget: {1}\n\nUntick [[CloneOtherPartitionsCheck]], or use a larger drive. Nothing was changed.", ["ErrFfuUnreadable"] = "This .ffu could not be read as a valid FFU image, so it may be corrupt or incomplete. Nothing was changed - the drive was not written.", ["ErrEngineChecksum"] = "The downloaded clone engine (wimlib) failed its integrity check and was rejected, so it was not used. The download may be corrupted or blocked - check your connection and try again.", ["ErrEngineExtract"] = "The clone engine could not be prepared: the files unpacked from the verified archive did not match their expected checksums. Something is changing {0} while DriveForge is using it.", ["ErrNoGptHeader"] = "This disk has no GPT partition table, so its partition layout could not be read.", ["ErrVhdxNoWinPart"] = "No Windows partition larger than 1 GB was found inside the image.",
 			["MbKeyFolderOnTarget"] = "The folder chosen for the BitLocker recovery key is on the drive that is about to be erased. Choose a folder on another drive.",
 			["MbFat32FileLimit"] = "The destination drive is formatted FAT32, which cannot hold a file larger than 4 GB. Choose an NTFS or exFAT drive.",
+			["ProgSizeData"] = "data: {0} of {1} GiB",
+			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",
 			["ErrConvert"] = "Convert failed",
 			["ErrChecksum"] = "Could not compute the checksum",
