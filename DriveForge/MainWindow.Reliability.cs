@@ -163,4 +163,28 @@ public partial class MainWindow
 			await DeleteShadowCopyAsync(id);
 		}
 	}
+
+	// ---- damaged source -------------------------------------------------------------------------------------------
+
+	/// <summary>
+	/// True when a failure means data could not be READ off a medium. Windows' wording is translated, so the
+	/// decision rests on numbers: CRC (23), sector not found (27), device I/O (1117), wimlib's read error (50).
+	/// </summary>
+	private static bool IsUnreadableData(Exception? ex)
+	{
+		for (; ex != null; ex = ex.InnerException)
+		{
+			if (ex is IOException && (ex.HResult & 0xFFFF0000) == 0x80070000 && (ex.HResult & 0xFFFF) is 23 or 27 or 1117) return true;
+			string text = ex.Message;
+			if (text.Contains("0x80070017", StringComparison.OrdinalIgnoreCase) || text.Contains("0x8007045D", StringComparison.OrdinalIgnoreCase)
+				|| text.Contains("cyclic redundancy", StringComparison.OrdinalIgnoreCase)) return true;
+			if (text.Contains("dism", StringComparison.OrdinalIgnoreCase) && Regex.IsMatch(text, @"(exited with code|Error:)\s*(23|27|1117)\b")) return true;
+			if (text.Contains("wimlib", StringComparison.OrdinalIgnoreCase) && Regex.IsMatch(text, @"exited with code\s*50\b")) return true;
+		}
+		return false;
+	}
+
+	/// <summary>What to say above the technical text, or nothing for any other failure.</summary>
+	private static string UnreadableDataHint(Exception ex) =>
+		IsUnreadableData(ex) ? Environment.NewLine + L("BadSectorsHint") + Environment.NewLine : "";
 }

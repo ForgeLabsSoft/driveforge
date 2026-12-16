@@ -430,6 +430,7 @@ public partial class MainWindow
 			["OpStoppedUntouched"] = "已按您的要求停止，目标磁盘上尚未擦除或写入任何内容。",
 			["ErrVss"] = "Windows 无法创建驱动器快照（代码 {0}）。{1}", ["VssDenied"] = "访问被拒绝。请以管理员身份运行 DriveForge。", ["VssUnsupported"] = "此卷不支持快照。", ["VssSpace"] = "可用空间不足，无法创建快照。请释放空间后重试。", ["VssTooMany"] = "此卷的快照数量已达上限。请删除旧的还原点后重试。", ["VssBusy"] = "另一个程序正在创建快照。请等它完成后重试。", ["VssProvider"] = "快照提供程序出错。请重启电脑后重试。", ["VssOther"] = "请重启电脑后重试。", ["BatteryWarn"] = "电脑正在使用电池供电。请接通电源：如果中途关机，目标驱动器将无法完成。",
 			["ShutdownReason"] = "DriveForge：正在进行磁盘操作。现在关机会导致操作无法完成。",
+			["BadSectorsHint"] = "部分数据无法读取：正在读取的磁盘或文件有损坏区域，或者连接中断。请先把重要文件复制出来，然后再检查磁盘。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

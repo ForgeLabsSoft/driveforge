@@ -430,6 +430,7 @@ public partial class MainWindow
 			["OpStoppedUntouched"] = "Zatrzymano na żądanie, zanim cokolwiek na dysku docelowym zostało usunięte lub zapisane.",
 			["ErrVss"] = "System Windows nie mógł utworzyć migawki dysku (kod {0}). {1}", ["VssDenied"] = "Odmowa dostępu. Uruchom DriveForge jako administrator.", ["VssUnsupported"] = "Dla tego woluminu migawki nie są dostępne.", ["VssSpace"] = "Za mało wolnego miejsca na migawkę. Zwolnij miejsce i spróbuj ponownie.", ["VssTooMany"] = "Wolumin ma już maksymalną liczbę migawek. Usuń stare punkty przywracania i spróbuj ponownie.", ["VssBusy"] = "Inny program tworzy migawkę. Poczekaj, aż skończy, i spróbuj ponownie.", ["VssProvider"] = "Dostawca migawek zgłosił błąd. Uruchom komputer ponownie i spróbuj jeszcze raz.", ["VssOther"] = "Uruchom komputer ponownie i spróbuj jeszcze raz.", ["BatteryWarn"] = "Komputer działa na baterii. Podłącz zasilanie: jeśli wyłączy się w połowie, dysk docelowy zostanie niedokończony.",
 			["ShutdownReason"] = "DriveForge: trwa operacja na dysku. Wyłączenie teraz zostawi ją niedokończoną.",
+			["BadSectorsHint"] = "Części danych nie udało się odczytać: odczytywany dysk lub plik ma uszkodzone obszary albo połączenie zostało przerwane. Najpierw skopiuj ważne pliki, potem sprawdź dysk.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

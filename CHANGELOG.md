@@ -9,6 +9,8 @@ touched.
 
 ### Fixed
 
+- **A failure caused by a damaged drive or file now says so in plain words**, and advises copying the
+  important files first.
 - **Windows is told not to shut down while a drive is being written**, and shows why. It is a warning: you
   can still force the shutdown.
 - **A snapshot left behind by a power cut or a crash is removed at the next start.** Only snapshots

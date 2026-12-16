@@ -430,6 +430,7 @@ public partial class MainWindow
 			["OpStoppedUntouched"] = "Dihentikan atas permintaan Anda, sebelum apa pun di disk target dihapus atau ditulis.",
 			["ErrVss"] = "Windows tidak dapat membuat snapshot drive (kode {0}). {1}", ["VssDenied"] = "Akses ditolak. Jalankan DriveForge sebagai administrator.", ["VssUnsupported"] = "Snapshot tidak tersedia untuk volume ini.", ["VssSpace"] = "Ruang kosong tidak cukup untuk snapshot. Kosongkan ruang lalu coba lagi.", ["VssTooMany"] = "Volume sudah berisi snapshot sebanyak yang diizinkan. Hapus titik pemulihan lama lalu coba lagi.", ["VssBusy"] = "Program lain sedang membuat snapshot. Tunggu sampai selesai lalu coba lagi.", ["VssProvider"] = "Penyedia snapshot gagal. Mulai ulang komputer lalu coba lagi.", ["VssOther"] = "Mulai ulang komputer lalu coba lagi.", ["BatteryWarn"] = "Komputer ini berjalan dengan baterai. Colokkan dulu: jika mati di tengah jalan, drive target tidak selesai.",
 			["ShutdownReason"] = "DriveForge: operasi disk sedang berjalan. Mematikan sekarang akan membuatnya tidak selesai.",
+			["BadSectorsHint"] = "Sebagian data tidak dapat dibaca: disk atau file yang dibaca memiliki bagian rusak, atau koneksinya terputus. Salin dulu file penting Anda, lalu periksa disknya.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

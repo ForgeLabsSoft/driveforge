@@ -2539,7 +2539,7 @@ public partial class MainWindow : Window, IComponentConnector
 		// dialog reads as though the English sentence were the app speaking. Naming that line in the user's
 		// own language is the only fix that reaches all of them.
 		bool translated = ex is IUserFacingMessage;
-		MessageBox.Show(title + ":" + Environment.NewLine
+		MessageBox.Show(title + ":" + Environment.NewLine + UnreadableDataHint(ex)
 				+ (translated ? "" : Environment.NewLine + L("ErrDetail") + Environment.NewLine)
 				+ ex.Message, "DriveForge", MessageBoxButton.OK,
 			translated ? MessageBoxImage.Warning : MessageBoxImage.Hand);

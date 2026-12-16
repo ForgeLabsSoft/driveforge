@@ -429,6 +429,7 @@ public partial class MainWindow
 			["OpStoppedUntouched"] = "Op uw verzoek gestopt voordat er iets op de doelschijf is gewist of geschreven.",
 			["ErrVss"] = "Windows kon geen momentopname van het station maken (code {0}). {1}", ["VssDenied"] = "Toegang geweigerd. Start DriveForge als administrator.", ["VssUnsupported"] = "Voor dit volume zijn geen momentopnamen mogelijk.", ["VssSpace"] = "Niet genoeg vrije ruimte voor de momentopname. Maak ruimte vrij en probeer het opnieuw.", ["VssTooMany"] = "Het volume bevat al het maximale aantal momentopnamen. Verwijder oude herstelpunten en probeer het opnieuw.", ["VssBusy"] = "Een ander programma maakt een momentopname. Wacht tot het klaar is en probeer het opnieuw.", ["VssProvider"] = "De momentopnameprovider is mislukt. Start de computer opnieuw op en probeer het opnieuw.", ["VssOther"] = "Start de computer opnieuw op en probeer het opnieuw.", ["BatteryWarn"] = "Deze computer werkt op de accu. Sluit de voeding aan: valt hij halverwege uit, dan blijft het doelstation onaf.",
 			["ShutdownReason"] = "DriveForge: er loopt een schijfbewerking. Nu afsluiten laat die onafgemaakt.",
+			["BadSectorsHint"] = "Een deel van de gegevens kon niet worden gelezen: de schijf of het bestand dat wordt gelezen heeft beschadigde delen, of de verbinding viel weg. Kopieer eerst uw belangrijke bestanden en controleer daarna de schijf.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

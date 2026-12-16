@@ -430,6 +430,7 @@ public partial class MainWindow
 			["OpStoppedUntouched"] = "Interrotto su richiesta, prima di cancellare o scrivere qualsiasi cosa sul disco di destinazione.",
 			["ErrVss"] = "Windows non è riuscito a creare uno snapshot dell'unità (codice {0}). {1}", ["VssDenied"] = "Accesso negato. Avvia DriveForge come amministratore.", ["VssUnsupported"] = "Questo volume non consente gli snapshot.", ["VssSpace"] = "Spazio libero insufficiente per lo snapshot. Libera spazio e riprova.", ["VssTooMany"] = "Il volume ha già il numero massimo di snapshot. Elimina i vecchi punti di ripristino e riprova.", ["VssBusy"] = "Un altro programma sta creando uno snapshot. Attendi che finisca e riprova.", ["VssProvider"] = "Il provider di snapshot ha dato errore. Riavvia il computer e riprova.", ["VssOther"] = "Riavvia il computer e riprova.", ["BatteryWarn"] = "Il computer è alimentato a batteria. Collegalo alla corrente: se si spegne a metà, l'unità di destinazione resta incompleta.",
 			["ShutdownReason"] = "DriveForge: è in corso un'operazione sul disco. Spegnendo ora resterebbe incompleta.",
+			["BadSectorsHint"] = "Non è stato possibile leggere alcuni dati: il disco o il file letto ha zone danneggiate, oppure la connessione si è interrotta. Copia prima i file importanti, poi controlla il disco.",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

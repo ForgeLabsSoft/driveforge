@@ -430,6 +430,7 @@ public partial class MainWindow
 			["OpStoppedUntouched"] = "Arrêté à votre demande, avant tout effacement ou écriture sur le disque cible.",
 			["ErrVss"] = "Windows n'a pas pu créer d'instantané du lecteur (code {0}). {1}", ["VssDenied"] = "Accès refusé. Lancez DriveForge en tant qu'administrateur.", ["VssUnsupported"] = "Ce volume ne permet pas les instantanés.", ["VssSpace"] = "Espace libre insuffisant pour l'instantané. Libérez de l'espace et réessayez.", ["VssTooMany"] = "Le volume contient déjà le nombre maximal d'instantanés. Supprimez d'anciens points de restauration et réessayez.", ["VssBusy"] = "Un autre programme crée un instantané. Attendez qu'il termine et réessayez.", ["VssProvider"] = "Le fournisseur d'instantanés a échoué. Redémarrez l'ordinateur et réessayez.", ["VssOther"] = "Redémarrez l'ordinateur et réessayez.", ["BatteryWarn"] = "Cet ordinateur fonctionne sur batterie. Branchez-le : s'il s'éteint en cours de route, le lecteur cible reste inachevé.",
 			["ShutdownReason"] = "DriveForge : une opération sur disque est en cours. Éteindre maintenant la laisserait inachevée.",
+			["BadSectorsHint"] = "Certaines données n'ont pas pu être lues : le disque ou le fichier lu comporte des zones endommagées, ou la connexion s'est interrompue. Copiez d'abord vos fichiers importants, puis vérifiez le disque.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

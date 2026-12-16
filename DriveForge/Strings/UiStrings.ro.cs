@@ -430,6 +430,7 @@ public partial class MainWindow
 			["OpStoppedUntouched"] = "Oprit la cererea dvs., înainte de a șterge sau scrie ceva pe discul țintă.",
 			["ErrVss"] = "Windows nu a putut crea copia instantanee a unității (cod {0}). {1}", ["VssDenied"] = "Accesul a fost refuzat. Porniți DriveForge ca administrator.", ["VssUnsupported"] = "Acest volum nu permite copii instantanee.", ["VssSpace"] = "Nu este destul spațiu liber pentru copia instantanee. Eliberați spațiu și încercați din nou.", ["VssTooMany"] = "Volumul are deja numărul maxim de copii instantanee. Ștergeți puncte de restaurare vechi și încercați din nou.", ["VssBusy"] = "Alt program creează o copie instantanee. Așteptați să termine și încercați din nou.", ["VssProvider"] = "Furnizorul de copii instantanee a dat eroare. Reporniți calculatorul și încercați din nou.", ["VssOther"] = "Reporniți calculatorul și încercați din nou.", ["BatteryWarn"] = "Calculatorul merge pe baterie. Conectați-l la priză: dacă se închide la jumătate, unitatea țintă rămâne neterminată.",
 			["ShutdownReason"] = "DriveForge: rulează o operație pe disc. Dacă opriți acum, rămâne neterminată.",
+			["BadSectorsHint"] = "O parte din date nu a putut fi citită: discul sau fișierul din care se citește are porțiuni defecte, sau s-a întrerupt conexiunea. Salvați întâi fișierele importante, apoi verificați discul.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",
