@@ -687,6 +687,7 @@ public partial class MainWindow
 			List<int> ids = new List<int>();
 			void AddTree(int pid)
 			{
+				if (ids.Contains(pid)) return;   // a reused PID can make the parent links circular
 				ids.Add(pid);
 				if (children.TryGetValue(pid, out List<int>? childIds))
 				{
