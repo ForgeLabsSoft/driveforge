@@ -55,6 +55,7 @@ public partial class MainWindow
 		{
 			throw new InvalidOperationException("VSS snapshot did not return a usable device path.");
 		}
+		NoteSnapshot(SnapshotNoteFolder, id);
 		Log("VSS snapshot created: " + deviceObject);
 		return new ShadowCopyInfo(id, deviceObject);
 	}
@@ -64,9 +65,11 @@ public partial class MainWindow
 		try
 		{
 			string script = "$id = " + PsQuote(id) + "\n" +
+				"$ErrorActionPreference = 'Stop'\n" +
 				"$shadow = Get-WmiObject Win32_ShadowCopy | Where-Object { $_.ID -eq $id } | Select-Object -First 1\n" +
 				"if ($null -ne $shadow) { $shadow.Delete() | Out-Null }";
-			await RunProcessAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(script), allowFailure: true);
+			await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(script));
+			ForgetSnapshot(SnapshotNoteFolder, id);   // only once it is really gone
 			Log("VSS snapshot deleted.");
 		}
 		catch (Exception ex)

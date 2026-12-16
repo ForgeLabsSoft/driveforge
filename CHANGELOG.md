@@ -9,6 +9,10 @@ touched.
 
 ### Fixed
 
+- **Windows is told not to shut down while a drive is being written**, and shows why. It is a warning: you
+  can still force the shutdown.
+- **A snapshot left behind by a power cut or a crash is removed at the next start.** Only snapshots
+  DriveForge made itself are touched.
 - **A snapshot refused because another one was being made is now tried again**, and every other snapshot
   failure says what is wrong instead of giving only a number.
 - **A warning when the computer is running on battery**, before a drive is erased.

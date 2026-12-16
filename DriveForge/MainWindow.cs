@@ -262,6 +262,7 @@ public partial class MainWindow : Window, IComponentConnector
 		_ = Task.Run(SweepStrandedWipeFiles); // reclaim fill files a crash/kill left behind during a previous wipe
 		_ = RecoverStrandedTestBootDiskAsync(); // re-online a disk a crash/kill left offline during a previous Test-boot
 		_ = RecoverStrandedImageWriteDiskAsync(); // ...and one a crash/kill left offline during a previous image write
+		_ = RemoveStrandedSnapshotsAsync();   // ...and a snapshot left by a power cut
 		ModeBox.Items.Clear();
 		ModeBox.Items.Add("Create Windows USB (ISO / WIM / ESD)");
 		ModeBox.Items.Add("Advanced: restore full disk image");

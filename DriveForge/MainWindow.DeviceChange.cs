@@ -52,12 +52,14 @@ public partial class MainWindow
 		{
 			IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
 			System.Windows.Interop.HwndSource.FromHwnd(hwnd)?.AddHook(DeviceChangeWndProc);
+			SetupShutdownGuard();
 		}
 		catch { /* non-fatal — the Refresh button remains available */ }
 	}
 
 	private IntPtr DeviceChangeWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
 	{
+		if (msg == WM_QUERYENDSESSION && BlocksShutdown()) { handled = true; return IntPtr.Zero; }   // FALSE: not now
 		if (msg == WM_DEVICECHANGE)
 		{
 			int evt = wParam.ToInt32();

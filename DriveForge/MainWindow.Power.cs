@@ -100,6 +100,7 @@ public partial class MainWindow
 	private void UpdateSleepBlock()
 	{
 		bool keepAwake = isBusy || _cleanBusy || _analyzerBusy;
+		UpdateShutdownBlock(keepAwake && BlocksShutdown());
 		if (keepAwake == _sleepBlocked) return;
 		if (keepAwake)
 		{

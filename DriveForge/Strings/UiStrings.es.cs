@@ -429,6 +429,7 @@ public partial class MainWindow
 			["StgCancelDiskChanged"] = "Cancelado (el disco de destino ha cambiado).",
 			["OpStoppedUntouched"] = "Detenido a petición suya antes de borrar o escribir nada en el disco de destino.",
 			["ErrVss"] = "Windows no pudo crear una instantánea de la unidad (código {0}). {1}", ["VssDenied"] = "Acceso denegado. Ejecute DriveForge como administrador.", ["VssUnsupported"] = "Este volumen no admite instantáneas.", ["VssSpace"] = "No hay espacio libre suficiente para la instantánea. Libere espacio e inténtelo de nuevo.", ["VssTooMany"] = "El volumen ya tiene el número máximo de instantáneas. Elimine puntos de restauración antiguos e inténtelo de nuevo.", ["VssBusy"] = "Otro programa está creando una instantánea. Espere a que termine e inténtelo de nuevo.", ["VssProvider"] = "El proveedor de instantáneas falló. Reinicie el equipo e inténtelo de nuevo.", ["VssOther"] = "Reinicie el equipo e inténtelo de nuevo.", ["BatteryWarn"] = "El equipo funciona con batería. Conéctelo: si se apaga a medias, la unidad de destino queda incompleta.",
+			["ShutdownReason"] = "DriveForge: hay una operación de disco en curso. Apagar ahora la dejaría incompleta.",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

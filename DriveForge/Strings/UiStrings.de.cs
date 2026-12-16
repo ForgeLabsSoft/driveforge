@@ -429,6 +429,7 @@ public partial class MainWindow
 			["StgCancelDiskChanged"] = "Abgebrochen (Zieldatenträger hat sich geändert).",
 			["OpStoppedUntouched"] = "Auf Ihren Wunsch angehalten, bevor etwas auf dem Zieldatenträger gelöscht oder geschrieben wurde.",
 			["ErrVss"] = "Windows konnte keinen Schnappschuss des Laufwerks erstellen (Code {0}). {1}", ["VssDenied"] = "Zugriff verweigert. Starten Sie DriveForge als Administrator.", ["VssUnsupported"] = "Für dieses Volume sind keine Schnappschüsse möglich.", ["VssSpace"] = "Nicht genug freier Speicher für den Schnappschuss. Geben Sie Speicher frei und versuchen Sie es erneut.", ["VssTooMany"] = "Das Volume hat bereits die maximale Anzahl an Schnappschüssen. Löschen Sie alte Wiederherstellungspunkte und versuchen Sie es erneut.", ["VssBusy"] = "Ein anderes Programm erstellt gerade einen Schnappschuss. Warten Sie und versuchen Sie es erneut.", ["VssProvider"] = "Der Schnappschussanbieter ist fehlgeschlagen. Starten Sie den Computer neu und versuchen Sie es erneut.", ["VssOther"] = "Starten Sie den Computer neu und versuchen Sie es erneut.", ["BatteryWarn"] = "Dieser Computer läuft im Akkubetrieb. Schließen Sie das Netzteil an: Schaltet er sich mittendrin ab, bleibt das Ziellaufwerk unfertig.",
+			["ShutdownReason"] = "DriveForge: Ein Datenträgervorgang läuft. Ein Herunterfahren jetzt lässt ihn unfertig.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

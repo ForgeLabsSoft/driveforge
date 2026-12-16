@@ -1,4 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -64,4 +68,99 @@ public partial class MainWindow
 	private static bool RunningOnBattery() => GetSystemPowerStatus(out SystemPowerStatus s) && s.ACLineStatus == 0;
 
 	private static string BatteryWarning() => RunningOnBattery() ? "\n\n" + L("BatteryWarn") : "";
+
+	// ---- Windows shutting down ------------------------------------------------------------------------------------
+
+	private const int WM_QUERYENDSESSION = 0x0011;
+	private bool _shutdownBlocked;
+
+	[DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+	private static extern bool ShutdownBlockReasonCreate(IntPtr window, string reason);
+
+	[DllImport("user32.dll", SetLastError = true)]
+	private static extern bool ShutdownBlockReasonDestroy(IntPtr window);
+
+	/// <summary>The same test Window_Closing asks: something is running that a shutdown would cut in half.</summary>
+	private bool BlocksShutdown() => !headlessRun && ((isBusy && !_refreshOwnsBusy) || _cleanBusy || _analyzerBusy);
+
+	/// <summary>
+	/// WPF answers a session end by shutting the application down unless it is cancelled, and the window has to
+	/// answer no as well. It is advice to Windows, not a lock: the person can still choose to shut down anyway.
+	/// </summary>
+	private void SetupShutdownGuard()
+	{
+		if (Application.Current == null) return;
+		Application.Current.SessionEnding += (_, e) => { if (BlocksShutdown()) e.Cancel = true; };
+	}
+
+	/// <summary>Puts the reason on Windows' shutdown screen while something runs, and takes it down after.</summary>
+	private void UpdateShutdownBlock(bool running)
+	{
+		if (running == _shutdownBlocked) return;
+		IntPtr window = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+		if (window == IntPtr.Zero) return;
+		if (running) _shutdownBlocked = ShutdownBlockReasonCreate(window, L("ShutdownReason"));
+		else { ShutdownBlockReasonDestroy(window); _shutdownBlocked = false; }
+	}
+
+	// ---- snapshots left behind ------------------------------------------------------------------------------------
+	// The snapshot survives a reboot and is removed by the operation's own finally, which a power cut never reaches.
+	// A note of each one is kept until it is gone, and the next start removes those whose owner is no longer running.
+	// Only ids DriveForge itself wrote down are ever touched: restore points and other programs' copies are not.
+
+	private static string SnapshotNoteFolder => Path.Combine(
+		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DriveForge", "snapshots");
+
+	private static void NoteSnapshot(string folder, string id)
+	{
+		if (!Guid.TryParse(id, out Guid guid)) return;
+		try
+		{
+			using Process me = Process.GetCurrentProcess();
+			Directory.CreateDirectory(folder);
+			File.WriteAllText(Path.Combine(folder, guid.ToString("N") + ".snapshot"), $"{me.Id}|{me.StartTime.Ticks}|{id}");
+		}
+		catch { /* no note means one snapshot that may need removing by hand, never a failed clone */ }
+	}
+
+	private static void ForgetSnapshot(string folder, string id)
+	{
+		if (Guid.TryParse(id, out Guid guid)) TryDeleteFile(Path.Combine(folder, guid.ToString("N") + ".snapshot"));
+	}
+
+	/// <summary>Ids whose owning process is gone. A process number alone is reused by Windows, so the start time
+	/// has to match too. An unreadable note is skipped, and so is anything that is not a snapshot id.</summary>
+	private static List<string> StrandedSnapshots(string folder, Func<int, long?> startTicksOf)
+	{
+		var stranded = new List<string>();
+		if (!Directory.Exists(folder)) return stranded;
+		foreach (string note in Directory.GetFiles(folder, "*.snapshot"))
+		{
+			try
+			{
+				string[] part = File.ReadAllText(note).Split('|');
+				if (part.Length != 3 || !int.TryParse(part[0], out int pid) || !long.TryParse(part[1], out long ticks)
+					|| !Guid.TryParse(part[2], out _)) continue;
+				if (startTicksOf(pid) != ticks) stranded.Add(part[2]);
+			}
+			catch { }
+		}
+		return stranded;
+	}
+
+	private static long? ProcessStartTicks(int pid)
+	{
+		try { using Process p = Process.GetProcessById(pid); return p.StartTime.Ticks; }
+		catch { return null; }
+	}
+
+	private async Task RemoveStrandedSnapshotsAsync()
+	{
+		if (!IsAdministrator()) return;
+		foreach (string id in StrandedSnapshots(SnapshotNoteFolder, ProcessStartTicks))
+		{
+			Log("A snapshot from a run that did not finish is still on this PC - removing it: " + id);
+			await DeleteShadowCopyAsync(id);
+		}
+	}
 }

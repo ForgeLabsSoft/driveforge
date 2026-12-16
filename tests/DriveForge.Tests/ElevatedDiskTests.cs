@@ -339,6 +339,38 @@ public sealed class ElevatedDiskTests
 		finally { try { Directory.Delete(work, recursive: true); } catch { } }
 	});
 
+	[ElevatedFact]
+	public void ASnapshotLeftByADeadRunIsRemovedAtTheNextStart() => Sta(() =>
+	{
+		using var volume = new VirtualNtfs(2048, 512);
+		File.WriteAllText(volume.Root + "a.txt", "content");
+		volume.Flush();
+		object window = NewWindow();
+		object snapshot = null!;
+		Pump(() =>
+		{
+			var task = (Task)Invoke(window, "CreateShadowCopyAsync", volume.Letter + ":\\");
+			return task.ContinueWith(t => snapshot = t.GetType().GetProperty("Result")!.GetValue(t)!);
+		});
+		string id = (string)Property(snapshot, "Id");
+		string note = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+			"DriveForge", "snapshots", Guid.Parse(id).ToString("N") + ".snapshot");
+		try
+		{
+			Assert.True(File.Exists(note), "no note was written");
+			string Exists() => Ps($"@(Get-WmiObject Win32_ShadowCopy | Where-Object {{ $_.ID -eq '{id}' }}).Count").Trim();
+
+			Pump(() => (Task)Invoke(window, "RemoveStrandedSnapshotsAsync"));
+			Assert.Equal("1", Exists());   // the run that made it is this one, still alive
+
+			File.WriteAllText(note, "999999999|1|" + id);
+			Pump(() => (Task)Invoke(window, "RemoveStrandedSnapshotsAsync"));
+			Assert.Equal("0", Exists());
+			Assert.False(File.Exists(note), "the note outlived the snapshot");
+		}
+		finally { try { Ps($"Get-WmiObject Win32_ShadowCopy | Where-Object {{ $_.ID -eq '{id}' }} | ForEach-Object {{ $_.Delete() }}"); } catch { } File.Delete(note); }
+	});
+
 	/// <summary>The app's own entry for the test disk - refused unless it is the virtual one just created.</summary>
 	private static object DiskOf(object window, VirtualNtfs image)
 	{
