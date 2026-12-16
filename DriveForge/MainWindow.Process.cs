@@ -316,6 +316,7 @@ public partial class MainWindow
 	private static readonly Dictionary<string, string> SystemToolSubPath = new(StringComparer.OrdinalIgnoreCase)
 	{
 		["powershell.exe"] = @"WindowsPowerShell\v1.0\powershell.exe",
+		["explorer.exe"] = @"..\explorer.exe",
 	};
 
 	/// <summary>

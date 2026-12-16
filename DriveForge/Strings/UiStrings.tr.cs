@@ -423,6 +423,7 @@ public partial class MainWindow
 			["MapUnallocated"] = "Ayrılmamış",
 			["MapNoPartitions"] = "Bölüm yok",
 			["MapEmptyDisk"] = "Boş veya biçimlendirilmemiş disk",
+			["ErrWipeFlush"] = "Son veriler sürücüye yazılamadı (hata {0}). Sürücü tamamen silinmemiş olabilir.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

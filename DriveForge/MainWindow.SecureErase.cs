@@ -590,6 +590,7 @@ public partial class MainWindow
 					Volatile.Write(ref _progressDoneBytes, doneTotal);
 				}
 				fs.Flush();
+				if (!FlushFileBuffers(h)) throw new UserFacingIoException(string.Format(L("ErrWipeFlush"), Marshal.GetLastWin32Error()));
 			}
 		});
 	}

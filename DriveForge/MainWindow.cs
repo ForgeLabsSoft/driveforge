@@ -2281,7 +2281,7 @@ public partial class MainWindow : Window, IComponentConnector
 	{
 		try
 		{
-			Process.Start(new ProcessStartInfo("explorer.exe",
+			Process.Start(new ProcessStartInfo(ResolveSystemTool("explorer.exe"),
 				Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)) { UseShellExecute = true });
 		}
 		catch (Exception ex)
@@ -2299,7 +2299,7 @@ public partial class MainWindow : Window, IComponentConnector
 		string? path = SaveLogToDesktop(userAsked: true);
 		if (path != null)
 		{
-			try { Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + path + "\"") { UseShellExecute = true }); } catch { }
+			try { Process.Start(new ProcessStartInfo(ResolveSystemTool("explorer.exe"), "/select,\"" + path + "\"") { UseShellExecute = true }); } catch { }
 		}
 		else
 		{

@@ -709,7 +709,7 @@ public partial class MainWindow
 		if (string.IsNullOrEmpty(path) && DupesGrid?.ItemsSource is IEnumerable<DupRow> dr) path = dr.FirstOrDefault(x => x.Selected)?.FullPath;
 		if (string.IsNullOrEmpty(path) && BigFilesGrid?.ItemsSource is IEnumerable<BigFileRow> bf) path = bf.FirstOrDefault(x => x.Selected)?.FullPath;
 		if (string.IsNullOrEmpty(path)) { if (AnalyzeStatusText != null) AnalyzeStatusText.Text = L("AnPickRow"); return; }
-		try { Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + path + "\"") { UseShellExecute = true }); } catch { }
+		try { Process.Start(new ProcessStartInfo(ResolveSystemTool("explorer.exe"), "/select,\"" + path + "\"") { UseShellExecute = true }); } catch { }
 	}
 
 	private void AnalyzeRow_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -933,8 +933,10 @@ public partial class MainWindow
 			{
 				var members = grp.ToList();
 				if (members.Count < 2) continue;
-				int going = members.Count(m => !string.IsNullOrEmpty(m.FullPath) && deleteSet.Contains(m.FullPath));
+				int going = members.Count(m => !string.IsNullOrEmpty(m.FullPath) && (deleteSet.Contains(m.FullPath) || !File.Exists(m.FullPath)));
 				if (going < members.Count) continue; // at least one copy already survives
+				members = members.Where(m => File.Exists(m.FullPath)).ToList();
+				if (members.Count == 0) continue;
 				DupRow survivor = members.Where(m => m.IsReference).OrderByDescending(m => m.Modified).FirstOrDefault()
 					?? members.Where(m => m.Keep).OrderByDescending(m => m.Modified).FirstOrDefault()
 					?? members.OrderByDescending(m => m.Modified).First();

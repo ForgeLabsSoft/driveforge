@@ -424,6 +424,7 @@ public partial class MainWindow
 			["MapUnallocated"] = "Nicht zugeordnet",
 			["MapNoPartitions"] = "Keine Partitionen",
 			["MapEmptyDisk"] = "Leerer oder unformatierter Datenträger",
+			["ErrWipeFlush"] = "Die letzten Daten konnten nicht auf das Laufwerk geschrieben werden (Fehler {0}). Das Laufwerk ist möglicherweise nicht vollständig gelöscht.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

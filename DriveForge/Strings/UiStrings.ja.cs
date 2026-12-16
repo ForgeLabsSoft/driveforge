@@ -424,6 +424,7 @@ public partial class MainWindow
 			["MapUnallocated"] = "未割り当て",
 			["MapNoPartitions"] = "パーティションなし",
 			["MapEmptyDisk"] = "空または未フォーマットのディスク",
+			["ErrWipeFlush"] = "最後のデータをドライブに書き込めませんでした（エラー {0}）。ドライブは完全には消去されていない可能性があります。",
 			["ProgSizeData"] = "データ: {0} / {1} GiB",
 			["ProgSizeChecked"] = "確認済み: {0} / {1} GiB",
 			["StKitCreating"] = "診断キットを作成中...",

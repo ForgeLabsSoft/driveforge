@@ -260,7 +260,7 @@ public partial class MainWindow
 				catch (Exception cex) { ShowError(L("ErrChecksum"), cex); }
 			}
 			else if (next == 1)
-				try { Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + dest + "\"") { UseShellExecute = true }); } catch { }
+				try { Process.Start(new ProcessStartInfo(ResolveSystemTool("explorer.exe"), "/select,\"" + dest + "\"") { UseShellExecute = true }); } catch { }
 		}
 		catch (Exception ex)
 		{

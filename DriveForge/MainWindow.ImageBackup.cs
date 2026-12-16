@@ -134,7 +134,7 @@ public partial class MainWindow
 			{
 				string script = "$s = Get-WmiObject Win32_ShadowCopy | Where-Object { $_.ID -eq " + PsQuote(id!)
 					+ " } | Select-Object -First 1; if ($null -ne $s) { $s.Delete() | Out-Null }";
-				var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -Command " + QuoteArgument(script))
+				var psi = new ProcessStartInfo(ResolveSystemTool("powershell.exe"), "-NoProfile -Command " + QuoteArgument(script))
 					{ UseShellExecute = false, CreateNoWindow = true };
 				using Process? p = Process.Start(psi);
 				p?.WaitForExit(20000);

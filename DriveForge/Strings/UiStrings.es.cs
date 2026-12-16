@@ -424,6 +424,7 @@ public partial class MainWindow
 			["MapUnallocated"] = "Sin asignar",
 			["MapNoPartitions"] = "Sin particiones",
 			["MapEmptyDisk"] = "Disco vacío o sin formato",
+			["ErrWipeFlush"] = "No se pudieron escribir los últimos datos en la unidad (error {0}). Es posible que la unidad no esté borrada por completo.",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

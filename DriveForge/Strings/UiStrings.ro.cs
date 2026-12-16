@@ -424,6 +424,7 @@ public partial class MainWindow
 			["MapUnallocated"] = "Nealocat",
 			["MapNoPartitions"] = "Fără partiții",
 			["MapEmptyDisk"] = "Disc gol sau neformatat",
+			["ErrWipeFlush"] = "Ultimele date nu au putut fi scrise efectiv pe unitate (eroarea {0}). Unitatea poate să nu fie ștearsă complet.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

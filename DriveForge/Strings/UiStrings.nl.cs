@@ -423,6 +423,7 @@ public partial class MainWindow
 			["MapUnallocated"] = "Niet-toegewezen",
 			["MapNoPartitions"] = "Geen partities",
 			["MapEmptyDisk"] = "Lege of niet-geformatteerde schijf",
+			["ErrWipeFlush"] = "De laatste gegevens konden niet naar het station worden geschreven (fout {0}). Het station is mogelijk niet volledig gewist.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

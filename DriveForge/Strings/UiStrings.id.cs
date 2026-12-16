@@ -424,6 +424,7 @@ public partial class MainWindow
 			["MapUnallocated"] = "Tidak dialokasikan",
 			["MapNoPartitions"] = "Tidak ada partisi",
 			["MapEmptyDisk"] = "Disk kosong atau belum diformat",
+			["ErrWipeFlush"] = "Data terakhir tidak dapat ditulis ke drive (kesalahan {0}). Drive mungkin belum terhapus sepenuhnya.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

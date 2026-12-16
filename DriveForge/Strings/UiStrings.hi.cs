@@ -424,6 +424,7 @@ public partial class MainWindow
 			["MapUnallocated"] = "अनएलोकेटेड",
 			["MapNoPartitions"] = "कोई पार्टीशन नहीं",
 			["MapEmptyDisk"] = "खाली या बिना फ़ॉर्मेट डिस्क",
+			["ErrWipeFlush"] = "अंतिम डेटा ड्राइव पर लिखा नहीं जा सका (त्रुटि {0})। हो सकता है ड्राइव पूरी तरह न मिटी हो।",
 			["ProgSizeData"] = "डेटा: {1} में से {0} GiB",
 			["ProgSizeChecked"] = "जाँचा गया: {1} में से {0} GiB",
 			["StKitCreating"] = "डायग्नोस्टिक किट बनाई जा रही है...",

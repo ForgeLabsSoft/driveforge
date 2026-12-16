@@ -40,6 +40,9 @@ touched.
 - **Names with accents are no longer garbled.** Volume names and paths read through PowerShell came back with "?" in place of some letters, and a data partition could be cloned with the wrong name.
 - **A file name with a typographic apostrophe** no longer breaks mounting an ISO.
 - **The partition map** is translated.
+- **A full wipe waits for the drive to store the data** before reporting that it is done.
+- **Deleting duplicates** no longer counts a copy that has disappeared since the scan as the one being kept.
+- **Cleaning temporary files** leaves the working folder of a DriveForge that is running.
 - **Esc closes the chooser and input windows**, and Enter confirms the input window.
 
 ### Added

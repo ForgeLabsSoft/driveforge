@@ -424,6 +424,7 @@ public partial class MainWindow
 			["MapUnallocated"] = "غير مخصص",
 			["MapNoPartitions"] = "لا توجد أقسام",
 			["MapEmptyDisk"] = "قرص فارغ أو غير مهيأ",
+			["ErrWipeFlush"] = "تعذرت كتابة البيانات الأخيرة على محرك الأقراص (خطأ {0}). قد لا يكون محرك الأقراص ممسوحًا بالكامل.",
 			["ProgSizeData"] = "البيانات: {0} من {1} GiB",
 			["ProgSizeChecked"] = "تم التحقق: {0} من {1} GiB",
 			["StKitCreating"] = "جارٍ إنشاء مجموعة التشخيص...",

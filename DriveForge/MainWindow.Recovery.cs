@@ -1217,7 +1217,7 @@ public partial class MainWindow
 					+ (fail > 0 ? string.Format(L("RfRecFailNote"), fail) : "")
 					+ (rr.Clean < picked.Count ? L("RfRecRetryNote") : "") + L("RfZipShowExplorer"),
 					L("RfFilesTitle"), MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
-				try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{zipPath}\"") { UseShellExecute = true }); } catch { }
+				try { Process.Start(new ProcessStartInfo(ResolveSystemTool("explorer.exe"), $"/select,\"{zipPath}\"") { UseShellExecute = true }); } catch { }
 		}
 		catch (Exception ex)
 			{

@@ -424,6 +424,7 @@ public partial class MainWindow
 			["MapUnallocated"] = "Non alloué",
 			["MapNoPartitions"] = "Aucune partition",
 			["MapEmptyDisk"] = "Disque vide ou non formaté",
+			["ErrWipeFlush"] = "Les dernières données n'ont pas pu être écrites sur le lecteur (erreur {0}). Le lecteur n'est peut-être pas entièrement effacé.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

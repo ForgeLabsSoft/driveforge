@@ -282,6 +282,7 @@ public partial class MainWindow
 		try
 		{
 			string full = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+			if (System.IO.Path.GetFileName(full).StartsWith(ElevatedTemp.FolderPrefix, StringComparison.OrdinalIgnoreCase)) return true;
 			if (string.Equals(full, _bundleExtractBase, StringComparison.OrdinalIgnoreCase)) return true;
 			return full.StartsWith(_bundleExtractBase + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 		}

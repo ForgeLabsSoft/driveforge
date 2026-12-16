@@ -10,9 +10,11 @@ namespace DriveForge;
 // between the write and the run, and so have it executed as administrator.
 internal static class ElevatedTemp
 {
+	internal const string FolderPrefix = "DriveForge-";
+
 	// The name is random so that nobody can create the folder first and keep rights on it.
 	private static readonly string ProtectedPath = System.IO.Path.Combine(
-		Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp", "DriveForge-" + Guid.NewGuid().ToString("N"));
+		Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp", FolderPrefix + Guid.NewGuid().ToString("N"));
 
 	static ElevatedTemp() => AppDomain.CurrentDomain.ProcessExit += (_, __) =>
 	{

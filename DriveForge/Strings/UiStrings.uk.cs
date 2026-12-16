@@ -424,6 +424,7 @@ public partial class MainWindow
 			["MapUnallocated"] = "Нерозподілено",
 			["MapNoPartitions"] = "Немає розділів",
 			["MapEmptyDisk"] = "Порожній або невідформатований диск",
+			["ErrWipeFlush"] = "Не вдалося записати останні дані на диск (помилка {0}). Диск може бути стертий не повністю.",
 			["ProgSizeData"] = "дані: {0} з {1} ГіБ",
 			["ProgSizeChecked"] = "перевірено: {0} з {1} ГіБ",
 			["StKitCreating"] = "Створення діагностичного набору...",

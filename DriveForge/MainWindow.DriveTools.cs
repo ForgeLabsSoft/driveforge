@@ -416,7 +416,7 @@ public partial class MainWindow
 				if (MessageBox.Show(L("MbHyperV"),
 						L("MbHyperVTitle"), MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
 				{
-					try { Process.Start(new ProcessStartInfo("optionalfeatures.exe") { UseShellExecute = true }); } catch { }
+					try { Process.Start(new ProcessStartInfo(ResolveSystemTool("optionalfeatures.exe")) { UseShellExecute = true }); } catch { }
 				}
 				return;
 			}
@@ -473,7 +473,7 @@ public partial class MainWindow
 				bool consoleOpened = false;
 				try
 				{
-					Process.Start(new ProcessStartInfo("vmconnect.exe", "localhost \"" + TestBootVmName + "\"") { UseShellExecute = true });
+					Process.Start(new ProcessStartInfo(ResolveSystemTool("vmconnect.exe"), "localhost \"" + TestBootVmName + "\"") { UseShellExecute = true });
 					consoleOpened = true;
 				}
 				catch { /* console is optional; the VM still runs */ }
@@ -1078,7 +1078,7 @@ public partial class MainWindow
 					"DriveForge", MessageBoxButton.OK, MessageBoxImage.Warning);
 				return;
 			}
-			try { Process.Start(new ProcessStartInfo("vmconnect.exe", "localhost \"" + vmName + "\"") { UseShellExecute = true }); } catch { }
+			try { Process.Start(new ProcessStartInfo(ResolveSystemTool("vmconnect.exe"), "localhost \"" + vmName + "\"") { UseShellExecute = true }); } catch { }
 			MessageBox.Show(string.Format(L("MbExportVhdxVmDone"), vmName, vhdPath) + efsNote, "DriveForge", MessageBoxButton.OK, (rawErrors > 0 || rawZeroFilled > 0 || efsSkipped > 0) ? MessageBoxImage.Warning : MessageBoxImage.Information);
 		}
 		catch (Exception ex)

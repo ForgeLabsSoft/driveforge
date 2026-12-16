@@ -46,7 +46,7 @@ public partial class MainWindow
 				return;
 			}
 			// Open Explorer with the report file selected.
-			Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + lastReportPath + "\"") { UseShellExecute = true });
+			Process.Start(new ProcessStartInfo(ResolveSystemTool("explorer.exe"), "/select,\"" + lastReportPath + "\"") { UseShellExecute = true });
 		}
 		catch (Exception ex)
 		{
