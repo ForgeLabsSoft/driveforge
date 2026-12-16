@@ -27,6 +27,8 @@ touched.
 - **qemu-img now runs only from protected folders** (Windows and Program Files).
 - **The clone helper scripts used `wmic`**, which current Windows no longer includes.
 - **A file Fast Clone could not copy is now named in the log**, not only counted.
+- **Backup, VHDX export and disk images refuse a FAT32 destination up front** when the file would pass 4 GB.
+- **Moving an NTFS or FAT partition now updates the start position in its boot sector**, so a moved boot partition is not left pointing at its old place.
 - **Esc closes the chooser and input windows**, and Enter confirms the input window.
 
 ### Added

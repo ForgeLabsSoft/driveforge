@@ -424,6 +424,7 @@ public partial class MainWindow
 		var dlg = new Microsoft.Win32.SaveFileDialog { Filter = L("RfFltDiskImage") + " (*.img)|*.img", FileName = $"{letter}-image.img", Title = L("RfImgSaveTitle") };
 		if (dlg.ShowDialog() != true) return;
 		string dest = dlg.FileName;
+		if (BlockedByFat32(dest, total)) return;
 		if (char.ToUpperInvariant(Path.GetPathRoot(dest)?.FirstOrDefault() ?? '\0') == letter)
 		{ MessageBox.Show(L("RfImgDiffDrive"), L("RfImgTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 		try
@@ -507,6 +508,7 @@ public partial class MainWindow
 		var dlg = new Microsoft.Win32.SaveFileDialog { Filter = L("RfFltDiskImage") + " (*.img)|*.img", FileName = $"disk{diskNumber}-whole.img", Title = L("RfImgSaveTitle") };
 		if (dlg.ShowDialog() != true) return;
 		string dest = dlg.FileName;
+		if (BlockedByFat32(dest, total)) return;
 
 		// Compare PHYSICAL DISKS, not drive letters. The volume check in CreateImage_Click cannot see that D: and E:
 		// are two partitions of the same stick, and writing the image onto the drive being imaged grows the file into

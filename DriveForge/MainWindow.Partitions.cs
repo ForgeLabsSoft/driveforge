@@ -604,6 +604,49 @@ public partial class MainWindow
 		fs.Seek(0, SeekOrigin.Begin); fs.Write(mbr, 0, 512); fs.Flush(); FlushFileBuffers(h);
 	}
 
+	// A moved partition keeps its old start sector in its own boot sector ("hidden sectors", offset 0x1C). The Windows
+	// boot code on an MBR disk adds that number to every read, so a moved boot partition no longer starts. NTFS and FAT
+	// only; returns how many boot sectors (primary and backup copy) were rewritten.
+	private static int SetHiddenSectors(Stream disk, long partStartBytes, long partBytes, long startSector, int sectorSize)
+	{
+		if (startSector < 0 || startSector > uint.MaxValue) return 0;
+		byte[] boot = new byte[sectorSize];
+		disk.Seek(partStartBytes, SeekOrigin.Begin); disk.ReadExactly(boot);
+		bool Is(byte[] b, int at, string text) => Encoding.ASCII.GetString(b, at, text.Length) == text;
+		bool ntfs = Is(boot, 3, "NTFS    "), fat32 = Is(boot, 0x52, "FAT32   "), fat = Is(boot, 0x36, "FAT1");
+		if (!ntfs && !fat32 && !fat) return 0;
+		long bytesPerSector = BitConverter.ToUInt16(boot, 0x0B);
+		long backupAt = ntfs ? BitConverter.ToInt64(boot, 0x28) * bytesPerSector : fat32 ? BitConverter.ToUInt16(boot, 0x32) * bytesPerSector : 0;
+		int written = 0;
+		foreach (long at in new[] { 0L, backupAt })
+		{
+			if (at != 0 && (at < 0 || at % sectorSize != 0 || at + sectorSize > partBytes)) continue;
+			if (at == 0 && written > 0) continue;
+			byte[] sector = new byte[sectorSize];
+			disk.Seek(partStartBytes + at, SeekOrigin.Begin); disk.ReadExactly(sector);
+			if (ntfs ? !Is(sector, 3, "NTFS    ") : fat32 ? !Is(sector, 0x52, "FAT32   ") : !Is(sector, 0x36, "FAT1")) continue;
+			WriteUInt32(sector, 0x1C, (uint)startSector);
+			disk.Seek(partStartBytes + at, SeekOrigin.Begin); disk.Write(sector, 0, sector.Length);
+			written++;
+		}
+		return written;
+	}
+
+	// Best effort: the move itself is complete by now, so a failure here is reported in the log and not as a failed move.
+	private void UpdateHiddenSectors(int diskNumber, long startSector, long sectors, int sectorSize)
+	{
+		try
+		{
+			using var h = CreateFile($"\\\\.\\PhysicalDrive{diskNumber}", 0xC0000000u, 0x3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero);
+			if (h.IsInvalid) { Log("WARNING: could not update the boot sector of the moved partition, Windows error " + Marshal.GetLastWin32Error()); return; }
+			using var fs = new FileStream(h, FileAccess.ReadWrite, 1);
+			int written = SetHiddenSectors(fs, startSector * sectorSize, sectors * sectorSize, startSector, sectorSize);
+			fs.Flush(); FlushFileBuffers(h);
+			Log("Boot sector start position updated in " + written + " place(s).");
+		}
+		catch (Exception ex) { Log("WARNING: could not update the moved partition's boot sector: " + ex.Message); }
+	}
+
 	private async Task MovePartitionFlow(DiskItem disk)
 	{
 		if (!GuardSystemDisk(disk)) return;
@@ -676,6 +719,7 @@ public partial class MainWindow
 			{
 				bool okCopy = RawMovePartition((int)dn, src, secs, dst, pr => Dispatcher.Invoke(() => ProgressBar.Value = pr));
 				if (okCopy) UpdateMbrEntryStart((int)dn, idx, dst); // table is rewritten ONLY after a full, flushed copy
+				if (okCopy) UpdateHiddenSectors((int)dn, dst, secs, 512);
 				return okCopy;
 			});
 			await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number));
@@ -953,6 +997,7 @@ public partial class MainWindow
 				FixGptHeaderCrc(g.PrimaryHeader, g.Entries, g.HeaderSize);
 				FixGptHeaderCrc(g.BackupHeader, g.Entries, (int)BitConverter.ToUInt32(g.BackupHeader, 12));
 				WriteGpt(dn, g);
+				UpdateHiddenSectors(dn, newFirst, count, g.SectorSize);
 				return true;
 			});
 			await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number));

@@ -919,6 +919,19 @@ public partial class MainWindow
 		catch { return ""; }
 	}
 
+	// FAT32 stops at 4 GB per file. Without this an image capture runs for a long time and then fails on the limit.
+	private static bool TooBigForFileSystem(string? fileSystem, long bytes) =>
+		string.Equals(fileSystem, "FAT32", StringComparison.OrdinalIgnoreCase) && bytes > uint.MaxValue;
+
+	private bool BlockedByFat32(string path, long bytes)
+	{
+		string? fileSystem = null;
+		try { fileSystem = new DriveInfo(Path.GetPathRoot(path) ?? "").DriveFormat; } catch { }
+		if (!TooBigForFileSystem(fileSystem, bytes)) return false;
+		MessageBox.Show(L("MbFat32FileLimit"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+		return true;
+	}
+
 	// Backup: capture the running Windows to a compressed .wim image file (VSS snapshot). Uses wimlib (LZX + incremental
 	// append); on a wimlib read-failure (typically real-time antivirus blocking its reads) a full backup retries with the
 	// AV-trusted Microsoft engine (DISM). No disk is formatted. Restorable from the sidebar's "Restore image"
@@ -950,8 +963,8 @@ public partial class MainWindow
 			if (choice == MessageBoxResult.Cancel) return;
 			incremental = choice == MessageBoxResult.Yes;
 		}
-
 		long usedBytes = GetCurrentWindowsUsedBytes();
+		if (BlockedByFat32(outPath, incremental ? new FileInfo(outPath).Length + (long)(usedBytes * 0.15) : (long)(usedBytes * 0.6))) return;
 		// Refuse if the destination drive can't hold the image. A fresh full image is ~60% of used bytes
 		// (LZX-compressed). An incremental "append" only stores what changed, so require a small headroom
 		// (~15%) instead of room for a whole second full image.

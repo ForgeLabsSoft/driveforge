@@ -676,6 +676,7 @@ public partial class MainWindow
 		// Network / UNC destinations can't be built by diskpart's create vdisk — reject up front with a clear message.
 		if (vhdPath.StartsWith(@"\\", StringComparison.Ordinal))
 		{ MessageBox.Show(L("MbExportVhdxNoUnc"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); SetBusy(false); return; }
+		if (BlockedByFat32(vhdPath, EstimateExportVhdxMaximumMb() * 1024 * 1024)) { SetBusy(false); return; }
 
 		// Virtual-disk size cap. The VHDX is expandable, so a bigger cap does NOT use more disk now — it only lets the
 		// VM's Windows grow larger later. "Auto" = current used data + 40 GB headroom (never smaller than the data).

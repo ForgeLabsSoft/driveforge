@@ -152,6 +152,39 @@ public sealed class ElevatedDiskTests
 		service.GetFolder("\\").RegisterTask("DriveForge validation", xml, 1, null, null, 3, null);
 	}
 
+	[ElevatedFact]
+	public void MovedMbrPartitionStillMountsAndKnowsWhereItStarts() => Sta(() =>
+	{
+		using var disk = new VirtualNtfs(512, 512, mbrPartitionMegabytes: 200);
+		var content = new byte[3_000_000];
+		new Random(4).NextBytes(content);
+		File.WriteAllBytes(disk.Root + "kept.bin", content);
+		disk.Flush();
+		string[] r = Ps($"$p = Get-Partition -DriveLetter {disk.Letter}; Set-Disk -Number {disk.Number} -IsOffline $true; \"$($p.Offset)|$($p.Size)\"").Trim().Split('|');
+		long start = long.Parse(r[0]) / 512, sectors = long.Parse(r[1]) / 512, moved = start + 100 * 2048;
+
+		object window = NewWindow();
+		object entry = ((IEnumerable)Invoke(window, "ReadMbrEntries", disk.Number)).Cast<object>().Single();
+		Assert.Equal(start, (long)Field(entry, "StartLBA"));
+		Assert.True((bool)Invoke(window, "RawMovePartition", disk.Number, start, sectors, moved, (Action<int>)(_ => { })));
+		Invoke(window, "UpdateMbrEntryStart", disk.Number, (int)Field(entry, "Index"), moved);
+		Invoke(window, "UpdateHiddenSectors", disk.Number, moved, sectors, 512);
+
+		string letter = Ps($"Set-Disk -Number {disk.Number} -IsOffline $false; Update-Disk -Number {disk.Number}; " +
+			$"$p = Get-Partition -DiskNumber {disk.Number} | Select-Object -First 1; " +
+			"if (-not $p.DriveLetter) { $p | Add-PartitionAccessPath -AssignDriveLetter; $p = $p | Get-Partition }; " +
+			"\"$($p.DriveLetter)|$($p.Offset)\"").Trim();
+		_out.WriteLine("after the move: " + letter);
+		Assert.Equal(moved * 512, long.Parse(letter.Split('|')[1]));
+		char now = letter[0];
+		Assert.Equal(content, File.ReadAllBytes(now + @":\kept.bin"));
+		var boot = new byte[512];
+		using (var volume = new FileStream(CreateFileW($@"\\.\{now}:", 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero), FileAccess.Read, 1))
+			volume.ReadExactly(boot);
+		Assert.Equal((uint)moved, BitConverter.ToUInt32(boot, 0x1C));
+		_out.WriteLine(Run("chkdsk.exe", now + ":"));
+	});
+
 	// ---- helpers ------------------------------------------------------------------------------------------------
 
 	private static object NewWindow() => Activator.CreateInstance(typeof(MainWindow))!;
@@ -199,7 +232,7 @@ public sealed class ElevatedDiskTests
 		public long Size { get; }
 		public string Root => Letter + ":\\";
 
-		public VirtualNtfs(int megabytes, int sectorSize)
+		public VirtualNtfs(int megabytes, int sectorSize, int mbrPartitionMegabytes = 0)
 		{
 			CreateVhdx(_path, megabytes * 1024L * 1024, sectorSize);
 			try
@@ -207,8 +240,8 @@ public sealed class ElevatedDiskTests
 				string[] r = Ps($@"Mount-DiskImage -ImagePath '{_path}' | Out-Null
 $d = Get-DiskImage -ImagePath '{_path}' | Get-Disk
 if ([string]$d.BusType -ne 'File Backed Virtual') {{ throw 'not a virtual disk' }}
-Initialize-Disk -Number $d.Number -PartitionStyle GPT
-$p = New-Partition -DiskNumber $d.Number -UseMaximumSize -AssignDriveLetter
+Initialize-Disk -Number $d.Number -PartitionStyle {(mbrPartitionMegabytes > 0 ? "MBR" : "GPT")}
+$p = New-Partition -DiskNumber $d.Number {(mbrPartitionMegabytes > 0 ? "-Size " + mbrPartitionMegabytes + "MB" : "-UseMaximumSize")} -AssignDriveLetter
 Format-Volume -Partition $p -FileSystem NTFS -Confirm:$false | Out-Null
 ""$($p.DriveLetter)|$($d.Number)|$($d.Size)""").Trim().Split('|');
 				Letter = r[0][0];
