@@ -446,7 +446,9 @@ public partial class MainWindow
 		// Always add a recovery password (numerical key) as the guaranteed fallback protector.
 		string protectorOutput = await RunProcessCaptureAsync("manage-bde.exe", $"-protectors -add {windowsLetter}: -RecoveryPassword");
 		Match recoveryMatch = Regex.Match(protectorOutput, "\\d{6}(?:-\\d{6}){7}");
-		string recoveryKey = recoveryMatch.Success ? recoveryMatch.Value : "Recovery password was created, but DriveForge could not parse it from manage-bde output. Run: manage-bde -protectors -get " + windowsLetter + ":";
+		// Without the key in hand, encrypting would lock a drive with a key nobody wrote down.
+		if (!recoveryMatch.Success) throw new InvalidOperationException("BitLocker was not turned on: the recovery key could not be read from the manage-bde output.");
+		string recoveryKey = recoveryMatch.Value;
 
 		// If the user chose a password, add a password protector too. The password is fed through stdin so
 		// it never appears on a command line. At clone time the target is a mounted data volume, so a

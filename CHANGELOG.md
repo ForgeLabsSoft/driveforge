@@ -9,6 +9,11 @@ touched.
 
 ### Fixed
 
+- **SMART data could be shown for the wrong drive** when two drives of the same model were connected and
+  Windows could not match one by number.
+- **BitLocker could encrypt a drive whose recovery key had not been saved.** If the key cannot be read back,
+  encryption is now not started.
+- **The surface scan failed on FAT32 and exFAT drives**, in the app and in the diagnostic kit's script.
 - **A disk image of a FAT32 or exFAT volume stopped short of the end.** It was sized by the space for files, so
   the last megabytes - and whatever was stored there - were left out; deep scan skipped them too. Images made
   that way should be made again.

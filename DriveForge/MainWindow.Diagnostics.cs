@@ -44,7 +44,7 @@ public partial class MainWindow
 		}
 		File.WriteAllText(Path.Combine(root, "README.txt"), BuildDiagnosticKitReadme(), Encoding.UTF8);
 		File.WriteAllText(Path.Combine(root, "Benchmark", "run-basic-write-test.cmd"), "@echo off\r\necho This is a simple Windows write test. For a professional benchmark, use a dedicated third-party benchmark tool.\r\necho.\r\necho WARNING: this WRITES about 512 MB to the drive's free space. Do NOT run it on a drive you are trying to\r\necho recover deleted files from - the writes can overwrite the very data you want back.\r\necho.\r\nset /p DRIVE=Enter drive letter to test, for example E:\r\nif \"%DRIVE%\"==\"\" (echo No drive entered. & pause & exit /b 1)\r\nchoice /m \"Write about 512 MB of test data to %DRIVE%\"\r\nif errorlevel 2 exit /b 1\r\npowershell -NoProfile -Command \"$p='%DRIVE%\\driveforge-test.bin'; $b=New-Object byte[] (1MB); (New-Object Random).NextBytes($b); $sw=[Diagnostics.Stopwatch]::StartNew(); $fs=[IO.File]::Open($p,[IO.FileMode]::Create,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None); try { for($i=0;$i -lt 512;$i++){ $fs.Write($b,0,$b.Length) }; $fs.Flush($true) } finally { $fs.Close(); Remove-Item $p -Force -ErrorAction SilentlyContinue }; $sw.Stop(); '{0:N1} MB/s' -f (512/$sw.Elapsed.TotalSeconds)\"\r\npause\r\n", Encoding.ASCII);
-		File.WriteAllText(Path.Combine(root, "Surface Scan", "run-chkdsk-scan.cmd"), "@echo off\r\nset /p DRIVE=Enter drive letter to scan, for example E:\r\nif \"%DRIVE%\"==\"\" (echo No drive entered. & pause & exit /b 1)\r\nchkdsk %DRIVE% /scan\r\npause\r\n", Encoding.ASCII);
+		File.WriteAllText(Path.Combine(root, "Surface Scan", "run-chkdsk-scan.cmd"), "@echo off\r\nset /p DRIVE=Enter drive letter to scan, for example E:\r\nif \"%DRIVE%\"==\"\" (echo No drive entered. & pause & exit /b 1)\r\nfsutil fsinfo volumeinfo %DRIVE% | find \"NTFS\" >nul && (chkdsk %DRIVE% /scan) || (chkdsk %DRIVE%)\r\npause\r\n", Encoding.ASCII);
 		File.WriteAllText(Path.Combine(root, "Repair Recovery", "run-chkdsk-repair.cmd"), "@echo off\r\necho WARNING: This can take a long time and may lock the drive.\r\nset /p DRIVE=Enter drive letter to repair, for example E:\r\nif \"%DRIVE%\"==\"\" (echo No drive entered. & pause & exit /b 1)\r\nchoice /m \"Run CHKDSK repair on %DRIVE%\"\r\nif errorlevel 2 exit /b 1\r\nchkdsk %DRIVE% /r /x\r\npause\r\n", Encoding.ASCII);
 		return root;
 	}
@@ -606,7 +606,9 @@ public partial class MainWindow
 			ScanStatusText.Text = repair ? string.Format(L("DScanStatRepair"), driveLetter) : string.Format(L("DScanStatScan"), driveLetter);
 			// chkdsk does not report parseable progress, so show an honest moving (indeterminate) bar instead of a fake fixed percentage.
 			ScanProgressBar.IsIndeterminate = true;
-			string args = repair ? $"{driveLetter}: /r /x" : $"{driveLetter}: /scan";
+			// /scan is NTFS only; on FAT32/exFAT chkdsk without a switch reads and changes nothing.
+			bool ntfs = string.Equals(RecoverableFsName(driveLetter.Value), "NTFS", StringComparison.OrdinalIgnoreCase);
+			string args = repair ? $"{driveLetter}: /r /x" : ntfs ? $"{driveLetter}: /scan" : $"{driveLetter}:";
 			ProcessResult result = await RunProcessInternalAsync("chkdsk.exe", args);
 			SetToolOutput($"CHKDSK {args}\r\n{L("DScanExitCode")}: {result.ExitCode}\r\n\r\n{result.Output}");
 			ScanProgressBar.IsIndeterminate = false; ScanProgressBar.Value = 100;
@@ -682,7 +684,7 @@ public partial class MainWindow
 			"$vols | Select-Object DriveLetter,FileSystemLabel,FileSystem,HealthStatus,OperationalStatus,SizeRemaining,Size | Format-Table -AutoSize | Out-String\n" +
 			"'Physical disk match'\n" +
 			"$physical = Get-PhysicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.DeviceId -eq [string]$disk.Number } | Select-Object -First 1\n" +
-			"if (-not $physical) { $physical = Get-PhysicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -eq $disk.FriendlyName } | Select-Object -First 1 }\n" +
+			"if (-not $physical) { $same = @(Get-PhysicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -eq $disk.FriendlyName }); if ($same.Count -eq 1) { $physical = $same[0] } }\n" +
 			"if ($physical) { $physical | Format-List FriendlyName,MediaType,BusType,HealthStatus,OperationalStatus,Usage,Size,SpindleSpeed,CanPool | Out-String } else { 'No matching PhysicalDisk entry found.' }\n" +
 			// The predictive verdict (FailurePrediction) is computed from THIS text. Without the reliability counters every
 			// one of its failure rules silently evaluates against -1 and can never fire, so a worn-out or error-throwing
@@ -697,7 +699,7 @@ public partial class MainWindow
 	{
 		string script = "$disk = Get-Disk -Number " + disk.Number + " -ErrorAction SilentlyContinue\n" +
 			"$physical = Get-PhysicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.DeviceId -eq [string]$disk.Number } | Select-Object -First 1\n" +
-			"if (-not $physical) { $physical = Get-PhysicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -eq $disk.FriendlyName } | Select-Object -First 1 }\n" +
+			"if (-not $physical) { $same = @(Get-PhysicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -eq $disk.FriendlyName }); if ($same.Count -eq 1) { $physical = $same[0] } }\n" +
 			"'DriveForge SMART / Reliability Report'\n" +
 			"'====================================='\n" +
 			"''\n" +

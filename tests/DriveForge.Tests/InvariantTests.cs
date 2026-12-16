@@ -2213,7 +2213,7 @@ public class InvariantTests
 		["WriteNonResident"] = 2,
 		["ParsePhysicalDriveNumber"] = 1,
 
-		// Never reaches a dialog. EnableBitLockerAsync's two sentences go to the log - both call sites catch
+		// Never reaches a dialog. EnableBitLockerAsync's three sentences go to the log - both call sites catch
 		// it and the end-of-run report carries a translated warning. If that ever becomes something a user
 		// reads, this list is where it shows up.
 		//
@@ -2222,7 +2222,7 @@ public class InvariantTests
 		// advice that can fix the row it came from. It throws NoRecoveryPayloadException(L("RfStNoPayload"))
 		// now and the recovery writes it into that row's status. This rule is what noticed the entry had gone
 		// stale, on the first run after the change.
-		["EnableBitLockerAsync"] = 2,
+		["EnableBitLockerAsync"] = 3,
 	};
 
 	/// <summary>
