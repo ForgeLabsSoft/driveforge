@@ -297,6 +297,7 @@ public partial class MainWindow
 			await File.WriteAllTextAsync(st.DiskpartPath, DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(targetDisk.Number, st.BootLetter, st.WindowsLetter, st.WindowsSizeMb, st.ExtraPartitions), Encoding.ASCII);
 			st.DiskpartOutput = await RunProcessCaptureAsync("diskpart.exe", "/s " + QuoteArgument(st.DiskpartPath));
 			st.DiskpartOk = true;
+			await RestoreUnicodeLabelsAsync(st.ExtraPartitions);
 
 			// Speed: stop NTFS from generating a legacy 8.3 short name for each of the ~100k+ files the apply
 			// creates — pure metadata overhead on a clone. Per-volume (does NOT touch the host system), best-effort.
@@ -387,6 +388,13 @@ public partial class MainWindow
 				Log("Full root clone report written before failure: " + failureReportPath);
 				throw new InvalidOperationException("Faithful WIM clone did not produce a complete Windows root.\n\nReport: " + failureReportPath);
 			}
+	}
+
+	private async Task RestoreUnicodeLabelsAsync(IEnumerable<ExtraPartitionSpec> partitions)
+	{
+		foreach (ExtraPartitionSpec p in partitions.Where(p => p.Label.Any(c => c > 127)))
+			await RunProcessAsync("powershell.exe", "-NoProfile -Command "
+				+ QuoteArgument($"Set-Volume -DriveLetter {p.Letter} -NewFileSystemLabel {PsQuote(p.Label)}"), allowFailure: true);
 	}
 
 	private async Task FullRootCloneDataPartitionsAsync(FullRootCloneState st)

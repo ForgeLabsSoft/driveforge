@@ -37,6 +37,9 @@ touched.
 - **Pause now holds the ISO checksum calculation**, which used to keep running.
 - **The list of what is on a drive**, in the confirmation before writing to it, is translated, and volume names with accents show correctly.
 - **Dropping an image file on the window** in the internal-clone or backup view now switches to installing from that image.
+- **Names with accents are no longer garbled.** Volume names and paths read through PowerShell came back with "?" in place of some letters, and a data partition could be cloned with the wrong name.
+- **A file name with a typographic apostrophe** no longer breaks mounting an ISO.
+- **The partition map** is translated.
 - **Esc closes the chooser and input windows**, and Enter confirms the input window.
 
 ### Added

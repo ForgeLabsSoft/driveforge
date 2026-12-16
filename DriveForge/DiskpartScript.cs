@@ -147,6 +147,7 @@ internal static class DiskpartScript
 			{
 				lines.Add(ex.SizeMb > 0 ? $"create partition primary size={ex.SizeMb} align=1024" : "create partition primary align=1024");
 				string safeLabel = (string.IsNullOrWhiteSpace(ex.Label) ? "Data" : ex.Label).Replace("\"", "");
+				if (safeLabel.Any(c => c > 127)) safeLabel = "Data";   // the script is ASCII; the real name is set afterwards
 				lines.Add($"format quick fs=ntfs label=\"{safeLabel}\"");
 				lines.Add($"assign letter={ex.Letter}");
 			}

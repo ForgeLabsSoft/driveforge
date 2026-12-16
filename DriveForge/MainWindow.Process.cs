@@ -87,6 +87,16 @@ public partial class MainWindow
 		}
 	}
 
+	// Windows PowerShell writes redirected output in the OEM code page, while we read UTF-8: without this a volume
+	// label, file name or path with accents arrives as '?' - and a garbled label was then written to the clone.
+	private static string WithUtf8PowerShellOutput(string fileName, string arguments)
+	{
+		const string command = "-NoProfile -Command \"";
+		return fileName == "powershell.exe" && arguments.StartsWith(command, StringComparison.Ordinal)
+			? command + "[Console]::OutputEncoding=[Text.Encoding]::UTF8;" + arguments.Substring(command.Length)
+			: arguments;
+	}
+
 	private Task<ProcessResult> RunProcessInternalAsync(string fileName, string arguments)
 	{
 		TaskCompletionSource<ProcessResult> completion = new TaskCompletionSource<ProcessResult>();
@@ -98,7 +108,7 @@ public partial class MainWindow
 		ProcessStartInfo startInfo = new ProcessStartInfo
 		{
 			FileName = ResolveSystemTool(fileName),   // absolute System32 path: a bare name lets CWD win the search
-			Arguments = arguments,
+			Arguments = WithUtf8PowerShellOutput(fileName, arguments),
 			WorkingDirectory = GetProcessWorkingDirectory(fileName),
 			UseShellExecute = false,
 			RedirectStandardOutput = true,

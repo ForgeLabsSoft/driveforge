@@ -783,9 +783,8 @@ public partial class MainWindow : Window, IComponentConnector
 		try
 		{
 			// The script reports facts only ("V|letter|size|used|label" or "P|size"); the words are added here,
-			// in the chosen language. UTF-8 output, or a volume label with accents arrives garbled.
+			// in the chosen language.
 			string script =
-				"[Console]::OutputEncoding=[Text.Encoding]::UTF8;" +
 				"$p = Get-Partition -DiskNumber " + diskNumber + " -ErrorAction SilentlyContinue;" +
 				"if(-not $p){ 'EMPTY'; return };" +
 				"foreach($x in $p){" +
@@ -1722,15 +1721,15 @@ public partial class MainWindow : Window, IComponentConnector
 			long used = long.TryParse(p[3], out long u) ? u : 0;
 			string head = (!string.IsNullOrEmpty(letter) ? letter + ":" : p[4].Trim());
 			string txt = head + (string.IsNullOrEmpty(label) ? "" : " " + label) + "  " + FormatBytes(psize);
-			string tip = txt + (used > 0 ? $"  ({FormatBytes(used)} used)" : "");
+			string tip = txt + (used > 0 ? "  " + string.Format(L("MapUsed"), FormatBytes(used)) : "");
 			AddSegment(psize, txt, tip, colors[idx % colors.Length], psize > 0 ? (double)used / psize : 0);
 			shown += psize; idx++;
 		}
 		long free = diskSize - shown;
 		if (free > diskSize * 0.01)
-			AddSegment(free, "Unallocated  " + FormatBytes(free), "Unallocated space  " + FormatBytes(free), System.Windows.Media.Color.FromRgb(51,65,85), 0);
+			AddSegment(free, L("MapUnallocated") + "  " + FormatBytes(free), L("MapUnallocated") + "  " + FormatBytes(free), System.Windows.Media.Color.FromRgb(51,65,85), 0);
 		if (PartitionMapGrid.ColumnDefinitions.Count == 0)
-			AddSegment(1, "No partitions", "Empty / unformatted disk", System.Windows.Media.Color.FromRgb(51,65,85), 0);
+			AddSegment(1, L("MapNoPartitions"), L("MapEmptyDisk"), System.Windows.Media.Color.FromRgb(51,65,85), 0);
 	}
 
 	// The Diagnostic Center has its own disk picker (DiagDiskBox). Keep it in sync with the workflow DiskBox
@@ -2581,7 +2580,7 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private static string PsQuote(string value)
 	{
-		return "'" + value.Replace("'", "''") + "'";
+		return "'" + Regex.Replace(value, "['\\u2018\\u2019\\u201A\\u201B]", "$0$0") + "'";
 	}
 
 	// UEFI firmware boots removable media from the hardcoded fallback path \EFI\Boot\bootx64.efi.
