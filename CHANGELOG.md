@@ -6,7 +6,6 @@ All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD
 
 A read-only command line, a tidier source tree and a round of fixes. No saved setting or file format is
 touched.
-
 ### Fixed
 
 - **A failure caused by a damaged drive or file now says so in plain words**, and advises copying the
@@ -77,6 +76,7 @@ touched.
 - **Esc closes the chooser and input windows**, and Enter confirms the input window.
 
 ### Added
+- **Files from a backup:** get single files or folders back out of a .wim backup, without restoring it.
 
 - **A read-only command line.** `DriveForge list-disks [--json]` and `DriveForge health [--disk N] [--json]`
   list the disks and report their health without opening the window, plus `version` and `help`. `health`

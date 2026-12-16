@@ -226,6 +226,16 @@
               </StackPanel>
             </Grid>
           </Button>
+          <Button Name="NavExtract" Click="NavExtract_Click" Style="{StaticResource GhostButtonStyle}" HorizontalContentAlignment="Stretch" Padding="10,4" Margin="0,0,0,2">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+              <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1">
+                <TextBlock Name="SbExtractT" Text="Files from a backup" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+                <TextBlock Name="SbExtractS" Text="Get back single files from a .wim backup" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Grid>
+          </Button>
           <Button Name="NavLinux" Tag="5" Click="NavTask_Click" Style="{StaticResource GhostButtonStyle}" HorizontalContentAlignment="Stretch" Padding="10,4" Margin="0,0,0,2">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>

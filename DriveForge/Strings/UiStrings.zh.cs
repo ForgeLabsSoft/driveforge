@@ -431,6 +431,8 @@ public partial class MainWindow
 			["ErrVss"] = "Windows 无法创建驱动器快照（代码 {0}）。{1}", ["VssDenied"] = "访问被拒绝。请以管理员身份运行 DriveForge。", ["VssUnsupported"] = "此卷不支持快照。", ["VssSpace"] = "可用空间不足，无法创建快照。请释放空间后重试。", ["VssTooMany"] = "此卷的快照数量已达上限。请删除旧的还原点后重试。", ["VssBusy"] = "另一个程序正在创建快照。请等它完成后重试。", ["VssProvider"] = "快照提供程序出错。请重启电脑后重试。", ["VssOther"] = "请重启电脑后重试。", ["BatteryWarn"] = "电脑正在使用电池供电。请接通电源：如果中途关机，目标驱动器将无法完成。",
 			["ShutdownReason"] = "DriveForge：正在进行磁盘操作。现在关机会导致操作无法完成。",
 			["BadSectorsHint"] = "部分数据无法读取：正在读取的磁盘或文件有损坏区域，或者连接中断。请先把重要文件复制出来，然后再检查磁盘。",
+			["SbExtractT"] = "从备份取文件", ["SbExtractS"] = "从 .wim 备份中取回单个文件", ["XtReading"] = "正在读取备份…", ["XtExtracting"] = "正在复制文件…", ["XtPickPoint"] = "此备份包含多个还原点。选哪一个?", ["XtSearchHint"] = "输入文件名或文件夹名的一部分，选中需要的内容，然后按按钮。选文件夹会取出其中全部内容。", ["XtMatches"] = "找到 {0} 个", ["XtMatchesMore"] = "仅显示前 {0} 个 - 请输入更多以缩小范围", ["XtExtract"] = "取出", ["XtPickFolder"] = "文件保存位置", ["XtDone"] = "文件位于:\n{0}\n\n打开文件夹?",
+			["XtBadBackup"] = "无法读取备份（代码 {0}）。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

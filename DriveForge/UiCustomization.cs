@@ -352,6 +352,7 @@ public partial class MainWindow
 		Set(FindName("NavExportVhdx") as System.Windows.DependencyObject, "TbExportVhdx");
 		Set(FindName("NavBackup") as System.Windows.DependencyObject, "SbBackupT");
 		Set(FindName("NavRestore") as System.Windows.DependencyObject, "SbRestoreT");
+		Set(FindName("NavExtract") as System.Windows.DependencyObject, "SbExtractT");
 		Set(FindName("NavLinux") as System.Windows.DependencyObject, "SbLinuxT");
 		Set(FindName("NavDownloadIso") as System.Windows.DependencyObject, "SbDownloadT");
 		Set(FindName("NavMultiBoot") as System.Windows.DependencyObject, "SbMultiBootT");

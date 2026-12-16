@@ -44,6 +44,7 @@ a drive doctor, in one portable exe** — free, offline, in 17 languages.
 - **Clone this PC → internal disk** (a normal Windows install on another drive).
 - **Back up this PC to an image file (.wim)** — full or incremental restore points.
 - **Restore a saved image** back onto a drive.
+- **Get single files back** out of a .wim backup, without restoring the whole image.
 - **Recover deleted files** — undelete on NTFS / exFAT / FAT, plus a deep-scan "carving" mode that finds files even after the filesystem entry is gone.
 - **Bootable USB from any ISO** — write Linux or any disk-image ISO straight to a stick, to one drive or to several in a row.
 - **Multi-boot USB** — put many ISOs on one stick and pick at boot (Ventoy).
