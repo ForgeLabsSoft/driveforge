@@ -247,6 +247,9 @@ public partial class MainWindow
 		}
 		progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();   // the verify's bytes must not drive the format stage
 
+		// The steps above take long enough for the drive to be unplugged and another to inherit its number.
+		if (!await VerifyTargetDiskUnchangedAsync(disk)) { operationAbortedBeforeWrite = true; SetStage(L("StgCancelDiskChanged"), 0.0); return; }
+
 		SetStage(L("StgFormatTarget"), 19.0);
 		// Empty the disk first, and check it: a clean refused inside the script below would abort
 		// everything after it and leave the drive blank. See CleanDiskAsync.
@@ -432,6 +435,9 @@ public partial class MainWindow
 			catch { }
 
 			// 2. Format the target with the same GPT layout the WIM restore / clone use.
+			// The steps above take long enough for the drive to be unplugged and another to inherit its number.
+			if (!await VerifyTargetDiskUnchangedAsync(disk)) { operationAbortedBeforeWrite = true; SetStage(L("StgCancelDiskChanged"), 0.0); return; }
+
 			SetStage(L("StgFormatTarget"), 12.0);
 			// Empty the disk first, and check it: a clean refused inside the script below would abort
 			// everything after it and leave the drive blank. See CleanDiskAsync.

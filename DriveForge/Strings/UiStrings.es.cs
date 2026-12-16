@@ -426,6 +426,7 @@ public partial class MainWindow
 			["MapEmptyDisk"] = "Disco vacío o sin formato",
 			["ErrWipeFlush"] = "No se pudieron escribir los últimos datos en la unidad (error {0}). Es posible que la unidad no esté borrada por completo.",
 			["MvMbrSector"] = "Este disco MBR usa sectores de {0} bytes y no se admite mover particiones en él. No se ha cambiado nada.",
+			["StgCancelDiskChanged"] = "Cancelado (el disco de destino ha cambiado).",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

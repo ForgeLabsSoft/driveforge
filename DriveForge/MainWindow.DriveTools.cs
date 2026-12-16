@@ -867,7 +867,7 @@ public partial class MainWindow
 			progressDoneGiB = 0.0;
 			progressPrevGiB = 0.0;
 			progressTotalGiB = CopyTotalGiB();
-			ProgressBar.Value = 0.0; // start the bar empty (UpdateProgressStats only advances it, never retreats) _progressBand = (0.0, 88.0); _realByteProgress = false;
+			ProgressBar.Value = 0.0; _progressBand = (0.0, 88.0); _realByteProgress = false;   // start empty; the copy fills to 88%, registry, boot files and permissions take the rest
 			progressSpeedMb = 0.0; _speedWindow.Clear();
 			operationStopwatch.Restart();
 			operationTimer.Start();

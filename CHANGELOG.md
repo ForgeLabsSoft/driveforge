@@ -9,6 +9,8 @@ touched.
 
 ### Fixed
 
+- **Restoring a WIM or VHDX backup now confirms the target drive again just before erasing it.** Checking a
+  large image takes minutes, long enough for the drive to be swapped for another.
 - **SMART data could be shown for the wrong drive** when two drives of the same model were connected and
   Windows could not match one by number.
 - **BitLocker could encrypt a drive whose recovery key had not been saved.** If the key cannot be read back,

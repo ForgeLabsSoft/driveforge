@@ -426,6 +426,7 @@ public partial class MainWindow
 			["MapEmptyDisk"] = "空または未フォーマットのディスク",
 			["ErrWipeFlush"] = "最後のデータをドライブに書き込めませんでした（エラー {0}）。ドライブは完全には消去されていない可能性があります。",
 			["MvMbrSector"] = "この MBR ディスクは {0} バイト セクターを使用しているため、パーティションの移動には対応していません。何も変更されていません。",
+			["StgCancelDiskChanged"] = "中止しました（対象ディスクが変わりました）。",
 			["ProgSizeData"] = "データ: {0} / {1} GiB",
 			["ProgSizeChecked"] = "確認済み: {0} / {1} GiB",
 			["StKitCreating"] = "診断キットを作成中...",
