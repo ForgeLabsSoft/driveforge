@@ -790,7 +790,7 @@ public partial class MainWindow
 				if (got <= 0) break;
 				int toWrite = got;
 				if (toWrite % 4096 != 0) { int pad = 4096 - (toWrite % 4096); Array.Clear(buffer, toWrite, pad); toWrite += pad; } // sector-align tail (4096 covers 512e + 4Kn; buffer size is 4096-aligned so no overflow)
-				dst.Write(buffer, 0, toWrite);
+				WriteChunkWithRetry(dst, buffer, toWrite, done, () => stopRequested, Log);
 				done += got;
 				Volatile.Write(ref _progressDoneBytes, doneBase + done);
 			}
@@ -804,6 +804,28 @@ public partial class MainWindow
 			if (!stopRequested && done < isoSize)
 				throw new IOException($"Only {FormatBytes(done)} of {FormatBytes(isoSize)} reached the drive - the image on it is incomplete.");
 		});
+	}
+
+	// A USB link drops a write now and then and takes the next one fine. The handle and the offset are the same on
+	// every try, so a retry can only rewrite the block that failed; a drive that is really gone fails all of them.
+	private const int WriteAttempts = 4;
+
+	private static void WriteChunkWithRetry(Stream target, byte[] buffer, int count, long offset, Func<bool> stopped, Action<string> log, int delayMs = 1000)
+	{
+		for (int attempt = 1; ; attempt++)
+		{
+			try
+			{
+				if (attempt > 1) target.Seek(offset, SeekOrigin.Begin);   // a failed write leaves the position unknown
+				target.Write(buffer, 0, count);
+				return;
+			}
+			catch (IOException ex) when (attempt < WriteAttempts && !stopped())
+			{
+				log($"Write failed at byte {offset} (try {attempt} of {WriteAttempts}): {ex.Message.Trim()} - trying again.");
+				System.Threading.Thread.Sleep(delayMs * attempt);
+			}
+		}
 	}
 
 	// Reads the written image back from the raw disk and compares it byte-for-byte with the source ISO.

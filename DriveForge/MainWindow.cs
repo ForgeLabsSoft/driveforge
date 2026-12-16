@@ -2428,7 +2428,9 @@ public partial class MainWindow : Window, IComponentConnector
 			Dispatcher.BeginInvoke((Action)(() => Log(message)));
 			return;
 		}
-		LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {RedactForLog(message)}{Environment.NewLine}");
+		string line = $"[{DateTime.Now:HH:mm:ss}] {RedactForLog(message)}";
+		WriteSessionLog(line);
+		LogBox.AppendText(line + Environment.NewLine);
 		LogBox.ScrollToEnd();
 	}
 

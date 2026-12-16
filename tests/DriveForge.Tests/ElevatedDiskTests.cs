@@ -1,3 +1,5 @@
+using System.Windows.Threading;
+using System.Threading.Tasks;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -267,6 +269,105 @@ public sealed class ElevatedDiskTests
 		Assert.Equal(content, File.ReadAllBytes(after[0] + @":\kept.bin"));
 		Run("chkdsk.exe", after[0] + ":");
 	});
+
+	// ---- restore and Stop ----------------------------------------------------------------------------------------
+
+	[ElevatedFact]
+	public void AnImageWrittenToADiskReadsBackIdentical() => Sta(() =>
+	{
+		using var target = new VirtualNtfs(512, 512);
+		string image = Path.Combine(Path.GetTempPath(), "df-image-" + Guid.NewGuid().ToString("N") + ".img");
+		try
+		{
+			var bytes = new byte[40 * 1024 * 1024 + 123];
+			new Random(3).NextBytes(bytes);
+			File.WriteAllBytes(image, bytes);
+			object window = NewWindow();
+			object disk = DiskOf(window, target);
+			Pump(() => (Task)Invoke(window, "RawWriteImageToDiskAsync", disk, image, (long)bytes.Length, 0L, null!));
+			var (ok, mismatchAt) = ((bool, long))Invoke(window, "VerifyRawWrite", disk, image, (long)bytes.Length, 0L);
+			Assert.True(ok, "first difference at byte " + mismatchAt);
+		}
+		finally { File.Delete(image); }
+	});
+
+	[ElevatedFact]
+	public void StopPressedDuringTheEraseEndsTheOperation() => Sta(() =>
+	{
+		using var target = new VirtualNtfs(512, 512);
+		object window = NewWindow();
+		object disk = DiskOf(window, target);
+		Exception ex = Assert.ThrowsAny<OperationCanceledException>(() => Pump(() =>
+		{
+			var erasing = (Task)Invoke(window, "CleanDiskAsync", target.Number);
+			SetField(window, "stopRequested", true);   // the erase has started and not yet returned
+			return erasing;
+		}));
+		Assert.Equal("StoppedException", ex.GetType().Name);
+		Assert.NotNull(disk);
+	});
+
+	[ElevatedFact]
+	public void StopBeforeTheEraseLeavesARestoreTargetUntouched() => Sta(() =>
+	{
+		using var target = new VirtualNtfs(32 * 1024, 512);
+		string kept = target.Root + "kept.txt";
+		File.WriteAllText(kept, "still here");
+		target.Flush();
+		string work = Path.Combine(Path.GetTempPath(), "df-wim-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(Path.Combine(work, "content"));
+		try
+		{
+			File.WriteAllText(Path.Combine(work, "content", "a.txt"), "a");
+			object window = NewWindow();
+			SetField(window, "headlessRun", true);   // no dialog to answer
+			object disk = DiskOf(window, target);
+			var wimlib = (Task<string>)null!;
+			Pump(() => wimlib = (Task<string>)Invoke(window, "EnsureWimlibAsync"));
+			string wim = Path.Combine(work, "tiny.wim");
+			Run(wimlib.Result, $"capture \"{Path.Combine(work, "content")}\" \"{wim}\"");
+
+			Exception ex = Assert.ThrowsAny<OperationCanceledException>(() => Pump(() =>
+			{
+				var restoring = (Task)Invoke(window, "RestoreWimToDriveAsync", wim, disk);
+				SetField(window, "stopRequested", true);
+				return restoring;
+			}));
+			Assert.Equal("StoppedException", ex.GetType().Name);
+			Assert.Equal("still here", File.ReadAllText(kept));
+		}
+		finally { try { Directory.Delete(work, recursive: true); } catch { } }
+	});
+
+	/// <summary>The app's own entry for the test disk - refused unless it is the virtual one just created.</summary>
+	private static object DiskOf(object window, VirtualNtfs image)
+	{
+		System.Collections.IEnumerable disks = null!;
+		Pump(() =>
+		{
+			var task = (Task)Invoke(window, "GetDisksAsync");
+			return task.ContinueWith(t => disks = (System.Collections.IEnumerable)t.GetType().GetProperty("Result")!.GetValue(t)!);
+		});
+		object disk = disks.Cast<object>().Single(d => (int)Property(d, "Number") == image.Number);
+		Assert.Equal("File Backed Virtual", (string)Property(disk, "BusType"));
+		Assert.Equal(image.Size, (long)Property(disk, "Size"));
+		return disk;
+	}
+
+	private static object Property(object o, string name) => o.GetType().GetProperty(name)!.GetValue(o)!;
+
+	private static void SetField(object o, string name, object value) => o.GetType().GetField(name, All)!.SetValue(o, value);
+
+	/// <summary>Runs an async method of the window to its end on this thread, so its touches of controls are legal.</summary>
+	private static void Pump(Func<Task> start)
+	{
+		SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+		Task task = start();
+		var frame = new DispatcherFrame();
+		task.ContinueWith(_ => frame.Continue = false, TaskScheduler.FromCurrentSynchronizationContext());
+		Dispatcher.PushFrame(frame);
+		task.GetAwaiter().GetResult();
+	}
 
 	// ---- helpers ------------------------------------------------------------------------------------------------
 

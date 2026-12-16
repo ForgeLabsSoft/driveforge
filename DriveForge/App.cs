@@ -25,6 +25,7 @@ public class App : Application
 	{
 		// A command-line verb (list-disks, health, version, help) is answered before any window or WPF object exists.
 		if (Cli.IsCliRequest(args)) return Cli.RunFromMain(args);
+		DriveForge.MainWindow.SessionLogEnabled = true;
 		App app = new App();
 		app.InitializeComponent();
 		// Global safety net: a stray exception on the UI thread, a background task, or a native callback should

@@ -9,6 +9,10 @@ touched.
 
 ### Fixed
 
+- **Every log line is now also written to a file as it happens**, in %LocalAppData%\DriveForge\logs (the
+  last 20 sessions are kept), so a power cut or a forced close no longer takes the log with it.
+- **A failed block is retried when writing an image to a drive**, instead of one dropped USB write ending the
+  whole run.
 - **Pressing Stop while a drive was being erased no longer carries on.** The stopped erase was taken for a
   refused one, so it was retried and the operation continued.
 - **Pressing Stop before a drive was erased now really stops.** Between two steps the press was noted but
