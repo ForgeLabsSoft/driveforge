@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "Report on GitHub",
 			["RepEmail"] = "Send an email",
 			["RepLogFolder"] = "Open the log folder",
-			["RepEmailHint"] = "The log files are on your Desktop; the crash log is in:",
+			["RepEmailHint"] = "The session logs are in the logs folder and the crash log is beside it, in:",
 			["RepOffer"] = "Would you like to report this problem? A pre-filled form opens - nothing is posted until you send it.",
 			["ErrRepOpen"] = "Could not open the report page",
 			["MbExportOtherDone"] = "Bootable virtual disk ready:\n{0}\n\nAttach it as the boot disk in your VM with UEFI firmware and Secure Boot OFF. VirtualBox: enable EFI in Settings → System. QEMU: use OVMF. VMware: set firmware to UEFI.",

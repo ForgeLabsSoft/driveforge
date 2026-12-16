@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "Raportează pe GitHub",
 			["RepEmail"] = "Trimite un email",
 			["RepLogFolder"] = "Deschide folderul cu jurnale",
-			["RepEmailHint"] = "Fișierele de jurnal sunt pe Desktop; jurnalul de eroare este în:",
+			["RepEmailHint"] = "Jurnalele sesiunilor sunt în folderul logs, iar jurnalul de eroare lângă el, în:",
 			["RepOffer"] = "Vrei să raportezi problema? Se deschide un formular completat - nu se trimite nimic până nu trimiți tu.",
 			["ErrRepOpen"] = "Pagina de raportare nu a putut fi deschisă",
 			["MbExportOtherDone"] = "Disc virtual bootabil gata:\n{0}\n\nAtașează-l ca disc de boot în VM cu firmware UEFI și Secure Boot OPRIT. VirtualBox: activează EFI în Settings → System. QEMU: folosește OVMF. VMware: setează firmware pe UEFI.",

@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "在 GitHub 上报告",
 			["RepEmail"] = "发送电子邮件",
 			["RepLogFolder"] = "打开日志文件夹",
-			["RepEmailHint"] = "日志文件在桌面上；崩溃日志位于：",
+			["RepEmailHint"] = "会话日志在 logs 文件夹中，崩溃日志在其旁边，位置：",
 			["RepOffer"] = "要报告这个问题吗？将打开一个已填好的表单 - 在你亲自发送之前不会提交任何内容。",
 			["ErrRepOpen"] = "无法打开报告页面",
 			["MbExportOtherDone"] = "可启动虚拟磁盘已就绪：\n{0}\n\n在虚拟机中将它作为启动磁盘挂载，使用 UEFI 固件并关闭安全启动。VirtualBox：在设置 → 系统中启用 EFI。QEMU：使用 OVMF。VMware：将固件设为 UEFI。",

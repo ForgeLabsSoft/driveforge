@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "Informar en GitHub",
 			["RepEmail"] = "Enviar un correo",
 			["RepLogFolder"] = "Abrir la carpeta de registros",
-			["RepEmailHint"] = "Los archivos de registro están en el Escritorio; el registro de fallos está en:",
+			["RepEmailHint"] = "Los registros de sesión están en la carpeta logs y el registro de fallos junto a ella, en:",
 			["RepOffer"] = "¿Quieres informar de este problema? Se abre un formulario ya rellenado: no se envía nada hasta que lo envíes tú.",
 			["ErrRepOpen"] = "No se pudo abrir la página de informe",
 			["MbExportOtherDone"] = "Disco virtual de arranque listo:\n{0}\n\nAdjúntalo como disco de arranque en tu VM con firmware UEFI y Arranque seguro DESACTIVADO. VirtualBox: activa EFI en Configuración → Sistema. QEMU: usa OVMF. VMware: firmware en UEFI.",

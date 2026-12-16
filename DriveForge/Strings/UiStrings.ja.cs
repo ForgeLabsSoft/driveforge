@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "GitHub で報告",
 			["RepEmail"] = "メールを送る",
 			["RepLogFolder"] = "ログフォルダーを開く",
-			["RepEmailHint"] = "ログファイルはデスクトップにあります。クラッシュログの場所:",
+			["RepEmailHint"] = "セッションログは logs フォルダーに、クラッシュログはその隣にあります:",
 			["RepOffer"] = "この問題を報告しますか? 入力済みのフォームが開きます - ご自身で送信するまで何も送信されません。",
 			["ErrRepOpen"] = "報告ページを開けませんでした",
 			["MbExportOtherDone"] = "起動可能な仮想ディスクの準備ができました:\n{0}\n\nVM に起動ディスクとして接続し、UEFI ファームウェアでセキュア ブートをオフにしてください。VirtualBox：設定 → システムで EFI を有効化。QEMU：OVMF を使用。VMware：ファームウェアを UEFI に設定。",

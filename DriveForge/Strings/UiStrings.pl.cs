@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "Zgłoś na GitHub",
 			["RepEmail"] = "Wyślij e-mail",
 			["RepLogFolder"] = "Otwórz folder dzienników",
-			["RepEmailHint"] = "Dzienniki są na pulpicie; dziennik awarii znajduje się w:",
+			["RepEmailHint"] = "Dzienniki sesji są w folderze logs, a dziennik awarii obok, w:",
 			["RepOffer"] = "Czy chcesz zgłosić ten problem? Otworzy się wypełniony formularz - nic nie jest wysyłane, dopóki sam tego nie wyślesz.",
 			["ErrRepOpen"] = "Nie można otworzyć strony zgłoszenia",
 			["MbExportOtherDone"] = "Rozruchowy dysk wirtualny gotowy:\n{0}\n\nPodłącz go jako dysk rozruchowy w VM z firmware UEFI i WYŁĄCZONYM bezpiecznym rozruchem. VirtualBox: włącz EFI w Ustawienia → System. QEMU: użyj OVMF. VMware: firmware na UEFI.",

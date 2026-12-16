@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "Melden op GitHub",
 			["RepEmail"] = "Een e-mail sturen",
 			["RepLogFolder"] = "Logmap openen",
-			["RepEmailHint"] = "De logbestanden staan op je bureaublad; het crashlogboek staat in:",
+			["RepEmailHint"] = "De sessielogboeken staan in de map logs en het crashlogboek ernaast, in:",
 			["RepOffer"] = "Wil je dit probleem melden? Er opent een vooraf ingevuld formulier - er wordt niets verzonden tot je het zelf verstuurt.",
 			["ErrRepOpen"] = "Kon de meldpagina niet openen",
 			["MbExportOtherDone"] = "Opstartbare virtuele schijf klaar:\n{0}\n\nKoppel hem als opstartschijf in je VM met UEFI-firmware en Beveiligd opstarten UIT. VirtualBox: schakel EFI in bij Instellingen → Systeem. QEMU: gebruik OVMF. VMware: firmware op UEFI.",

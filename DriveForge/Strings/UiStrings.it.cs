@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "Segnala su GitHub",
 			["RepEmail"] = "Invia un'email",
 			["RepLogFolder"] = "Apri la cartella dei log",
-			["RepEmailHint"] = "I log sono sul Desktop; il log degli arresti anomali si trova in:",
+			["RepEmailHint"] = "I registri di sessione sono nella cartella logs e il registro degli errori è accanto, in:",
 			["RepOffer"] = "Vuoi segnalare questo problema? Si apre un modulo già compilato - non viene inviato nulla finché non lo invii tu.",
 			["ErrRepOpen"] = "Impossibile aprire la pagina di segnalazione",
 			["MbExportOtherDone"] = "Disco virtuale avviabile pronto:\n{0}\n\nCollegalo come disco di avvio nella tua VM con firmware UEFI e Avvio protetto DISATTIVATO. VirtualBox: abilita EFI in Impostazioni → Sistema. QEMU: usa OVMF. VMware: firmware su UEFI.",

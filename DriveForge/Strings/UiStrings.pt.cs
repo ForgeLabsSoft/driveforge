@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "Comunicar no GitHub",
 			["RepEmail"] = "Enviar um email",
 			["RepLogFolder"] = "Abrir a pasta de registos",
-			["RepEmailHint"] = "Os registos estão no Ambiente de Trabalho; o registo de falhas está em:",
+			["RepEmailHint"] = "Os registos de sessão estão na pasta logs e o registo de falhas ao lado, em:",
 			["RepOffer"] = "Quer comunicar este problema? Abre um formulário já preenchido - nada é enviado até que o envie.",
 			["ErrRepOpen"] = "Não foi possível abrir a página de comunicação",
 			["MbExportOtherDone"] = "Disco virtual de arranque pronto:\n{0}\n\nAnexe-o como disco de arranque na sua VM com firmware UEFI e Arranque Seguro DESLIGADO. VirtualBox: ative EFI em Definições → Sistema. QEMU: use OVMF. VMware: firmware em UEFI.",

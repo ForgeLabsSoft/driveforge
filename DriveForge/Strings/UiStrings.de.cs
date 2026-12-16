@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "Auf GitHub melden",
 			["RepEmail"] = "E-Mail senden",
 			["RepLogFolder"] = "Protokollordner öffnen",
-			["RepEmailHint"] = "Die Protokolle liegen auf Ihrem Desktop; das Absturzprotokoll liegt in:",
+			["RepEmailHint"] = "Die Sitzungsprotokolle liegen im Ordner „logs“, das Absturzprotokoll daneben, in:",
 			["RepOffer"] = "Möchten Sie dieses Problem melden? Ein vorausgefülltes Formular wird geöffnet - es wird nichts gesendet, bis Sie es selbst senden.",
 			["ErrRepOpen"] = "Die Meldeseite konnte nicht geöffnet werden",
 			["MbExportOtherDone"] = "Bootfähige virtuelle Festplatte bereit:\n{0}\n\nHängen Sie sie als Startdatenträger in Ihrer VM mit UEFI-Firmware und AUSGESCHALTETEM sicheren Start an. VirtualBox: EFI in Einstellungen → System aktivieren. QEMU: OVMF verwenden. VMware: Firmware auf UEFI.",

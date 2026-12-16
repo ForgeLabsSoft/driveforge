@@ -89,7 +89,7 @@ public partial class MainWindow
 			StringComparison.OrdinalIgnoreCase);
 
 	private static string LogFolderPath() =>
-		Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+		SessionLogFolder;
 
 	private static string CrashLogFolderPath() =>
 		Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DriveForge");

@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "Signaler sur GitHub",
 			["RepEmail"] = "Envoyer un e-mail",
 			["RepLogFolder"] = "Ouvrir le dossier des journaux",
-			["RepEmailHint"] = "Les journaux sont sur votre Bureau ; le journal de plantage est dans :",
+			["RepEmailHint"] = "Les journaux de session sont dans le dossier logs et le journal de plantage à côté, dans :",
 			["RepOffer"] = "Voulez-vous signaler ce problème ? Un formulaire pré-rempli s'ouvre - rien n'est envoyé tant que vous ne l'envoyez pas.",
 			["ErrRepOpen"] = "Impossible d'ouvrir la page de signalement",
 			["MbExportOtherDone"] = "Disque virtuel amorçable prêt :\n{0}\n\nAttachez-le comme disque de démarrage dans votre VM avec un firmware UEFI et le démarrage sécurisé DÉSACTIVÉ. VirtualBox : activez EFI dans Paramètres → Système. QEMU : utilisez OVMF. VMware : firmware sur UEFI.",

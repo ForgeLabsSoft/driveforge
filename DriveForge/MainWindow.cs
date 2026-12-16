@@ -2290,8 +2290,8 @@ public partial class MainWindow : Window, IComponentConnector
 	{
 		try
 		{
-			Process.Start(new ProcessStartInfo(ResolveSystemTool("explorer.exe"),
-				Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)) { UseShellExecute = true });
+			Directory.CreateDirectory(LogFolderPath());   // nothing has written there yet if logging never started
+			Process.Start(new ProcessStartInfo(LogFolderPath()) { UseShellExecute = true });
 		}
 		catch (Exception ex)
 		{

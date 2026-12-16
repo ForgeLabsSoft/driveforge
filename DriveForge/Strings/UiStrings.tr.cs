@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "GitHub üzerinden bildir",
 			["RepEmail"] = "E-posta gönder",
 			["RepLogFolder"] = "Günlük klasörünü aç",
-			["RepEmailHint"] = "Günlük dosyaları Masaüstünüzde; kilitlenme günlüğü şu konumda:",
+			["RepEmailHint"] = "Oturum günlükleri logs klasöründe, çökme günlüğü ise hemen yanında:",
 			["RepOffer"] = "Bu sorunu bildirmek ister misiniz? Doldurulmuş bir form açılır - siz göndermeden hiçbir şey gönderilmez.",
 			["ErrRepOpen"] = "Sorun bildirme sayfası açılamadı",
 			["MbExportOtherDone"] = "Önyüklenebilir sanal disk hazır:\n{0}\n\nVM'nizde UEFI ürün yazılımı ve Güvenli Önyükleme KAPALI olarak önyükleme diski olarak ekleyin. VirtualBox: Ayarlar → Sistem'de EFI'yi etkinleştirin. QEMU: OVMF kullanın. VMware: ürün yazılımını UEFI yapın.",

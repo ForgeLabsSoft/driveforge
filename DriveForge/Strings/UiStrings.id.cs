@@ -18,7 +18,7 @@ public partial class MainWindow
 			["RepGitHub"] = "Laporkan di GitHub",
 			["RepEmail"] = "Kirim email",
 			["RepLogFolder"] = "Buka folder log",
-			["RepEmailHint"] = "Berkas log ada di Desktop Anda; log kerusakan ada di:",
+			["RepEmailHint"] = "Log sesi ada di folder logs dan log crash di sebelahnya, di:",
 			["RepOffer"] = "Ingin melaporkan masalah ini? Formulir yang sudah terisi akan terbuka - tidak ada yang dikirim sampai Anda sendiri mengirimnya.",
 			["ErrRepOpen"] = "Tidak dapat membuka halaman laporan",
 			["MbExportOtherDone"] = "Disk virtual yang dapat di-boot siap:\n{0}\n\nLampirkan sebagai disk boot di VM Anda dengan firmware UEFI dan Secure Boot MATI. VirtualBox: aktifkan EFI di Settings → System. QEMU: gunakan OVMF. VMware: setel firmware ke UEFI.",
