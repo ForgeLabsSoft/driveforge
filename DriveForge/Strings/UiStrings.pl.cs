@@ -428,6 +428,7 @@ public partial class MainWindow
 			["MvMbrSector"] = "Ten dysk MBR ma sektory {0}-bajtowe i przenoszenie partycji nie jest na nim obsługiwane. Niczego nie zmieniono.",
 			["StgCancelDiskChanged"] = "Anulowano (dysk docelowy się zmienił).",
 			["OpStoppedUntouched"] = "Zatrzymano na żądanie, zanim cokolwiek na dysku docelowym zostało usunięte lub zapisane.",
+			["ErrVss"] = "System Windows nie mógł utworzyć migawki dysku (kod {0}). {1}", ["VssDenied"] = "Odmowa dostępu. Uruchom DriveForge jako administrator.", ["VssUnsupported"] = "Dla tego woluminu migawki nie są dostępne.", ["VssSpace"] = "Za mało wolnego miejsca na migawkę. Zwolnij miejsce i spróbuj ponownie.", ["VssTooMany"] = "Wolumin ma już maksymalną liczbę migawek. Usuń stare punkty przywracania i spróbuj ponownie.", ["VssBusy"] = "Inny program tworzy migawkę. Poczekaj, aż skończy, i spróbuj ponownie.", ["VssProvider"] = "Dostawca migawek zgłosił błąd. Uruchom komputer ponownie i spróbuj jeszcze raz.", ["VssOther"] = "Uruchom komputer ponownie i spróbuj jeszcze raz.", ["BatteryWarn"] = "Komputer działa na baterii. Podłącz zasilanie: jeśli wyłączy się w połowie, dysk docelowy zostanie niedokończony.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

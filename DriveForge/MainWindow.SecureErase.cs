@@ -475,7 +475,7 @@ public partial class MainWindow
 		bool overwrote = fills.Length > 0;
 
 		string contents = await GetDiskContentsAsync(disk.Number);
-		if (MessageBox.Show(string.Format(L(overwrote ? "MbWipeConfirm" : "MbWipeConfirmQuick"), disk.Number, disk.FriendlyName, FormatBytes(disk.Size), contents),
+		if (MessageBox.Show(string.Format(L(overwrote ? "MbWipeConfirm" : "MbWipeConfirmQuick"), disk.Number, disk.FriendlyName, FormatBytes(disk.Size), contents) + BatteryWarning(),
 				L("MbWipeTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK)
 			return;
 		if (!await VerifyTargetDiskUnchangedAsync(disk)) return; // make sure this is still the same physical drive

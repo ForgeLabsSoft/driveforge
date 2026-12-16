@@ -425,6 +425,7 @@ public partial class MainWindow
 			["MvMbrSector"] = "This MBR disk uses {0}-byte sectors, and moving partitions on such an MBR disk is not supported. Nothing was changed.",
 			["StgCancelDiskChanged"] = "Cancelled (the target disk changed).",
 			["OpStoppedUntouched"] = "Stopped at your request, before anything on the target disk was erased or written.",
+			["ErrVss"] = "Windows could not create a snapshot of the drive (code {0}). {1}", ["VssDenied"] = "Access was refused. Run DriveForge as administrator.", ["VssUnsupported"] = "Snapshots are not available for this volume.", ["VssSpace"] = "There is not enough free space for the snapshot. Free some space and try again.", ["VssTooMany"] = "The volume already holds as many snapshots as Windows allows. Delete old restore points and try again.", ["VssBusy"] = "Another program is creating a snapshot. Wait for it to finish and try again.", ["VssProvider"] = "The snapshot provider failed. Restart the computer and try again.", ["VssOther"] = "Restart the computer and try again.", ["BatteryWarn"] = "This computer is running on battery. Plug it in first: if it shuts down half way, the target drive is left unfinished.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

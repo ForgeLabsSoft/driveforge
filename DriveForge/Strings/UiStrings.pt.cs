@@ -428,6 +428,7 @@ public partial class MainWindow
 			["MvMbrSector"] = "Este disco MBR usa setores de {0} bytes e não é possível mover partições nele. Nada foi alterado.",
 			["StgCancelDiskChanged"] = "Cancelado (o disco de destino mudou).",
 			["OpStoppedUntouched"] = "Parado a seu pedido, antes de apagar ou gravar qualquer coisa no disco de destino.",
+			["ErrVss"] = "O Windows não conseguiu criar um instantâneo da unidade (código {0}). {1}", ["VssDenied"] = "Acesso recusado. Execute o DriveForge como administrador.", ["VssUnsupported"] = "Este volume não permite instantâneos.", ["VssSpace"] = "Não há espaço livre suficiente para o instantâneo. Liberte espaço e tente novamente.", ["VssTooMany"] = "O volume já tem o número máximo de instantâneos. Elimine pontos de restauro antigos e tente novamente.", ["VssBusy"] = "Outro programa está a criar um instantâneo. Aguarde que termine e tente novamente.", ["VssProvider"] = "O fornecedor de instantâneos falhou. Reinicie o computador e tente novamente.", ["VssOther"] = "Reinicie o computador e tente novamente.", ["BatteryWarn"] = "O computador está a funcionar com bateria. Ligue-o à corrente: se desligar a meio, a unidade de destino fica incompleta.",
 			["ProgSizeData"] = "dados: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificados: {0} de {1} GiB",
 			["StKitCreating"] = "A criar kit de diagnóstico...",

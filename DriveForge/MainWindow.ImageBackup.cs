@@ -46,7 +46,8 @@ public partial class MainWindow
 			"if ($null -eq $shadow) { $shadow = Get-WmiObject Win32_ShadowCopy | Where-Object { $_.ID.Trim('{','}') -ieq $sid.Trim('{','}') } | Select-Object -First 1 }\n" +
 			"if ($null -eq $shadow) { try { & vssadmin delete shadows /shadow=$sid /quiet | Out-Null } catch {}; throw 'VSS snapshot was created but could not be found (deleted it to avoid an orphan).' }\n" +
 			"[pscustomobject]@{ Id = $shadow.ID; DeviceObject = $shadow.DeviceObject } | ConvertTo-Json -Compress";
-		string json = ExtractJsonPayload(await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(script)));
+		string json = ExtractJsonPayload(await RunSnapshotScriptAsync(
+			() => RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(script)), () => stopRequested, Log));
 		using JsonDocument jsonDocument = JsonDocument.Parse(json);
 		string id = GetJsonString(jsonDocument.RootElement, "Id", "");
 		string deviceObject = GetJsonString(jsonDocument.RootElement, "DeviceObject", "");

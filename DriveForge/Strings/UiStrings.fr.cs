@@ -428,6 +428,7 @@ public partial class MainWindow
 			["MvMbrSector"] = "Ce disque MBR utilise des secteurs de {0} octets ; le déplacement de partitions n’est pas pris en charge dans ce cas. Rien n’a été modifié.",
 			["StgCancelDiskChanged"] = "Annulé (le disque cible a changé).",
 			["OpStoppedUntouched"] = "Arrêté à votre demande, avant tout effacement ou écriture sur le disque cible.",
+			["ErrVss"] = "Windows n'a pas pu créer d'instantané du lecteur (code {0}). {1}", ["VssDenied"] = "Accès refusé. Lancez DriveForge en tant qu'administrateur.", ["VssUnsupported"] = "Ce volume ne permet pas les instantanés.", ["VssSpace"] = "Espace libre insuffisant pour l'instantané. Libérez de l'espace et réessayez.", ["VssTooMany"] = "Le volume contient déjà le nombre maximal d'instantanés. Supprimez d'anciens points de restauration et réessayez.", ["VssBusy"] = "Un autre programme crée un instantané. Attendez qu'il termine et réessayez.", ["VssProvider"] = "Le fournisseur d'instantanés a échoué. Redémarrez l'ordinateur et réessayez.", ["VssOther"] = "Redémarrez l'ordinateur et réessayez.", ["BatteryWarn"] = "Cet ordinateur fonctionne sur batterie. Branchez-le : s'il s'éteint en cours de route, le lecteur cible reste inachevé.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

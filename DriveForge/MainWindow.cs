@@ -705,6 +705,7 @@ public partial class MainWindow : Window, IComponentConnector
 		// cannot apply, which made a bare read honest — but one shape for every option beats two.
 		if (Offered(BitLockerCheck) && !HostEditionCanTurnOnBitLocker()) body += "\n\n" + L("BitLockerEditionWarn");
 
+		body += BatteryWarning();   // a laptop that runs flat half way leaves the target unfinished
 		if (MessageBox.Show(body, L("CoTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
 			return false;
 		// Last line of defence: make sure the drive at this number is still the exact one the user reviewed.

@@ -427,6 +427,7 @@ public partial class MainWindow
 			["MvMbrSector"] = "Bu MBR diski {0} baytlık sektörler kullanıyor; böyle bir diskte bölüm taşıma desteklenmiyor. Hiçbir şey değiştirilmedi.",
 			["StgCancelDiskChanged"] = "İptal edildi (hedef disk değişti).",
 			["OpStoppedUntouched"] = "İsteğiniz üzerine, hedef diskte herhangi bir şey silinmeden veya yazılmadan önce durduruldu.",
+			["ErrVss"] = "Windows sürücünün anlık görüntüsünü oluşturamadı (kod {0}). {1}", ["VssDenied"] = "Erişim reddedildi. DriveForge'u yönetici olarak çalıştırın.", ["VssUnsupported"] = "Bu birim için anlık görüntü kullanılamıyor.", ["VssSpace"] = "Anlık görüntü için yeterli boş alan yok. Yer açıp yeniden deneyin.", ["VssTooMany"] = "Birimde zaten izin verilen en fazla sayıda anlık görüntü var. Eski geri yükleme noktalarını silip yeniden deneyin.", ["VssBusy"] = "Başka bir program anlık görüntü oluşturuyor. Bitmesini bekleyip yeniden deneyin.", ["VssProvider"] = "Anlık görüntü sağlayıcısı hata verdi. Bilgisayarı yeniden başlatıp deneyin.", ["VssOther"] = "Bilgisayarı yeniden başlatıp deneyin.", ["BatteryWarn"] = "Bu bilgisayar pille çalışıyor. Fişe takın: işlem ortasında kapanırsa hedef sürücü yarım kalır.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

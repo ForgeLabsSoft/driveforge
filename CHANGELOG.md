@@ -9,6 +9,9 @@ touched.
 
 ### Fixed
 
+- **A snapshot refused because another one was being made is now tried again**, and every other snapshot
+  failure says what is wrong instead of giving only a number.
+- **A warning when the computer is running on battery**, before a drive is erased.
 - **Every log line is now also written to a file as it happens**, in %LocalAppData%\DriveForge\logs (the
   last 20 sessions are kept), so a power cut or a forced close no longer takes the log with it.
 - **A failed block is retried when writing an image to a drive**, instead of one dropped USB write ending the
