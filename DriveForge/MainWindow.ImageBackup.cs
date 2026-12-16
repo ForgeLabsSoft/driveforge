@@ -1030,33 +1030,32 @@ public partial class MainWindow
 			string args = verb + " " + QuoteArgument(sourceRoot.TrimEnd('\\') + "\\.") + " " + QuoteArgument(capturePath) +
 				" " + QuoteArgument(imageName) + " " + QuoteArgument("Created by DriveForge") +
 				(incremental ? "" : " --compress=LZX") + " --threads=" + threads + " --config=" + QuoteArgument(captureConfigPath) + " --check";
-			using (var pollCts = new CancellationTokenSource())
+			// The bar and "Remaining" follow the byte counts wimlib prints, which are real totals of the data to read.
+			_progressBand = (14.0, 82.0); _progressFixedTotal = true;
+			try { await RunProcessAsync(wimlibPath, args); }
+			catch (Exception wex) when (!incremental && !stopRequested && IsWimlibReadFailure(wex))
 			{
-				Task poll = PollFileSizeProgressAsync(capturePath, pollCts.Token);
-				try { await RunProcessAsync(wimlibPath, args); }
-				catch (Exception wex) when (!incremental && !stopRequested && IsWimlibReadFailure(wex))
-				{
-					// Real-time antivirus blocks the third-party wimlib exe from reading a file, so wimlib aborts the
-					// whole capture (exit 47). DISM is a signed Windows component that AV trusts — and it warns+skips a
-					// file it can't read instead of aborting — so retry the full capture with DISM (LZX /Compress:max
-					// matches the wimlib backup's compression). Same rationale as the clone's Microsoft engine.
-					Log("wimlib capture failed to read a file (exit 47 — usually real-time antivirus blocking its reads). Retrying with the Microsoft engine (DISM), which antivirus trusts and which skips unreadable files.");
-					SetStage(L("StgRetryBackupMs"), 12.0);
-					TryDeleteFile(capturePath);   // drop wimlib's incomplete partial before DISM writes a fresh one
-					usedDismFallback = true;
-					await RunProcessAsync("dism.exe",
-						"/Capture-Image /ImageFile:" + QuoteArgument(capturePath) +
-						" /CaptureDir:" + sourceRoot.TrimEnd('\\') + "\\" +
-						" /Name:" + QuoteArgument(imageName) +
-						" /ConfigFile:" + QuoteArgument(captureConfigPath) + " /Compress:max /CheckIntegrity");
-					Log("DISM backup capture completed.");
-				}
-				finally { pollCts.Cancel(); try { await poll; } catch { } TryDeleteFile(captureConfigPath); }
+				// Real-time antivirus blocks the third-party wimlib exe from reading a file, so wimlib aborts the
+				// whole capture (exit 47). DISM is a signed Windows component that AV trusts — and it warns+skips a
+				// file it can't read instead of aborting — so retry the full capture with DISM (LZX /Compress:max
+				// matches the wimlib backup's compression). Same rationale as the clone's Microsoft engine.
+				Log("wimlib capture failed to read a file (exit 47 — usually real-time antivirus blocking its reads). Retrying with the Microsoft engine (DISM), which antivirus trusts and which skips unreadable files.");
+				SetStage(L("StgRetryBackupMs"), 12.0);
+				TryDeleteFile(capturePath);   // drop wimlib's incomplete partial before DISM writes a fresh one
+				usedDismFallback = true;
+				await RunProcessAsync("dism.exe",
+					"/Capture-Image /ImageFile:" + QuoteArgument(capturePath) +
+					" /CaptureDir:" + sourceRoot.TrimEnd('\\') + "\\" +
+					" /Name:" + QuoteArgument(imageName) +
+					" /ConfigFile:" + QuoteArgument(captureConfigPath) + " /Compress:max /CheckIntegrity");
+				Log("DISM backup capture completed.");
 			}
+			finally { TryDeleteFile(captureConfigPath); }
 
 			// Read-back verify BEFORE trusting the image. A full capture is verified in its temp file and only then
 			// atomically swapped over the old backup; an incremental append is verified in place.
-			SetStage(L("StgVerifyBackup"), 92.0);
+			SetStage(L("StgVerifyBackup"), 82.0);
+			_progressBand = (82.0, 99.0); _verifyExpectedGiB = progressTotalGiB; progressDoneGiB = 0.0; _speedWindow.Clear(); progressSpeedMb = 0.0;
 			if (!await WimIsValidAsync(wimlibPath, capturePath))
 			{
 				if (!incremental) TryDeleteFile(capturePath);   // discard the bad new image; the existing backup is left untouched
@@ -1135,22 +1134,11 @@ public partial class MainWindow
 			// Dead run: keep the partial bar, drop the phantom countdown (see the wipe flow).
 			_progressNoEta = true;
 			if (failed) UpdateProgressStats();
-			_progressNoEta = false;
+			_progressNoEta = false; _progressFixedTotal = false;
 			if (!string.IsNullOrWhiteSpace(shadowDosTarget)) UnmapSnapshotDrive(shadowLetter, shadowDosTarget);
 			if (shadowCopy != null) await DeleteShadowCopyAsync(shadowCopy.Id);
 			ClearLiveSnapshot();   // this finally did the work; nothing is left for the close path to undo
 			SetBusy(busy: false);
-		}
-	}
-
-	private async Task PollFileSizeProgressAsync(string path, CancellationToken token)
-	{
-		while (!token.IsCancellationRequested)
-		{
-			try { if (File.Exists(path)) Volatile.Write(ref _progressDoneBytes, new FileInfo(path).Length); }
-			catch { }
-			try { await Task.Delay(1500, token); }
-			catch (TaskCanceledException) { break; }
 		}
 	}
 

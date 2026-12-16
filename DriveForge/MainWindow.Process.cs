@@ -418,10 +418,13 @@ public partial class MainWindow
 			// "Remaining" time and the bar reflect the actual bytes left, not a guess.
 			progressTotalGiB = ConvertToGiB(archiving.Groups["total"].Value, archiving.Groups["totalUnit"].Value);
 			double dataPercent = progressDoneGiB / Math.Max(progressTotalGiB, 1.0);
-			ProgressBar.Value = Math.Max(40.0, Math.Min(82.0, 40.0 + dataPercent * 42.0));
+			var (lo, hi) = _progressBand ?? (40.0, 82.0);
+			ProgressBar.Value = Math.Max(ProgressBar.Value, lo + Math.Min(1.0, dataPercent) * (hi - lo));
 			UpdateProgressStats();
 			return;
 		}
+		// Closing step of a capture: its own 0-100 % must not be read as the progress of the whole operation.
+		if (line.StartsWith("Calculating integrity table", StringComparison.OrdinalIgnoreCase)) return;
 		Match scanned = Regex.Match(line, @"(?<value>\d+(?:\.\d+)?)\s*(?<unit>GiB|MiB)\s+scanned", RegexOptions.IgnoreCase);
 		if (scanned.Success)
 		{

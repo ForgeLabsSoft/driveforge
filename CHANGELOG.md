@@ -30,6 +30,7 @@ touched.
 - **Backup, VHDX export and disk images refuse a FAT32 destination up front** when the file would pass 4 GB.
 - **Moving an NTFS or FAT partition now updates the start position in its boot sector**, so a moved boot partition is not left pointing at its old place.
 - **Scripts and settings files read by elevated tools are now written to a folder only administrators can change**, not to the user's temp folder.
+- **Backup progress and "Remaining" now follow the amounts the compression tool reports**, instead of the size of the file being written compared with a guess. The check after writing moves the bar too.
 - **Esc closes the chooser and input windows**, and Enter confirms the input window.
 
 ### Added
