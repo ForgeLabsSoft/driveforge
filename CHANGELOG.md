@@ -34,6 +34,9 @@ touched.
 - **Cloning, restoring and VHDX export got the same treatment**: where the files are written by wimlib, progress follows the bytes it reports; where they are not, the paging and hibernation files are no longer counted in the total, and the bar no longer jumps ahead at the start of the copy.
 - **Making a portable Windows from an image no longer switches off third-party antivirus in it.** It was done for a first-boot repair that no longer exists, and the antivirus stayed off.
 - **The progress line says what its numbers are** ("data" or "checked"), in all languages.
+- **Pause now holds the ISO checksum calculation**, which used to keep running.
+- **The list of what is on a drive**, in the confirmation before writing to it, is translated, and volume names with accents show correctly.
+- **Dropping an image file on the window** in the internal-clone or backup view now switches to installing from that image.
 - **Esc closes the chooser and input windows**, and Enter confirms the input window.
 
 ### Added

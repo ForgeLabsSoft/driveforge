@@ -347,7 +347,7 @@ public partial class MainWindow : Window, IComponentConnector
 		// that can actually use it rather than leaving it on whatever was selected.
 		else if (dropped is ".img" or ".bin" or ".raw" or ".dd")
 			ModeBox.SelectedIndex = ModeWriteIsoImage;
-		else if (ModeBox.SelectedIndex == ModeCloneCurrentWindows)
+		else if (ModeBox.SelectedIndex is ModeCloneCurrentWindows or ModeCloneInternal or ModeBackupImage)
 			ModeBox.SelectedIndex = ModeInstallFromImage;
 		sourcePath = file;
 		SourcePathBox.Text = file;
@@ -782,29 +782,31 @@ public partial class MainWindow : Window, IComponentConnector
 	{
 		try
 		{
+			// The script reports facts only ("V|letter|size|used|label" or "P|size"); the words are added here,
+			// in the chosen language. UTF-8 output, or a volume label with accents arrives garbled.
 			string script =
+				"[Console]::OutputEncoding=[Text.Encoding]::UTF8;" +
 				"$p = Get-Partition -DiskNumber " + diskNumber + " -ErrorAction SilentlyContinue;" +
 				"if(-not $p){ 'EMPTY'; return };" +
-				"$any=$false;" +
 				"foreach($x in $p){" +
 				" $v = $null; if($x.DriveLetter){ $v = Get-Volume -DriveLetter $x.DriveLetter -ErrorAction SilentlyContinue };" +
-				" if($v){ $any=$true;" +
-				"  $lbl = if($v.FileSystemLabel){ $v.FileSystemLabel } else { 'No label' };" +
-				"  $used = [math]::Round(($v.Size-$v.SizeRemaining)/1GB,1);" +
-				"  $tot = [math]::Round($v.Size/1GB,1);" +
-				"  '   ' + $x.DriveLetter + \": '\" + $lbl + \"' - \" + $tot + ' GB (' + $used + ' GB used)'" +
-				" } elseif($x.Size -gt 64MB){ $any=$true; '   Partition - ' + [math]::Round($x.Size/1GB,1) + ' GB (no drive letter)' }" +
-				"};" +
-				"if(-not $any){ 'A partition with no readable Windows volume.' }";
-			string outp = await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(script));
-			outp = outp.Trim();
-			if (string.IsNullOrWhiteSpace(outp) || outp == "EMPTY")
-				return "   (empty or unformatted — no partitions)";
-			return outp;
+				" if($v){ 'V|' + $x.DriveLetter + '|' + [math]::Round($v.Size/1GB,1) + '|' + [math]::Round(($v.Size-$v.SizeRemaining)/1GB,1) + '|' + $v.FileSystemLabel }" +
+				" elseif($x.Size -gt 64MB){ 'P|' + [math]::Round($x.Size/1GB,1) }" +
+				"}";
+			string outp = (await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(script))).Trim();
+			if (outp == "EMPTY") return "   " + L("DiskEmpty");
+			var lines = new List<string>();
+			foreach (string line in outp.Split('\n'))
+			{
+				string[] f = line.Trim().Split('|', 5);
+				if (f.Length == 5 && f[0] == "V") lines.Add("   " + string.Format(L("DiskVolume"), f[1], f[4].Length > 0 ? f[4] : L("DiskNoLabel"), f[2], f[3]));
+				else if (f.Length == 2 && f[0] == "P") lines.Add("   " + string.Format(L("DiskPartNoLetter"), f[1]));
+			}
+			return lines.Count > 0 ? string.Join("\n", lines) : "   " + L("DiskNoVolume");
 		}
 		catch
 		{
-			return "   (could not read the drive's contents)";
+			return "   " + L("DiskUnreadable");
 		}
 	}
 
@@ -869,7 +871,7 @@ public partial class MainWindow : Window, IComponentConnector
 				int lastPct = -1;
 				while ((read = fs.Read(buf, 0, buf.Length)) > 0)
 				{
-					if (stopRequested) throw new StoppedException(L("OpStopped"));
+					if (!WaitWhilePaused()) throw new StoppedException(L("OpStopped"));
 					sha.TransformBlock(buf, 0, read, null, 0);
 					done += read;
 					int pct = total > 0 ? (int)(done * 100 / total) : 0;
