@@ -25,7 +25,7 @@ internal static class SmartQuery
 $out = @(Get-Disk | Sort-Object Number | ForEach-Object {
   $d = $_
   $p = $phys | Where-Object { $_.DeviceId -eq [string]$d.Number } | Select-Object -First 1
-  if (-not $p) { $p = $phys | Where-Object { $_.FriendlyName -eq $d.FriendlyName } | Select-Object -First 1 }
+  if (-not $p) { $same = @($phys | Where-Object { $_.FriendlyName -eq $d.FriendlyName }); if ($same.Count -eq 1) { $p = $same[0] } }
   $c = $null
   $status = 'none'
   if ($p) {
