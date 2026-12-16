@@ -912,6 +912,19 @@ public partial class MainWindow
 		catch { return null; }
 	}
 
+	// Points one table entry at the partition's new place, rewrites both copies of the table and the start position
+	// recorded inside the volume. Call only after the data has been copied.
+	private void WriteMovedGptEntry(int diskNumber, GptInfo g, int entryIndex, long newFirst, long count)
+	{
+		int entryBase = entryIndex * g.EntrySize;
+		WriteInt64(g.Entries, entryBase + 32, newFirst);
+		WriteInt64(g.Entries, entryBase + 40, newFirst + count - 1);
+		FixGptHeaderCrc(g.PrimaryHeader, g.Entries, g.HeaderSize);
+		FixGptHeaderCrc(g.BackupHeader, g.Entries, (int)BitConverter.ToUInt32(g.BackupHeader, 12));
+		WriteGpt(diskNumber, g);
+		UpdateHiddenSectors(diskNumber, newFirst, count, g.SectorSize);
+	}
+
 	private async Task MoveGptFlow(DiskItem disk)
 	{
 		GptInfo g;
@@ -983,7 +996,6 @@ public partial class MainWindow
 			progressTotalGiB = 0.0; progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
 			operationStopwatch.Restart(); operationTimer.Start();
 			await RunDiskpartAsync(DiskpartScript.OfflineDisk(disk.Number));
-			int entryBase = p.idx * g.EntrySize;
 			int conv = g.SectorSize / 512;
 			long src512 = p.first * conv, cnt512 = count * conv, dst512 = newFirst * conv;
 			int dn = disk.Number;
@@ -992,12 +1004,7 @@ public partial class MainWindow
 			{
 				if (!RawMovePartition(dn, src512, cnt512, dst512, pr => Dispatcher.Invoke(() => ProgressBar.Value = pr))) return false;
 				_lastMovePhase = "table";
-				WriteInt64(g.Entries, entryBase + 32, newFirst);
-				WriteInt64(g.Entries, entryBase + 40, newLast);
-				FixGptHeaderCrc(g.PrimaryHeader, g.Entries, g.HeaderSize);
-				FixGptHeaderCrc(g.BackupHeader, g.Entries, (int)BitConverter.ToUInt32(g.BackupHeader, 12));
-				WriteGpt(dn, g);
-				UpdateHiddenSectors(dn, newFirst, count, g.SectorSize);
+				WriteMovedGptEntry(dn, g, p.idx, newFirst, count);
 				return true;
 			});
 			await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number));

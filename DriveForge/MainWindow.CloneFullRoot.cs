@@ -489,7 +489,7 @@ public partial class MainWindow
 			// The raw engine now preserves ACLs, hardlinks and the copied AppX state (registry hives + package files)
 			// faithfully — like the WIM/DISM image apply — so it uses faithfulMode too: skip the AppX re-registration
 			// (which reset the ms-screenclip URI association) and leave antivirus working (no Re-Enable script needed).
-			st.RegistryOutput = await ApplyPortableRegistrySettingsToRealCloneAsync(st.RealWindowsFolder, st.OptBypassRequirements, st.OptBypassAccount, faithfulMode: true, portableMode: !st.OptInternalTarget, keepHostDisksOffline: !st.OptInternalTarget);
+			st.RegistryOutput = await ApplyPortableRegistrySettingsToRealCloneAsync(st.RealWindowsFolder, st.OptBypassRequirements, st.OptBypassAccount, portableMode: !st.OptInternalTarget, keepHostDisksOffline: !st.OptInternalTarget);
 			st.RegistryOk = !st.RegistryOutput.Contains("FAILED", StringComparison.OrdinalIgnoreCase);
 			if (!st.RegistryOk)
 			{

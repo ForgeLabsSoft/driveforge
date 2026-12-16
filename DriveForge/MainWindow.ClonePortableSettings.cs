@@ -88,27 +88,20 @@ public partial class MainWindow
 		catch { return null; }
 	}
 
-	private async Task<string> ApplyPortableRegistrySettingsToRealCloneAsync(string windowsFolder, bool bypassRequirements, bool bypassAccount, bool faithfulMode = false, bool portableMode = true, bool keepHostDisksOffline = false)
+	private async Task<string> ApplyPortableRegistrySettingsToRealCloneAsync(string windowsFolder, bool bypassRequirements, bool bypassAccount, bool portableMode = true, bool keepHostDisksOffline = false)
 	{
-		// faithfulMode: the clone was produced by a WIM/image apply that preserves ACLs, hardlinks and the
-		// AppX state perfectly (a faithful clone), so the whole first-boot AppX repair subsystem — and the
-		// temporary antivirus disabling that exists only to let that repair run — are NOT needed and are skipped.
-		// We still apply the portable-OS settings and the universal-hardware boot drivers.
+		// The clone is a faithful image apply (ACLs, hardlinks and app state kept), so only the portable-OS settings
+		// and the universal-hardware boot drivers are applied.
 		StringBuilder output = new StringBuilder();
 		string configRoot = Path.Combine(windowsFolder, "System32", "config");
 		string systemHive = Path.Combine(configRoot, "SYSTEM");
 		string softwareHive = Path.Combine(configRoot, "SOFTWARE");
-		if (!faithfulMode)
-		{
-			output.AppendLine(CreateFirstBootAppRepairFiles(windowsFolder));
-		}
-		output.AppendLine(await ApplySystemPortableSettingsAsync(systemHive, bypassRequirements, faithfulMode, portableMode, keepHostDisksOffline));
-		output.AppendLine(await ApplySoftwarePortableSettingsAsync(softwareHive, bypassAccount, faithfulMode));
-		output.AppendLine(await ApplyUserProfileRunOnceAppRepairAsync(windowsFolder));
+		output.AppendLine(await ApplySystemPortableSettingsAsync(systemHive, bypassRequirements, portableMode, keepHostDisksOffline));
+		output.AppendLine(await ApplySoftwarePortableSettingsAsync(softwareHive, bypassAccount));
 		return output.ToString();
 	}
 
-	private async Task<string> ApplySystemPortableSettingsAsync(string systemHive, bool bypassRequirements, bool faithfulMode = false, bool portableMode = true, bool keepHostDisksOffline = false)
+	private async Task<string> ApplySystemPortableSettingsAsync(string systemHive, bool bypassRequirements, bool portableMode = true, bool keepHostDisksOffline = false)
 	{
 		StringBuilder output = new StringBuilder();
 		string hiveName = "DriveForgeRealCloneSYSTEM" + Guid.NewGuid().ToString("N");
@@ -156,34 +149,12 @@ public partial class MainWindow
 				// Disable crash dump only for portable drives (avoids multi-GB MEMORY.DMP on a USB); keep it for internal.
 				if (portableMode)
 					await RunProcessAsync("reg.exe", "add " + QuoteArgument(hiveRoot + "\\" + controlSet + "\\Control\\CrashControl") + " /v CrashDumpEnabled /t REG_DWORD /d 0 /f");
-				// Register DriveForgeRepairSvc as a delayed-auto-start Windows Service.
-				// Runs at boot AS SYSTEM (before any user logs in) to silently re-register system AppX packages.
-				// Skipped in faithfulMode: a WIM-applied clone keeps AppX state intact, so no repair is needed.
-				if (!faithfulMode)
-				{
-					string svcKey = hiveRoot + "\\" + controlSet + "\\Services\\DriveForgeRepairSvc";
-					string svcImagePath = "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File \"C:\\ProgramData\\DriveForge\\DriveForgeRepairSvc.ps1\"";
-					await RunProcessAsync("reg.exe", "add " + QuoteArgument(svcKey) + " /v Type          /t REG_DWORD    /d 16     /f");  // SERVICE_WIN32_OWN_PROCESS
-					await RunProcessAsync("reg.exe", "add " + QuoteArgument(svcKey) + " /v Start         /t REG_DWORD    /d 2      /f");  // SERVICE_AUTO_START
-					await RunProcessAsync("reg.exe", "add " + QuoteArgument(svcKey) + " /v ErrorControl  /t REG_DWORD    /d 0      /f");  // SERVICE_ERROR_IGNORE
-					await RunProcessAsync("reg.exe", "add " + QuoteArgument(svcKey) + " /v DelayedAutoStart /t REG_DWORD  /d 1      /f");  // start after boot settled
-					await RunProcessAsync("reg.exe", "add " + QuoteArgument(svcKey) + " /v ObjectName    /t REG_SZ       /d LocalSystem /f");
-					await RunProcessAsync("reg.exe", "add " + QuoteArgument(svcKey) + " /v DisplayName   /t REG_SZ       /d " + QuoteArgument("DriveForge First Boot Repair") + " /f");
-					await RunProcessAsync("reg.exe", "add " + QuoteArgument(svcKey) + " /v ImagePath     /t REG_EXPAND_SZ /d " + QuoteArgument(svcImagePath) + " /f");
-				}
 				// Universal-hardware boot: force inbox storage + USB drivers to boot-start so this clone
 				// can boot on a DIFFERENT PC, not just the one it was cloned from (universal-hardware boot).
 				await ApplyUniversalBootStorageDriversAsync(hiveRoot, controlSet);
 			}
 			if (keepHostDisksOffline)
 				output.AppendLine(await KeepHostDisksOfflineAsync(hiveRoot, controlSets, (Path.GetPathRoot(systemHive) ?? " ")[0]));
-			// Temporarily disable third-party antivirus only when the first-boot repair needs it disabled (a
-			// generated Re-Enable-Antivirus.cmd restores it). faithfulMode leaves antivirus fully working.
-			if (!faithfulMode)
-			{
-				string realCloneRoot = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(systemHive) ?? "", "..", "..", ".."));
-				await NeutralizeAntivirusInHiveAsync(hiveRoot, controlSets, realCloneRoot, autoRestoreInstalled: true);
-			}
 			if (bypassRequirements)
 			{
 				string labConfig = hiveRoot + "\\Setup\\LabConfig";
@@ -220,7 +191,7 @@ public partial class MainWindow
 		return output.ToString();
 	}
 
-	private async Task<string> ApplySoftwarePortableSettingsAsync(string softwareHive, bool bypassAccount, bool faithfulMode = false)
+	private async Task<string> ApplySoftwarePortableSettingsAsync(string softwareHive, bool bypassAccount)
 	{
 		StringBuilder output = new StringBuilder();
 		string hiveName = "DriveForgeRealCloneSOFTWARE" + Guid.NewGuid().ToString("N");
@@ -240,22 +211,6 @@ public partial class MainWindow
 			if (bypassAccount)
 			{
 				await RunProcessAsync("reg.exe", "add " + QuoteArgument(hiveRoot + "\\Microsoft\\Windows\\CurrentVersion\\OOBE") + " /v BypassNRO /t REG_DWORD /d 1 /f");
-			}
-			// Per-user first-boot AppX repair via ACTIVE SETUP — the standard Microsoft mechanism that
-			// runs a command once per user at first interactive logon, BEFORE Explorer starts (so package
-			// re-registration never hits "currently in use"). This replaces the old Winlogon\Shell +
-			// SetupScreen.ps1 + Startup VBS chain, which used intrusive shell-replacement and hidden-startup
-			// techniques that security software may flag and quarantine together with its RunOnce
-			// autostart. Active Setup is a standard, non-intrusive mechanism, and a single HKLM entry automatically
-			// covers every existing and future user profile (no per-user NTUSER.DAT editing needed).
-			if (!faithfulMode)
-			{
-				string activeSetupKey = hiveRoot + "\\Microsoft\\Active Setup\\Installed Components\\{B8E7A1F4-9C3D-4E5A-8F2B-1D6C7A9E4B30}";
-				string stubPath = "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"C:\\ProgramData\\DriveForge\\FirstBootAppRepair.ps1\" -UserMode";
-				await RunProcessAsync("reg.exe", "add " + QuoteArgument(activeSetupKey) + " /ve /t REG_SZ /d " + QuoteArgument("DriveForge First Boot App Repair") + " /f");
-				await RunProcessAsync("reg.exe", "add " + QuoteArgument(activeSetupKey) + " /v Version /t REG_SZ /d 1 /f");
-				await RunProcessAsync("reg.exe", "add " + QuoteArgument(activeSetupKey) + " /v StubPath /t REG_EXPAND_SZ /d " + QuoteArgument(stubPath) + " /f");
-				output.AppendLine(await QueryRegistryValueForReportAsync(activeSetupKey, "StubPath"));
 			}
 			// Defensive: strip the legacy RunOnce trigger if a previous build wrote it (it pointed at the
 			// now-removed SetupScreen.ps1, so it would only spawn an error on first logon).
@@ -347,97 +302,6 @@ public partial class MainWindow
 		"PSHost", "PavFnSvr", "PavPrSrv", "PSANHost", "NanoServiceMain"
 	};
 
-	// Disable every third-party-AV service that exists in the offline SYSTEM hive (across all control sets)
-	// and emit a Re-Enable-Antivirus.cmd onto the clone so the user can restore exact original Start values
-	// later. Captures each service's original Start so re-enabling is a faithful restore, not a guess.
-	private async Task NeutralizeAntivirusInHiveAsync(string hiveRoot, IReadOnlyList<string> controlSets, string cloneRoot, bool autoRestoreInstalled)
-	{
-		var restored = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); // service -> original Start
-		var toDisable = new List<string>(); // full service keys that exist AND whose original Start we captured
-		// Pass 1: capture the original Start for every AV service present. We ONLY disable what we can restore.
-		foreach (string controlSet in controlSets)
-		{
-			string servicesPrefix = hiveRoot + "\\" + controlSet + "\\Services\\";
-			foreach (string service in AntivirusBootServices)
-			{
-				string serviceKey = servicesPrefix + service;
-				ProcessResult query = await RunProcessInternalAsync("reg.exe", "query " + QuoteArgument(serviceKey) + " /v Start");
-				if (query.ExitCode != 0)
-				{
-					continue; // this AV is not on the image
-				}
-				Match m = Regex.Match(query.Output, @"Start\s+REG_DWORD\s+0x([0-9a-fA-F]+)", RegexOptions.IgnoreCase);
-				if (!m.Success)
-				{
-					// Can't read the original value -> can't faithfully restore it -> don't disable it.
-					Log("Antivirus neutralization: could not read the original Start value for '" + service + "'; leaving it enabled to avoid an unrecoverable disable.");
-					continue;
-				}
-				if (!restored.ContainsKey(service)) { restored[service] = Convert.ToInt32(m.Groups[1].Value, 16); }
-				toDisable.Add(serviceKey); // 4 = SERVICE_DISABLED, applied below only after the restore scripts exist
-			}
-		}
-		if (restored.Count == 0)
-		{
-			Log("Antivirus neutralization: no third-party AV services found on the image (nothing to disable).");
-			return;
-		}
-		if (!autoRestoreInstalled)
-		{
-			// This path (e.g. Windows To Go from a WIM) installs no SYSTEM first-boot service to re-enable AV and
-			// runs no first-boot AppX repair that needs AV off — so leave AV ENABLED rather than disable it forever.
-			Log($"Antivirus neutralization: found {restored.Count} AV service(s) but left them ENABLED — this path has no automatic re-enable mechanism.");
-			return;
-		}
-		try
-		{
-			string repairFolder = Path.Combine(cloneRoot, "ProgramData", "DriveForge");
-			Directory.CreateDirectory(repairFolder);
-			StringBuilder cmd = new StringBuilder();
-			cmd.AppendLine("@echo off");
-			cmd.AppendLine("REM Re-enables the antivirus that DriveForge disabled on this clone so the first-boot");
-			cmd.AppendLine("REM app repair could run. Run as Administrator, then reboot. (Or just reinstall your AV.)");
-			cmd.AppendLine("net session >nul 2>&1 || (echo Right-click this file and choose \"Run as administrator\". & pause & exit /b)");
-			foreach (KeyValuePair<string, int> kv in restored)
-			{
-				cmd.AppendLine("reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Services\\" + kv.Key + "\" /v Start /t REG_DWORD /d " + kv.Value + " /f >nul 2>&1");
-			}
-			cmd.AppendLine("echo Antivirus services restored. Reboot to re-activate protection.");
-			cmd.AppendLine("pause");
-			string cmdPath = Path.Combine(repairFolder, "Re-Enable-Antivirus.cmd");
-			File.WriteAllText(cmdPath, cmd.ToString(), Encoding.ASCII);
-			// Also drop a copy on the all-users Desktop so the user can find it easily.
-			string publicDesktop = Path.Combine(cloneRoot, "Users", "Public", "Desktop");
-			if (Directory.Exists(publicDesktop))
-			{
-				File.WriteAllText(Path.Combine(publicDesktop, "Re-Enable-Antivirus.cmd"), cmd.ToString(), Encoding.ASCII);
-			}
-			// Non-interactive twin used by the first-boot SYSTEM service to re-enable the antivirus
-			// AUTOMATICALLY and UNCONDITIONALLY (no admin-check, no pause) regardless of whether the AppX
-			// repair succeeded. Changing a service's Start value takes effect on the next reboot.
-			StringBuilder auto = new StringBuilder();
-			auto.AppendLine("@echo off");
-			auto.AppendLine("REM Auto-restore of the third-party antivirus DriveForge temporarily disabled on this clone.");
-			foreach (KeyValuePair<string, int> kv in restored)
-			{
-				auto.AppendLine("reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Services\\" + kv.Key + "\" /v Start /t REG_DWORD /d " + kv.Value + " /f >nul 2>&1");
-			}
-			File.WriteAllText(Path.Combine(repairFolder, "Restore-Antivirus-Auto.cmd"), auto.ToString(), Encoding.ASCII);
-		}
-		catch (Exception ex)
-		{
-			// If we cannot lay down the auto-restore, do NOT disable anything — never leave AV off with no way back.
-			Log("Antivirus neutralization: restore script not written, so the disable was skipped entirely: " + ex.Message);
-			return;
-		}
-		// Restore scripts are in place — only now is it safe to commit the disable.
-		foreach (string serviceKey in toDisable)
-		{
-			await RunProcessAsync("reg.exe", "add " + QuoteArgument(serviceKey) + " /v Start /t REG_DWORD /d 4 /f", allowFailure: true);
-		}
-		Log($"Antivirus neutralization: disabled {restored.Count} third-party AV service(s) on the clone so first-boot repair is not blocked. The clone's SYSTEM first-boot service re-enables them automatically and unconditionally (takes effect after a reboot); a manual Re-Enable-Antivirus.cmd is also placed on the clone Desktop as a fallback.");
-	}
-
 	private async Task MarkPortableWindowsAsync(char windowsLetter)
 	{
 		string value = $"{windowsLetter}:\\Windows\\System32\\config\\SYSTEM";
@@ -464,8 +328,6 @@ public partial class MainWindow
 				// Universal-hardware boot: force inbox storage + USB drivers to boot-start (portable Windows on any PC).
 				await ApplyUniversalBootStorageDriversAsync(hiveRoot, controlSet);
 			}
-			// Neutralize any third-party antivirus on the clone so the first-boot AppX repair runs unblocked.
-			await NeutralizeAntivirusInHiveAsync(hiveRoot, new[] { "ControlSet001", "ControlSet002" }, $"{windowsLetter}:\\", autoRestoreInstalled: false);
 			Log("PortableOperatingSystem, SAN policy, portable sleep, service timeout, and crash-dump settings applied.");
 		}
 		finally

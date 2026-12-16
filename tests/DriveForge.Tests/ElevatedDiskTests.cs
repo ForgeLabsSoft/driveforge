@@ -203,6 +203,43 @@ public sealed class ElevatedDiskTests
 		finally { File.Delete(script); Directory.Delete(folder); }
 	}
 
+	[ElevatedFact]
+	public void MovedGptPartitionStillMountsOnA512ByteDisk() => MoveGpt(512);
+
+	[ElevatedFact]
+	public void MovedGptPartitionStillMountsOnA4KSectorDisk() => MoveGpt(4096);
+
+	private void MoveGpt(int sectorSize) => Sta(() =>
+	{
+		using var disk = new VirtualNtfs(1024, sectorSize, gptPartitionMegabytes: 400);
+		var content = new byte[3_000_000];
+		new Random(5).NextBytes(content);
+		File.WriteAllBytes(disk.Root + "kept.bin", content);
+		disk.Flush();
+		long offset = long.Parse(Ps($"$p = Get-Partition -DriveLetter {disk.Letter}; Set-Disk -Number {disk.Number} -IsOffline $true; $p.Offset").Trim());
+
+		object window = NewWindow();
+		Assert.True((bool)Invoke(window, "IsGptDisk", disk.Number), "not recognised as GPT");
+		object gpt = Invoke(window, "ReadGpt", disk.Number);
+		Assert.True((bool)Field(gpt, "Verified"), "checksums of the existing table do not verify");
+		var entries = (byte[])Field(gpt, "Entries");
+		int entrySize = (int)Field(gpt, "EntrySize"), count = (int)Field(gpt, "NumEntries");
+		int index = Enumerable.Range(0, count).Single(i => BitConverter.ToInt64(entries, i * entrySize + 32) == offset / sectorSize);
+		long first = offset / sectorSize, sectors = BitConverter.ToInt64(entries, index * entrySize + 40) - first + 1;
+		long newFirst = first + 100L * 1048576 / sectorSize, conv = sectorSize / 512;
+		Assert.True((bool)Invoke(window, "RawMovePartition", disk.Number, first * conv, sectors * conv, newFirst * conv, (Action<int>)(_ => { })));
+		Invoke(window, "WriteMovedGptEntry", disk.Number, gpt, index, newFirst, sectors);
+
+		string after = Ps($"Set-Disk -Number {disk.Number} -IsOffline $false; Update-Disk -Number {disk.Number}; " +
+			$"$p = Get-Partition -DiskNumber {disk.Number} | Where-Object Type -eq 'Basic'; " +
+			"if (-not $p.DriveLetter) { $p | Add-PartitionAccessPath -AssignDriveLetter; $p = $p | Get-Partition }; " +
+			"\"$($p.DriveLetter)|$($p.Offset)\"").Trim();
+		_out.WriteLine($"{sectorSize}-byte sectors, after the move: {after}");
+		Assert.Equal(newFirst * sectorSize, long.Parse(after.Split('|')[1]));
+		Assert.Equal(content, File.ReadAllBytes(after[0] + @":\kept.bin"));
+		Run("chkdsk.exe", after[0] + ":");
+	});
+
 	// ---- helpers ------------------------------------------------------------------------------------------------
 
 	private static object NewWindow() => Activator.CreateInstance(typeof(MainWindow))!;
@@ -250,7 +287,7 @@ public sealed class ElevatedDiskTests
 		public long Size { get; }
 		public string Root => Letter + ":\\";
 
-		public VirtualNtfs(int megabytes, int sectorSize, int mbrPartitionMegabytes = 0)
+		public VirtualNtfs(int megabytes, int sectorSize, int mbrPartitionMegabytes = 0, int gptPartitionMegabytes = 0)
 		{
 			CreateVhdx(_path, megabytes * 1024L * 1024, sectorSize);
 			try
@@ -259,7 +296,7 @@ public sealed class ElevatedDiskTests
 $d = Get-DiskImage -ImagePath '{_path}' | Get-Disk
 if ([string]$d.BusType -ne 'File Backed Virtual') {{ throw 'not a virtual disk' }}
 Initialize-Disk -Number $d.Number -PartitionStyle {(mbrPartitionMegabytes > 0 ? "MBR" : "GPT")}
-$p = New-Partition -DiskNumber $d.Number {(mbrPartitionMegabytes > 0 ? "-Size " + mbrPartitionMegabytes + "MB" : "-UseMaximumSize")} -AssignDriveLetter
+$p = New-Partition -DiskNumber $d.Number {(mbrPartitionMegabytes + gptPartitionMegabytes > 0 ? "-Size " + (mbrPartitionMegabytes + gptPartitionMegabytes) + "MB" : "-UseMaximumSize")} -AssignDriveLetter
 Format-Volume -Partition $p -FileSystem NTFS -Confirm:$false | Out-Null
 ""$($p.DriveLetter)|$($d.Number)|$($d.Size)""").Trim().Split('|');
 				Letter = r[0][0];

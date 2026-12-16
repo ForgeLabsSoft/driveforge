@@ -281,7 +281,7 @@ public partial class MainWindow
 		// 82, not 80: the copy phase advances through the 40..82 band, and SetStage assigns the bar absolutely,
 		// so any post-copy stage below 82 makes the bar visibly walk backwards at the very end of a long copy.
 		SetStage(L("StgApplyPortable"), 82.0);
-		string restoreRegOut = await ApplyPortableRegistrySettingsToRealCloneAsync(realWindowsFolder, BypassRequirementsWanted, BypassAccountWanted, faithfulMode: true, portableMode: true);
+		string restoreRegOut = await ApplyPortableRegistrySettingsToRealCloneAsync(realWindowsFolder, BypassRequirementsWanted, BypassAccountWanted, portableMode: true);
 		if (restoreRegOut.Contains("FAILED", StringComparison.OrdinalIgnoreCase))
 			throw new InvalidOperationException("Portable registry preparation failed after restore — the drive would boot mis-configured:\r\n" + restoreRegOut);
 
@@ -469,7 +469,7 @@ public partial class MainWindow
 			// 4. Portable-registry post-processing + first-boot answer file (same pass as the clone / WIM restore).
 			SetStage(L("StgApplyPortable"), 90.0);
 			string regOut = await ApplyPortableRegistrySettingsToRealCloneAsync(realWindowsFolder,
-				BypassRequirementsWanted, BypassAccountWanted, faithfulMode: true, portableMode: true);
+				BypassRequirementsWanted, BypassAccountWanted, portableMode: true);
 			if (regOut.Contains("FAILED", StringComparison.OrdinalIgnoreCase))
 				throw new InvalidOperationException("Portable registry preparation failed after restore — the drive would boot mis-configured:\r\n" + regOut);
 			WritePortableUnattend(realWindowsFolder);

@@ -920,7 +920,7 @@ public partial class MainWindow
 			string regOut = await ApplyPortableRegistrySettingsToRealCloneAsync(realWindowsFolder,
 				// This panel collapses the whole left column, so neither option is on screen here.
 				BypassRequirementsWanted, BypassAccountWanted,
-				faithfulMode: true, portableMode: true);
+				portableMode: true);
 			if (regOut.Contains("FAILED", StringComparison.OrdinalIgnoreCase))
 				throw new InvalidOperationException("Portable registry preparation failed:\r\n" + regOut);
 
