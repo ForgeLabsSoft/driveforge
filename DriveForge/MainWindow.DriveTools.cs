@@ -865,8 +865,8 @@ public partial class MainWindow
 			Log("Applying Windows into the VHDX (Fast Clone raw engine, antivirus-transparent). " + sourceRoot + " -> " + realRoot);
 			progressDoneGiB = 0.0;
 			progressPrevGiB = 0.0;
-			progressTotalGiB = Math.Max(1.0, GetCurrentWindowsUsedBytes() / 1073741824.0);
-			ProgressBar.Value = 0.0; // start the bar empty (UpdateProgressStats only advances it, never retreats)
+			progressTotalGiB = CopyTotalGiB();
+			ProgressBar.Value = 0.0; // start the bar empty (UpdateProgressStats only advances it, never retreats) _progressBand = (0.0, 88.0); _realByteProgress = false;
 			progressSpeedMb = 0.0; _speedWindow.Clear();
 			operationStopwatch.Restart();
 			operationTimer.Start();

@@ -24,6 +24,16 @@ public class BackupProgressTests
 				void Feed(string line) => typeof(MainWindow).GetMethod("TrackProgressFromOutput", All)!.Invoke(window, new object[] { line });
 				var bar = (System.Windows.Controls.ProgressBar)Get("ProgressBar");
 
+				// Restore and clone: what wimlib apply prints, also with line progress switched off.
+				typeof(MainWindow).GetField("_suppressLineProgress", All)!.SetValue(window, true);
+				Feed("Extracting file data: 20 GiB of 80 GiB (25%) done");
+				Assert.Equal(20.0, (double)Prop("progressDoneGiB"), 3);
+				Assert.Equal(80.0, (double)Get("progressTotalGiB"), 3);
+				Assert.True((bool)Get("_realByteProgress"));
+				typeof(MainWindow).GetField("_suppressLineProgress", All)!.SetValue(window, false);
+				typeof(MainWindow).GetField("_progressBand", All)!.SetValue(window, null);
+				bar.Value = 0;
+
 				Feed("Archiving file data: 30 GiB of 60 GiB (50%) done");
 				Assert.Equal(30.0, (double)Prop("progressDoneGiB"), 3);
 				Assert.Equal(61.0, bar.Value, 3);

@@ -445,7 +445,7 @@ public partial class MainWindow
 			progressDoneGiB = 0.0; progressPrevGiB = 0.0;
 			// Prefer the VHDX's real used data for the progress total; imageBytes (the .vhdx file size) over-states a fixed
 			// VHDX, leaving the bar stuck low. Fall back to imageBytes if the used space couldn't be read above.
-			progressTotalGiB = Math.Max(1.0, (vhdxUsedBytes > 0 ? vhdxUsedBytes : imageBytes) / 1073741824.0);
+			progressTotalGiB = Math.Max(1.0, (vhdxUsedBytes > 0 ? vhdxUsedBytes : imageBytes) / 1073741824.0); _progressBand = (20.0, 90.0);
 			ProgressBar.Value = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
 			operationStopwatch.Restart(); operationTimer.Start();
 			RawCloneStats? rawStats = null;
@@ -758,7 +758,7 @@ public partial class MainWindow
 		// each argument for CreateProcess, so paths with spaces need no manual quoting.
 		var capPsi = new ProcessStartInfo { FileName = wimlibPath, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
 		foreach (var a in new[] { "capture", source, "-", "Current Windows", "Captured by DriveForge", "--pipable", "--compress=none", "--threads=" + threadCount, "--config=" + configPath }) capPsi.ArgumentList.Add(a);
-		var appPsi = new ProcessStartInfo { FileName = wimlibPath, UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardError = true };
+		var appPsi = new ProcessStartInfo { FileName = wimlibPath, UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
 		foreach (var a in new[] { "apply", "-", "1", target, "--recover-data" }) appPsi.ArgumentList.Add(a);
 		using var cap = Process.Start(capPsi) ?? throw new InvalidOperationException("Could not start wimlib capture.");
 		using var app = Process.Start(appPsi) ?? throw new InvalidOperationException("Could not start wimlib apply.");
@@ -775,6 +775,7 @@ public partial class MainWindow
 			// Drain both stderr streams concurrently so neither process blocks on a full pipe, and pump capture -> apply.
 			Task<string> capErr = cap.StandardError.ReadToEndAsync();
 			Task<string> appErr = app.StandardError.ReadToEndAsync();
+			Task appOut = TrackApplyOutputAsync(app.StandardOutput);
 			try { await cap.StandardOutput.BaseStream.CopyToAsync(app.StandardInput.BaseStream); }
 			catch (IOException)
 			{
@@ -787,6 +788,7 @@ public partial class MainWindow
 			finally { try { app.StandardInput.Close(); } catch { } }
 			await cap.WaitForExitAsync();
 			await app.WaitForExitAsync();
+			await appOut;
 			capStdErr = await capErr; appStdErr = await appErr;
 		}
 		finally
@@ -799,6 +801,13 @@ public partial class MainWindow
 			throw new InvalidOperationException($"wimlib capture failed (exit {cap.ExitCode}) — the clone would be incomplete, so it was aborted. {capStdErr.Trim()}");
 		if (app.ExitCode != 0)
 			throw new InvalidOperationException($"wimlib apply failed (exit {app.ExitCode}). {appStdErr.Trim()}");
+	}
+
+	// The apply half of the piped clone prints what it has written; without reading it the clone only has a guess.
+	private async Task TrackApplyOutputAsync(StreamReader output)
+	{
+		while (await output.ReadLineAsync() is { } line)
+			_ = Dispatcher.BeginInvoke((Action)(() => TrackExtractedBytes(line)));
 	}
 
 	// Microsoft-engine (DISM/WIMGAPI) CAPTURE — the classic image-capture approach. Reads the VSS snapshot into a temporary WIM on
@@ -853,7 +862,7 @@ public partial class MainWindow
 	{
 		SetStage(L("StgApplyWin"), 45.0);
 		progressDoneGiB = 0.0;
-		progressTotalGiB = Math.Max(1.0, GetCurrentWindowsUsedBytes() / 1073741824.0);
+		progressTotalGiB = CopyTotalGiB();
 		progressSpeedMb = 0.0; _speedWindow.Clear();
 		using var pollCts = new CancellationTokenSource();
 		Task poll = PollPartitionUsedSpaceAsync(targetRoot, pollCts.Token);

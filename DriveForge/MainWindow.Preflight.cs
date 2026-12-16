@@ -44,7 +44,7 @@ public partial class MainWindow
 			{
 				var di = new DriveInfo(root);
 				long used = Math.Max(0L, di.TotalSize - di.TotalFreeSpace);
-				Volatile.Write(ref _progressDoneBytes, used);
+				if (!_realByteProgress) Volatile.Write(ref _progressDoneBytes, used);
 
 				// Stall/low-speed watchdog: if the target stops growing for a while, the write has
 				// effectively stalled — tell the user the likely cause instead of leaving them guessing.
@@ -191,6 +191,19 @@ public partial class MainWindow
 			"\\Users\\*\\AppData\\Local\\Mozilla\\Firefox\\Profiles\\*\\cache2\\*",
 			"\\Users\\*\\AppData\\Local\\Packages\\*\\AC\\Temp\\*"
 		}) + Environment.NewLine;
+	}
+
+	// What a copy will really write: the space in use without the paging and hibernation files, which are never copied.
+	private double CopyTotalGiB()
+	{
+		long bytes = GetCurrentWindowsUsedBytes();
+		string root = Path.GetPathRoot(Environment.SystemDirectory) ?? @"C:\";
+		foreach (string name in new[] { "pagefile.sys", "hiberfil.sys", "swapfile.sys" })
+		{
+			try { var file = new FileInfo(root + name); if (file.Exists) bytes -= file.Length; }
+			catch { /* left in the total: the estimate is then a little high */ }
+		}
+		return Math.Max(1.0, bytes / 1073741824.0);
 	}
 
 	private long GetCurrentWindowsUsedBytes()

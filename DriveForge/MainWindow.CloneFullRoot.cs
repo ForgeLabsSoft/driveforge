@@ -321,9 +321,10 @@ public partial class MainWindow
 			// frozen. Re-point the bar/ETA at this phase (total = source used bytes) and poll the target
 			// partition's growing used-space while the apply runs, so the bar and speed move in real time.
 			progressDoneGiB = 0.0;
-			progressTotalGiB = Math.Max(1.0, GetCurrentWindowsUsedBytes() / 1073741824.0);
+			progressTotalGiB = CopyTotalGiB();
 			progressSpeedMb = 0.0; _speedWindow.Clear();
 			st.RawStats = null;
+			_progressBand = (18.0, 70.0);
 			if (st.UseRawEngine)
 			using (var rawPollCts = new CancellationTokenSource())
 			{
@@ -403,6 +404,7 @@ public partial class MainWindow
 					{
 						jobNum++;
 						SetStage(string.Format(L("StgCloningDataPart"), job.Source, job.Target, jobNum, st.DataCloneJobs.Count), 70.0);
+						_progressBand = (70.0, 74.0);
 						Log($"Cloning data partition {job.Source}: -> {job.Target}: (VSS snapshot + wimlib).");
 						ShadowCopyInfo? dataShadow = null;
 						string? dataShadowDos = null;
@@ -466,6 +468,7 @@ public partial class MainWindow
 				progressDoneGiB = 0.0;
 				progressTotalGiB = Math.Max(0.5, verifyTotalBytes / 1073741824.0);
 				progressSpeedMb = 0.0; _speedWindow.Clear();   // verify is a new phase: its first ETA must not come from the copy speed
+				_progressBand = (74.0, 82.0);
 				await Task.Run(() => VerifyCloneContent(st.RealRoot, st.SourceRoot, IsNtfsCloneExcluded, out st.VerifyVerifiedFiles, out st.VerifyVerifiedBytes, out st.VerifyMismatches, out st.VerifyUnverifiable, st.VerifySamples, st.VerifyUnverifiableSamples, st.UseRawEngine));
 				st.VerifyRan = !stopRequested && !internalOperationStopped;
 				Log(st.VerifyRan

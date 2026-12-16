@@ -357,6 +357,8 @@ public partial class MainWindow
 
 	private void TrackProgressFromOutput(string line)
 	{
+		// wimlib apply reports the bytes it has written out of the real total, also when it reads from a pipe.
+		if (TrackExtractedBytes(line)) return;
 		// During the streaming clone the poller owns the bar/byte counter for the WRITE phase. But the first
 		// minutes are wimlib SCANNING the source (building the file list) — nothing is written yet, so the
 		// poller stays flat and the bar would look frozen. Surface only the scan progress here (not the
@@ -424,7 +426,7 @@ public partial class MainWindow
 			return;
 		}
 		// Closing step of a capture: its own 0-100 % must not be read as the progress of the whole operation.
-		if (line.StartsWith("Calculating integrity table", StringComparison.OrdinalIgnoreCase)) return;
+		if (line.StartsWith("Calculating integrity table", StringComparison.OrdinalIgnoreCase) || line.StartsWith("Applying metadata", StringComparison.OrdinalIgnoreCase)) return;
 		Match scanned = Regex.Match(line, @"(?<value>\d+(?:\.\d+)?)\s*(?<unit>GiB|MiB)\s+scanned", RegexOptions.IgnoreCase);
 		if (scanned.Success)
 		{
@@ -439,6 +441,18 @@ public partial class MainWindow
 			ProgressBar.Value = Math.Max(20.0, Math.Min(82.0, percent));
 			UpdateProgressStats();
 		}
+	}
+
+	private bool TrackExtractedBytes(string line)
+	{
+		Match m = Regex.Match(line, @"Extracting file data:\s+(?<done>\d+(?:\.\d+)?)\s*(?<doneUnit>GiB|MiB|KiB)\s+of\s+(?<total>\d+(?:\.\d+)?)\s*(?<totalUnit>GiB|MiB|KiB)", RegexOptions.IgnoreCase);
+		if (!m.Success) return false;
+		if (!_realByteProgress) { _realByteProgress = true; _speedWindow.Clear(); progressSpeedMb = 0.0; }
+		progressDoneGiB = ConvertToGiB(m.Groups["done"].Value, m.Groups["doneUnit"].Value);
+		progressTotalGiB = ConvertToGiB(m.Groups["total"].Value, m.Groups["totalUnit"].Value);
+		_progressBand ??= (ProgressBar.Value, Math.Max(ProgressBar.Value, 82.0));
+		UpdateProgressStats();
+		return true;
 	}
 
 	private static double ConvertToGiB(string value, string unit)
@@ -536,7 +550,7 @@ public partial class MainWindow
 			// permanently corrupted the field — the bar could not reach 100%, and any SECOND UpdateProgressStats call
 			// (StartButton's finally, backup's own repaint) then read the already-inflated total and rendered a
 			// completed clone as "100.0% (120.0 / 134.4 GiB)".
-			if (!_progressFixedTotal && currentGiB >= progressTotalGiB * 0.97 && currentGiB < progressTotalGiB)
+			if (!_progressFixedTotal && !_realByteProgress && currentGiB >= progressTotalGiB * 0.97 && currentGiB < progressTotalGiB)
 				progressTotalGiB = currentGiB * 1.12; // push ceiling 12% ahead of current position
 			double frac = Math.Min(1.0, currentGiB / progressTotalGiB);
 			double barTarget = _progressBand is { } band ? band.Lo + frac * (band.Hi - band.Lo)
