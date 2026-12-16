@@ -393,6 +393,7 @@
           </StackPanel>
         </Border>
         <Button Name="ScheduleCloneButton" Content="Schedule this clone (automatic backup)…" Margin="0,6,0,0" HorizontalAlignment="Left" Visibility="Collapsed" Style="{StaticResource GhostButtonStyle}" Click="ScheduleCloneButton_Click" ToolTip="Create a Windows scheduled task that re-runs this clone automatically (daily or weekly) to the selected drive — an automatic backup. Keep the drive connected at that time." />
+        <Button Name="ScheduleBackupButton" Click="ScheduleBackupButton_Click" Content="Back up automatically…" Margin="0,6,0,0" HorizontalAlignment="Left" Visibility="Collapsed" Style="{StaticResource GhostButtonStyle}" />
         <Border Name="Step5Section" Visibility="Collapsed" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,6,0,0">
           <StackPanel>
             <TextBlock Name="Step5Title" Text="5. HDD / USB tools" FontSize="16" FontWeight="SemiBold" />

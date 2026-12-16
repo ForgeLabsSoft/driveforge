@@ -42,7 +42,7 @@ a drive doctor, in one portable exe** — free, offline, in 17 languages.
 - **Create a Windows USB** from an ISO / WIM / ESD (BIOS + UEFI bootable).
 - **Clone this PC → portable USB / external drive** (Windows To Go style) — boots like your own PC, with your apps and settings.
 - **Clone this PC → internal disk** (a normal Windows install on another drive).
-- **Back up this PC to an image file (.wim)** — full or incremental restore points.
+- **Back up this PC to an image file (.wim)** — full or incremental restore points, by hand or on a schedule.
 - **Restore a saved image** back onto a drive.
 - **Get single files back** out of a .wim backup, without restoring the whole image.
 - **Recover deleted files** — undelete on NTFS / exFAT / FAT, plus a deep-scan "carving" mode that finds files even after the filesystem entry is gone.
@@ -124,6 +124,8 @@ listed here, so none of it has to stay.
 3. **A scheduled clone, only if you made one.** An ordinary Windows scheduled task named
    `DriveForge Auto Clone`: remove it in Task Scheduler, or
    `schtasks /Delete /TN "DriveForge Auto Clone" /F`
+4. **A scheduled backup, only if you made one.** Turn it off on the backup screen, or
+   `schtasks /Delete /TN "DriveForge Auto Backup" /F`
 
 Nothing else exists: no registry entries of its own, no service, no driver, nothing added to startup.
 ## Privacy

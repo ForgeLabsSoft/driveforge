@@ -433,6 +433,7 @@ public partial class MainWindow
 			["BadSectorsHint"] = "部分数据无法读取：正在读取的磁盘或文件有损坏区域，或者连接中断。请先把重要文件复制出来，然后再检查磁盘。",
 			["SbExtractT"] = "从备份取文件", ["SbExtractS"] = "从 .wim 备份中取回单个文件", ["XtReading"] = "正在读取备份…", ["XtExtracting"] = "正在复制文件…", ["XtPickPoint"] = "此备份包含多个还原点。选哪一个?", ["XtSearchHint"] = "输入文件名或文件夹名的一部分，选中需要的内容，然后按按钮。选文件夹会取出其中全部内容。", ["XtMatches"] = "找到 {0} 个", ["XtMatchesMore"] = "仅显示前 {0} 个 - 请输入更多以缩小范围", ["XtExtract"] = "取出", ["XtPickFolder"] = "文件保存位置", ["XtDone"] = "文件位于:\n{0}\n\n打开文件夹?",
 			["XtBadBackup"] = "无法读取备份（代码 {0}）。",
+			["ScheduleBackupButton"] = "自动备份…", ["SbkTitle"] = "自动备份", ["SbkWhen"] = "多久备份一次这台电脑？02:00 开始；如果当时电脑关机，则在下次有机会时运行。", ["SbkDaily"] = "每天", ["SbkWeekly"] = "每周（星期日）", ["SbkOff"] = "关闭自动备份", ["SbkRemoved"] = "自动备份已关闭。现有备份文件未被改动。", ["SbkFolder"] = "备份保存在哪里（存到第二个硬盘最安全）", ["SbkKeep"] = "保留几份备份？只有新备份创建并验证后，才会删除最旧的一份。", ["SbkCreated"] = "完成。备份保存到：\n{0}\n\n{1}，保留最新的 {2} 份。\n\n请保持登录状态，且不要移动 DriveForge.exe。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

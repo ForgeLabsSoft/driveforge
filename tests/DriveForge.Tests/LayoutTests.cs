@@ -83,7 +83,6 @@ public class LayoutTests
 	{
 		["RawNtfsWriteClone"] = 248,
 		["ExportBootableVhdxCoreAsync"] = 230,
-		["BackupThisPcToImageAsync"] = 206,
 	};
 
 	[Fact]

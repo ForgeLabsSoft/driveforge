@@ -959,52 +959,16 @@ public partial class MainWindow
 	// append); on a wimlib read-failure (typically real-time antivirus blocking its reads) a full backup retries with the
 	// AV-trusted Microsoft engine (DISM). No disk is formatted. Restorable from the sidebar's "Restore image"
 	// task (SbRestoreT) - NOT via the ModeBox item of that name, which no user can see.
-	private async Task BackupThisPcToImageAsync()
+	private async Task BackupThisPcToImageAsync(string? unattendedPath = null)
 	{
 		if (!IsAdministrator())
 		{
 			MessageBox.Show(L("Mb011"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation);
 			return;
 		}
-		var save = new Microsoft.Win32.SaveFileDialog
-		{
-			Title = L("DlgSaveBackup"),
-			Filter = L("FltWim") + " (*.wim)|*.wim",
-			FileName = "DriveForge-backup-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".wim"
-		};
-		if (save.ShowDialog() != true) return;
-		string outPath = save.FileName;
-
-		// Incremental backup: if the chosen .wim already exists, offer to APPEND a new snapshot. wimlib stores
-		// only the file data that changed since the existing image(s) — much faster and smaller than a full one.
-		bool incremental = false;
-		if (File.Exists(outPath) && new FileInfo(outPath).Length > 0)
-		{
-			MessageBoxResult choice = MessageBox.Show(
-				L("MbBackupOverwritePrompt"),
-				"DriveForge", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-			if (choice == MessageBoxResult.Cancel) return;
-			incremental = choice == MessageBoxResult.Yes;
-		}
 		long usedBytes = GetCurrentWindowsUsedBytes();
-		if (BlockedByFat32(outPath, incremental ? new FileInfo(outPath).Length + (long)(usedBytes * 0.15) : (long)(usedBytes * 0.6))) return;
-		// Refuse if the destination drive can't hold the image. A fresh full image is ~60% of used bytes
-		// (LZX-compressed). An incremental "append" only stores what changed, so require a small headroom
-		// (~15%) instead of room for a whole second full image.
-		try
-		{
-			var destDrive = new DriveInfo(Path.GetPathRoot(outPath) ?? "C:\\");
-			long need = (long)(usedBytes * (incremental ? 0.15 : 0.6));
-			// A full overwrite now captures to a temp file (.dfnew) and swaps it in only AFTER it verifies, so the old
-			// backup stays on disk for the whole capture — its space is NOT reclaimable up-front. Require the full need of
-			// real free space (both files coexist during capture). Incremental appends in place, so no coexistence there.
-			if (destDrive.AvailableFreeSpace < need)
-			{
-				MessageBox.Show(string.Format(L("MbBackupNoSpace"), FormatBytes(need), FormatBytes(destDrive.AvailableFreeSpace)), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation);
-				return;
-			}
-		}
-		catch { }
+		(string? outPath, bool incremental) = unattendedPath == null ? ChooseBackupTarget(usedBytes) : (unattendedPath, false);
+		if (outPath == null) return;
 
 		ShadowCopyInfo? shadowCopy = null;
 		string? shadowDosTarget = null;
@@ -1044,7 +1008,7 @@ public partial class MainWindow
 			SetStage(incremental ? L("StgIncremental") : L("StgCompressing"), 12.0);
 			string wimlibPath = await EnsureWimlibAsync();
 			string captureConfigPath = Path.Combine(ElevatedTemp.Path, $"driveforge-backup-config-{Guid.NewGuid():N}.ini");
-			await File.WriteAllTextAsync(captureConfigPath, BuildCaptureConfig(), Encoding.ASCII);
+			await File.WriteAllTextAsync(captureConfigPath, BuildCaptureConfig() + OwnBackupExclusions, Encoding.ASCII);
 			if (!incremental) TryDeleteFile(capturePath);   // clear a stale temp from a prior interrupted run — the real backup is left untouched
 			int threads = Math.Max(2, Math.Min(Environment.ProcessorCount, 8));
 			string imageName = (incremental ? "Backup " : "DriveForge backup ") + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
@@ -1105,9 +1069,8 @@ public partial class MainWindow
 			if (ok)
 			{
 				SetLastReport(outPath);
-				if (usedDismFallback) MessageBox.Show(L("MbBackupDismSkipped"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Warning);   // AV blocked wimlib -> DISM skipped unreadable files -> image may be missing files
-				MessageBox.Show(string.Format(L("MbBackupCreated"), outPath, FormatBytes(new FileInfo(outPath).Length)),
-					"DriveForge", MessageBoxButton.OK, MessageBoxImage.Information);
+				if (usedDismFallback) Tell(L("MbBackupDismSkipped"), MessageBoxImage.Warning);   // AV blocked wimlib -> DISM skipped unreadable files -> image may be missing files
+				Tell(string.Format(L("MbBackupCreated"), outPath, FormatBytes(new FileInfo(outPath).Length)), MessageBoxImage.Information);
 				// NotifyOperationDone armed the offer; it waits for this dialog to close. Asking again here is
 				// what made the saved counter advance two per run.
 			}
@@ -1134,18 +1097,18 @@ public partial class MainWindow
 			{
 				// The append rewrites the existing image in place; an interrupted/failed append can leave it damaged, and
 				// it was NOT discarded. Be honest so the user re-verifies it / makes a fresh full backup.
-				MessageBox.Show(L("MbBackupIncFailed"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Warning);
+				Tell(L("MbBackupIncFailed"), MessageBoxImage.Warning);
 			}
 			else if (stopRequested)
 			{
-				MessageBox.Show(L("MbBackupStopped"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Information);
+				Tell(L("MbBackupStopped"), MessageBoxImage.Information);
 			}
 			else if (IsWimlibReadFailure(ex))
 			{
 				// Turn the cryptic "exited with code 47" (AV blocked wimlib AND the DISM fallback) into an actionable note.
 				string blocked = TryGetDismBlockedPath(shadowLetter);
 				string msg = L("MbBackupReadFail") + (blocked.Length > 0 ? "\n\n→  " + blocked : "");
-				MessageBox.Show(msg, "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+				Tell(msg, MessageBoxImage.Exclamation);
 			}
 			else
 				ShowError(L("ErrBackup"), ex);

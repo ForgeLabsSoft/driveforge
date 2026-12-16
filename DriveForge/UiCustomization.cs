@@ -315,7 +315,7 @@ public partial class MainWindow
 		"BypassRequirementsCheck", "BypassAccountCheck", "DebloatCheck", "AddNetworkDriversCheck",
 		"AddAllDriversCheck", "BitLockerCheck", "BitLockerResumeCheck", "DataPartitionCheck",
 		"CloneOtherPartitionsCheck", "VerifyContentCheck", "VerifyImageWriteCheck", "DuplicateToManyCheck", "CompactImageCheck", "EjectWhenDoneCheck",
-		"ScheduleCloneButton", "HealthToolButton", "SpeedToolButton", "ScanToolButton", "SurfaceToolButton",
+		"ScheduleCloneButton", "ScheduleBackupButton", "HealthToolButton", "SpeedToolButton", "ScanToolButton", "SurfaceToolButton",
 		"CapacityToolButton", "FormatToolButton", "PartitionToolButton", "TestBootToolButton",
 		"WipeToolButton", "ShredToolButton", "DiagDiskBox", "RecoverDeepScanButton", "RecoverMoreButton",
 		"RecoverZipButton", "DonateButton", "ReportProblemButton", "SourceButton", "AnalyzeMasterBox", "AnalyzeSimilarButton", "AnalyzeGalleryButton",

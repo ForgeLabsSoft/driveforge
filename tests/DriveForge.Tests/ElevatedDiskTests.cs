@@ -172,6 +172,16 @@ public sealed class ElevatedDiskTests
 	});
 
 	[ElevatedFact]
+	public void TaskSchedulerAcceptsTheScheduledBackupDefinition()
+	{
+		string xml = (string)Mw.Call("BuildCloneTaskXml", @"C:\Program Files\DriveForge\DriveForge.exe",
+			"--auto-backup --folder=\"D:\\Copii\\.\" --keep=3", false, WindowsIdentity.GetCurrent().Name, DateTime.Today);
+		dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")!)!;
+		service.Connect();
+		service.GetFolder("\\").RegisterTask("DriveForge validation", (string)Mw.Call("WithCatchUp", xml), 1, null, null, 3, null);
+	}
+
+	[ElevatedFact]
 	public void TaskSchedulerAcceptsTheScheduledCloneDefinition()
 	{
 		string xml = (string)Mw.Call("BuildCloneTaskXml", @"C:\Program Files\DriveForge\" + new string('x', 200) + @"\DriveForge.exe",

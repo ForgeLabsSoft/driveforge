@@ -76,6 +76,9 @@ touched.
 - **Esc closes the chooser and input windows**, and Enter confirms the input window.
 
 ### Added
+- **Automatic backup of this PC**, daily or weekly, keeping only the newest few. An old backup is deleted
+  only after a new one has been made and checked, and only files the schedule itself created.
+- **Backups leave out DriveForge's own earlier images**, so one kept on C: does not swallow the others.
 - **Files from a backup:** get single files or folders back out of a .wim backup, without restoring it.
 
 - **A read-only command line.** `DriveForge list-disks [--json]` and `DriveForge health [--disk N] [--json]`

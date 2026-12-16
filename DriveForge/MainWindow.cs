@@ -294,6 +294,7 @@ public partial class MainWindow : Window, IComponentConnector
 		await RefreshDisksAsync();
 		UpdateDriveVerdict();
 		UpdateStartReadiness();
+		if (TryGetAutoBackupRequest(Environment.GetCommandLineArgs(), out string backupFolder, out int keepBackups)) { await RunHeadlessBackupAsync(backupFolder, keepBackups); return; }
 		// Scheduled / unattended clone: launched by a Task Scheduler job with --auto-clone arguments.
 		if (TryGetAutoCloneRequest(out DiskItem? autoDisk, out bool autoInternal))
 		{
@@ -1379,6 +1380,7 @@ public partial class MainWindow : Window, IComponentConnector
 			// automatically (whole-disk clone), so the checkbox is hidden there.
 			CloneOtherPartitionsCheck.Visibility = (ModeBox.SelectedIndex == ModeCloneCurrentWindows) ? Visibility.Visible : Visibility.Collapsed;
 			ScheduleCloneButton.Visibility = cloneMode ? Visibility.Visible : Visibility.Collapsed;
+			ScheduleBackupButton.Visibility = ModeBox.SelectedIndex == ModeBackupImage ? Visibility.Visible : Visibility.Collapsed;
 			// Only RunExperimentalFullRootUsbCloneAsync (the clone flow) ever reads these two — a fresh ISO install
 			// applies install.wim directly and has no "engine" choice, so the checkboxes did nothing there but sit
 			// on screen looking like a decision the user needed to make. Same treatment as the bypass checkboxes above.
@@ -2524,6 +2526,7 @@ public partial class MainWindow : Window, IComponentConnector
 	private void ShowError(string title, Exception ex)
 	{
 		Log(title + ": " + ex.Message);
+		if (headlessRun) return;   // nobody is there to answer a dialog
 		// A Stop is not a failure. Three flows unwound by throwing OperationCanceledException with no typed
 		// catch ahead of the broad one, so Stop answered with a red error box and then asked for a bug report
 		// about something the user cancelled on purpose. stopRequested is required: a cancellation nobody
