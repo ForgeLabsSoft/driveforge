@@ -118,7 +118,8 @@ listed here, so none of it has to stay.
    Windows. Installed through a package manager instead? `winget uninstall ForgeLabsSoft.DriveForge`,
    or `scoop uninstall driveforge`
 2. **Settings and logs.** Delete `%LocalAppData%\DriveForge` — it holds `settings.json`,
-   `health-history.json`, `crash.log` and `dism.log`, and nothing else.
+   `health-history.json`, `crash.log`, `dism.log`, the session logs in `logs` and the unpacked engines in
+   `Tools`.
 3. **A scheduled clone, only if you made one.** An ordinary Windows scheduled task named
    `DriveForge Auto Clone`: remove it in Task Scheduler, or
    `schtasks /Delete /TN "DriveForge Auto Clone" /F`
@@ -138,6 +139,8 @@ Nothing else exists: no registry entries of its own, no service, no driver, noth
   - The **email** option puts the error text in the message body for you to read before sending, with your
     user-profile path replaced by `%UserProfile%`. It goes to one address, not a public tracker.
   - Log files are never attached automatically. You choose what to include.
+- **Logs stay on your PC.** Each session is written to `%LocalAppData%\DriveForge\logs` (the last 20 are
+  kept). They contain file paths and drive names; BitLocker recovery keys are masked.
 
 ## Requirements
 
