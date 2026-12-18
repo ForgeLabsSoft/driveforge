@@ -243,6 +243,7 @@ public partial class MainWindow
 			// the completion update below stalled the bar at ~89% forever.
 			_progressFullRange = true; _progressFixedTotal = true; PauseButton.Content = L("BtnPause");
 			progressTotalGiB = Math.Max(1.0, free / 1073741824.0 * 2.0); // write + read
+			_capacityPassGiB = free / 1073741824.0;
 			progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
 			operationStopwatch.Restart(); operationTimer.Start();
 			SetBusy(busy: true, string.Format(L("BzCapacity"), letter));
@@ -287,6 +288,7 @@ public partial class MainWindow
 		{
 			operationTimer.Stop(); operationStopwatch.Stop();
 			_progressFullRange = false; _progressFixedTotal = false; // clear BOTH — must not leak into a later clone/install
+			_capacityPassGiB = 0.0;
 			try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { }
 			SetBusy(busy: false);
 		}

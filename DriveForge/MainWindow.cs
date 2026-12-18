@@ -192,6 +192,7 @@ public partial class MainWindow : Window, IComponentConnector
 	private volatile bool _realByteProgress;
 	// Set while the bytes counted are being read back and checked, so the stats line does not call them copied data.
 	private bool _checkingBytes;
+	private double _capacityPassGiB;   // > 0 only during the capacity test: the size of ONE of its two passes (write, read back)
 
 	// When true (e.g. secure wipe), the bar shows the TRUE 0–100% fraction of bytes done, not the 40–82%
 	// "data copy" band used by clone/install.

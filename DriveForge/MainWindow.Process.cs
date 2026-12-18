@@ -632,9 +632,20 @@ public partial class MainWindow
 		// Uses the pre-inflation snapshot, like the ETA: on a completion call (done pinned to total) the block above
 		// would otherwise have just pushed the ceiling 12% ahead, so every successful clone/backup/export ended on a
 		// line like "100.0% (120.0 / 134.4 GiB)" — a total larger than anything that was ever copied.
-		string sizeInfo = totalBeforeBar > 0.5 && currentGiB > 0.3
-			? " (" + string.Format(L(_checkingBytes ? "ProgSizeChecked" : "ProgSizeData"), currentGiB.ToString("F1"), totalBeforeBar.ToString("F1")) + ")"
-			: string.Empty;
+		// The capacity test makes two passes over the same free space (write, then read back), so its bar total is
+		// twice the drive. Say which pass it is in, against the size of ONE pass: "476.7 GiB" on a 238 GiB drive read
+		// as the test checking more than the drive holds.
+		string sizeInfo;
+		if (_capacityPassGiB > 0.5 && currentGiB > 0.3)
+		{
+			bool reading = currentGiB > _capacityPassGiB;
+			double passDone = Math.Min(_capacityPassGiB, reading ? currentGiB - _capacityPassGiB : currentGiB);
+			sizeInfo = " (" + string.Format(L(reading ? "ProgSizeChecked" : "ProgSizeData"), passDone.ToString("F1"), _capacityPassGiB.ToString("F1")) + ")";
+		}
+		else
+			sizeInfo = totalBeforeBar > 0.5 && currentGiB > 0.3
+				? " (" + string.Format(L(_checkingBytes ? "ProgSizeChecked" : "ProgSizeData"), currentGiB.ToString("F1"), totalBeforeBar.ToString("F1")) + ")"
+				: string.Empty;
 
 		// Show GB/s for fast drives (NVMe, USB4), plain MB/s otherwise
 		string speedText = progressSpeedMb >= 1024.0
