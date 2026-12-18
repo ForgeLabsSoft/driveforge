@@ -171,6 +171,10 @@ public partial class MainWindow
 			MutateBrush("BoxBrush", HexToColor("E8EEF5"));
 			MutateBrush("DividerBrush", HexToColor("CBD5E1"));
 			MutateBrush("Border2Brush", HexToColor("D1D5DB"));
+			MutateBrush("DangerFgBrush", HexToColor("B91C1C"));
+			MutateBrush("DangerSoftBrush", HexToColor("FEE2E2"));
+			MutateBrush("CautionFgBrush", HexToColor("92400E"));
+			MutateBrush("CautionSoftBrush", HexToColor("FEF3C7"));
 		}
 		else
 		{
@@ -182,6 +186,10 @@ public partial class MainWindow
 			MutateBrush("BoxBrush", HexToColor("0B1220"));
 			MutateBrush("DividerBrush", HexToColor("1E3A5F"));
 			MutateBrush("Border2Brush", HexToColor("334155"));
+			MutateBrush("DangerFgBrush", HexToColor("F87171"));
+			MutateBrush("DangerSoftBrush", HexToColor("2A1418"));
+			MutateBrush("CautionFgBrush", HexToColor("FBBF24"));
+			MutateBrush("CautionSoftBrush", HexToColor("2A2112"));
 		}
 		if (persist) { SaveSettings(); }
 	}

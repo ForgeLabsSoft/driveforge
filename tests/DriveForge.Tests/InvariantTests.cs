@@ -1732,6 +1732,38 @@ public class InvariantTests
 	}
 
 	/// <summary>
+	/// Whatever destroys data is red, and nothing that does not is.
+	///
+	/// Wipe and Shred were solid red while Format - which erases the whole drive just as completely - looked like
+	/// every other button in its column. Colour is the only warning a person sees before the confirmation, so the
+	/// destructive tools are pinned here to the red styles, and the caution tier (CHKDSK /r, partition changes)
+	/// to the amber one.
+	/// </summary>
+	[Fact]
+	public void EveryToolThatErasesIsMarkedRed()
+	{
+		string xaml = File.ReadAllText(Path.Combine(Mw.RepoRoot, "MainWindow.xaml"));
+		string Tag(string name)
+		{
+			Match m = Regex.Match(xaml, @"<Button\s[^>]*\bName=""" + name + @"""[^>]*>");
+			Assert.True(m.Success, name + " is gone from MainWindow.xaml - update this test with it.");
+			return m.Value;
+		}
+		foreach (string name in new[] { "WipeToolButton", "ShredToolButton" })
+			Assert.True(Tag(name).Contains("RedBrush", StringComparison.Ordinal), name + " erases data and is not red.");
+		foreach (string name in new[] { "FormatToolButton", "CleanSecureDeleteButton" })
+			Assert.True(Tag(name).Contains("DangerOutlineButtonStyle", StringComparison.Ordinal), name + " erases data and is not in the red style.");
+		foreach (string name in new[] { "PartitionToolButton", "RepairToolButton" })
+			Assert.True(Tag(name).Contains("CautionOutlineButtonStyle", StringComparison.Ordinal), name + " can change or move data and is not in the amber style.");
+
+		// The red and amber text must follow the theme: a fixed light red on the light theme's white panel cannot be read.
+		string ui = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "UiCustomization.cs"));
+		foreach (string brush in new[] { "DangerFgBrush", "DangerSoftBrush", "CautionFgBrush", "CautionSoftBrush" })
+			Assert.True(Regex.Matches(ui, @"MutateBrush\(""" + brush + @"""").Count == 2,
+				brush + " is not set for BOTH the dark and the light theme.");
+	}
+
+	/// <summary>
 	/// A counter the drive does not report must not borrow the next line's text as its value.
 	///
 	/// The health report prints "Key : value" per line. A drive that exposes no counter prints "Key :" with nothing after

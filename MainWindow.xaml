@@ -17,9 +17,14 @@
       <SolidColorBrush x:Key="BoxBrush" Color="#0B1220" />
       <SolidColorBrush x:Key="DividerBrush" Color="#1E3A5F" />
       <SolidColorBrush x:Key="Border2Brush" Color="#334155" />
+      <!-- Danger / caution tiers. Red is the one colour that means "this destroys data" - nothing else uses it. -->
+      <SolidColorBrush x:Key="DangerFgBrush" Color="#F87171" />
+      <SolidColorBrush x:Key="DangerSoftBrush" Color="#2A1418" />
+      <SolidColorBrush x:Key="CautionFgBrush" Color="#FBBF24" />
+      <SolidColorBrush x:Key="CautionSoftBrush" Color="#2A2112" />
       <Style x:Key="{x:Type TextBlock}" TargetType="{x:Type TextBlock}">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-        <Setter Property="FontFamily" Value="Segoe UI" />
+        <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
       </Style>
       <Style x:Key="{x:Type Button}" TargetType="{x:Type Button}">
         <Setter Property="Foreground" Value="#F8FAFC" />
@@ -68,7 +73,7 @@
               <Border CornerRadius="6" Background="{TemplateBinding Background}" SnapsToDevicePixels="True" ClipToBounds="True">
                 <Grid>
                   <Border x:Name="PART_Track" />
-                  <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="6" Background="{TemplateBinding Foreground}" />
+                  <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="6" Background="{TemplateBinding Foreground}"><Border CornerRadius="6"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#38FFFFFF" Offset="0" /><GradientStop Color="#00FFFFFF" Offset="0.9" /></LinearGradientBrush></Border.Background></Border></Border>
                 </Grid>
               </Border>
             </ControlTemplate>
@@ -78,6 +83,16 @@
       <Style x:Key="GreenButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="{StaticResource GreenBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource GreenBrush}" />
+      </Style>
+      <Style x:Key="DangerOutlineButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource GhostButtonStyle}">
+        <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource RedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DangerFgBrush}" />
+      </Style>
+      <Style x:Key="CautionOutlineButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource GhostButtonStyle}">
+        <Setter Property="Background" Value="{DynamicResource CautionSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource OrangeBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource CautionFgBrush}" />
       </Style>
       <Style x:Key="OrangeButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="{StaticResource OrangeBrush}" />
@@ -130,7 +145,7 @@
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" MinHeight="86" />
     </Grid.RowDefinitions>
-    <Border Grid.Row="0" Background="{DynamicResource NavyBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="0,0,0,1">
+    <Border Grid.Row="0" Background="{DynamicResource NavyBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="0,0,0,1">
       <Grid Margin="24,0">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
@@ -145,7 +160,7 @@
           <ComboBox Name="LanguageBox" Width="140" Height="30" VerticalAlignment="Center" SelectionChanged="LanguageBox_SelectionChanged" />
           <Button Name="HelpButton" Content="&#xE897;" FontFamily="Segoe MDL2 Assets" Width="40" Height="30" Margin="8,0,0,0" Style="{StaticResource GhostButtonStyle}" Click="HelpButton_Click" ToolTip="How to use DriveForge" />
           <Button Name="SettingsButton" Content="&#xE713;" FontFamily="Segoe MDL2 Assets" Width="40" Height="30" Margin="8,0,0,0" Style="{StaticResource GhostButtonStyle}" Click="SettingsButton_Click" ToolTip="Settings" />
-          <Border VerticalAlignment="Center" Margin="10,0,0,0" CornerRadius="7" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" Background="{DynamicResource PanelBrush}" Padding="14,8">
+          <Border VerticalAlignment="Center" Margin="10,0,0,0" CornerRadius="7" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" Background="{DynamicResource PanelBrush}" Padding="14,8">
             <StackPanel Orientation="Horizontal">
               <Ellipse Name="AdminDot" Width="12" Height="12" Fill="{StaticResource OrangeBrush}" VerticalAlignment="Center" />
               <TextBlock Name="AdminStatusText" Text="Checking administrator mode" Margin="10,0,0,0" VerticalAlignment="Center" />
@@ -162,7 +177,7 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
-      <Border Grid.Column="0" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Margin="0,0,6,0" Padding="8">
+      <Border Grid.Column="0" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Margin="0,0,6,0" Padding="8">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
           <TextBlock Name="SbTasks" Text="TASKS" Foreground="{DynamicResource MutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="6,0,0,4" />
@@ -303,19 +318,19 @@
       </Border>
       <ScrollViewer Name="LeftPanelScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel>
-        <Border Visibility="Collapsed" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="8">
+        <Border Visibility="Collapsed" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="8">
           <StackPanel>
             <ComboBox Name="ModeBox" Height="30" SelectionChanged="ModeBox_SelectionChanged" />
             <Button Name="CreateKitButton" Content="Prepare current computer clone" Margin="0,5,0,0" Style="{StaticResource OrangeButtonStyle}" Click="CreateKitButton_Click" />
           </StackPanel>
         </Border>
-        <Border Name="TaskHeaderBorder" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="10">
+        <Border Name="TaskHeaderBorder" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="10">
           <StackPanel>
             <TextBlock Name="TaskTitleText" Text="Create Windows USB" FontSize="18" FontWeight="SemiBold" />
             <TextBlock Name="SourceHelpTextTop" Text="" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
           </StackPanel>
         </Border>
-        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,6,0,0">
+        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,6,0,0">
           <StackPanel>
             <TextBlock Name="Step2Title" Text="Windows source" FontSize="16" FontWeight="SemiBold" />
             <TextBlock Name="SourceHelpText" Text="ISO / WIM / ESD or current Windows." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,4" />
@@ -332,7 +347,7 @@
             <Button Padding="10,0" Name="VerifyIsoButton" Content="Verify ISO checksum" Margin="0,6,0,0" HorizontalAlignment="Left" MinWidth="170" Style="{StaticResource GhostButtonStyle}" Click="VerifyIsoButton_Click" ToolTip="Compute the SHA-256 of the selected ISO so you can compare it with the value on the official download page — confirms the file is genuine and not corrupted." />
           </StackPanel>
         </Border>
-        <Border Name="TargetSection" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,6,0,0">
+        <Border Name="TargetSection" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,6,0,0">
           <StackPanel>
             <TextBlock Name="Step3Title" Text="Target drive (USB / SSD / HDD)" FontSize="16" FontWeight="SemiBold" />
             <TextBlock Name="Step3Desc" Text="Selected disk will be formatted." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,4" />
@@ -373,7 +388,7 @@
             </StackPanel>
           </StackPanel>
         </Border>
-        <Border Name="OptionsSection" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,6,0,0">
+        <Border Name="OptionsSection" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,6,0,0">
           <StackPanel>
             <TextBlock Name="Step4Title" Text="Options" FontSize="16" FontWeight="SemiBold" />
             <TextBlock Name="BootModeText" Text="Boot mode: Automatic (BIOS + UEFI)." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,4" />
@@ -394,7 +409,7 @@
         </Border>
         <Button Name="ScheduleCloneButton" Content="Schedule this clone (automatic backup)…" Margin="0,6,0,0" HorizontalAlignment="Left" Visibility="Collapsed" Style="{StaticResource GhostButtonStyle}" Click="ScheduleCloneButton_Click" ToolTip="Create a Windows scheduled task that re-runs this clone automatically (daily or weekly) to the selected drive — an automatic backup. Keep the drive connected at that time." />
         <Button Name="ScheduleBackupButton" Click="ScheduleBackupButton_Click" Content="Back up automatically…" Margin="0,6,0,0" HorizontalAlignment="Left" Visibility="Collapsed" Style="{StaticResource GhostButtonStyle}" />
-        <Border Name="Step5Section" Visibility="Collapsed" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,6,0,0">
+        <Border Name="Step5Section" Visibility="Collapsed" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,6,0,0">
           <StackPanel>
             <TextBlock Name="Step5Title" Text="5. HDD / USB tools" FontSize="16" FontWeight="SemiBold" />
             <TextBlock Name="Step5Desc" Text="Use the diagnostic center on the right for health, speed, SMART, scan, repair, and kit." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
@@ -403,13 +418,13 @@
       </StackPanel>
       </ScrollViewer>
       <Grid Name="DiagnosticPanel" Grid.Column="1" Visibility="Collapsed">
-        <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="10">
+        <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="10">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="210" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Background="{DynamicResource BoxBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="7" Padding="8" Margin="0,0,10,0" VerticalAlignment="Top">
+            <Border Grid.Column="0" Background="{DynamicResource BoxBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="7" Padding="8" Margin="0,0,10,0" VerticalAlignment="Top">
               <StackPanel>
                 <TextBlock Name="ToolGrpDiagnose" Text="Diagnostics" Foreground="{DynamicResource MutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="2,0,0,5" />
                 <Button Name="HealthToolButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="9,7" Style="{StaticResource GhostButtonStyle}" Click="SelectHealthTool_Click" ToolTip="Read SMART / reliability health with a Good / Caution / Bad verdict and a temperature trend.">
@@ -424,8 +439,8 @@
                 <Button Name="SmartToolButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="9,7" Style="{StaticResource GhostButtonStyle}" Click="SelectSmartTool_Click" ToolTip="Read the drive&apos;s SMART / reliability counters in full and show them as a table. Read-only.">
                   <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9D2;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" VerticalAlignment="Center" Margin="0,0,9,0" /><TextBlock Name="TbSmart" Text="SMART" Foreground="White" VerticalAlignment="Center" /></StackPanel>
                 </Button>
-                <Button Name="RepairToolButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="9,7" Style="{StaticResource GhostButtonStyle}" Click="SelectRepairTool_Click" ToolTip="Run CHKDSK /r /x: fixes file-system errors and checks readable sectors. Locks the drive and can take hours.">
-                  <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" VerticalAlignment="Center" Margin="0,0,9,0" /><TextBlock Name="TbRepair" Text="Repair" Foreground="White" VerticalAlignment="Center" /></StackPanel>
+                <Button Name="RepairToolButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="9,7" Style="{StaticResource CautionOutlineButtonStyle}" Click="SelectRepairTool_Click" ToolTip="Run CHKDSK /r /x: fixes file-system errors and checks readable sectors. Locks the drive and can take hours.">
+                  <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource CautionFgBrush}" VerticalAlignment="Center" Margin="0,0,9,0" /><TextBlock Name="TbRepair" Text="Repair" Foreground="{DynamicResource CautionFgBrush}" VerticalAlignment="Center" /></StackPanel>
                 </Button>
                 <Button Name="KitToolButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="9,7" Style="{StaticResource GhostButtonStyle}" Click="SelectKitTool_Click" ToolTip="Create a folder of ready-to-run CHKDSK scripts and a simple write-speed test, with a README. Writes nothing to the drive being checked.">
                   <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7B8;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" VerticalAlignment="Center" Margin="0,0,9,0" /><TextBlock Name="TbKit" Text="Kit" Foreground="White" VerticalAlignment="Center" /></StackPanel>
@@ -437,16 +452,16 @@
                   <StackPanel Orientation="Horizontal"><TextBlock Text="&#xEDA2;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" VerticalAlignment="Center" Margin="0,0,9,0" /><TextBlock Name="TbCapacity" Text="Capacity" Foreground="White" VerticalAlignment="Center" /></StackPanel>
                 </Button>
                 <TextBlock Name="ToolGrpMaintain" Text="Maintenance" Foreground="{DynamicResource MutedBrush}" FontSize="11" FontWeight="SemiBold" Margin="2,10,0,5" />
-                <Button Name="FormatToolButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="9,7" Style="{StaticResource GhostButtonStyle}" Click="FormatDrive_Click" ToolTip="Quick-format the selected drive (erases everything). Choose NTFS, exFAT or FAT32. Your system disk is protected.">
-                  <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" VerticalAlignment="Center" Margin="0,0,9,0" /><TextBlock Name="TbFormat" Text="Format" Foreground="White" VerticalAlignment="Center" /></StackPanel>
+                <Button Name="FormatToolButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="9,7" Style="{StaticResource DangerOutlineButtonStyle}" Click="FormatDrive_Click" ToolTip="Quick-format the selected drive (erases everything). Choose NTFS, exFAT or FAT32. Your system disk is protected.">
+                  <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource DangerFgBrush}" VerticalAlignment="Center" Margin="0,0,9,0" /><TextBlock Name="TbFormat" Text="Format" Foreground="{DynamicResource DangerFgBrush}" VerticalAlignment="Center" /></StackPanel>
                 </Button>
-                <Button Name="PartitionToolButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="9,7" Style="{StaticResource GhostButtonStyle}" Click="PartitionTool_Click" ToolTip="Partition tools: resize, move, create, delete, quick-partition, initialize, convert MBR/GPT, check, set active, find lost. Your system disk is protected.">
-                  <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" VerticalAlignment="Center" Margin="0,0,9,0" /><TextBlock Name="TbPartition" Text="Partition" Foreground="White" VerticalAlignment="Center" /></StackPanel>
+                <Button Name="PartitionToolButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="9,7" Style="{StaticResource CautionOutlineButtonStyle}" Click="PartitionTool_Click" ToolTip="Partition tools: resize, move, create, delete, quick-partition, initialize, convert MBR/GPT, check, set active, find lost. Your system disk is protected.">
+                  <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource CautionFgBrush}" VerticalAlignment="Center" Margin="0,0,9,0" /><TextBlock Name="TbPartition" Text="Partition" Foreground="{DynamicResource CautionFgBrush}" VerticalAlignment="Center" /></StackPanel>
                 </Button>
                 <Button Name="TestBootToolButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="9,7" Style="{StaticResource GhostButtonStyle}" Click="TestBoot_Click" ToolTip="Boot the drive in a temporary Hyper-V VM to verify it actually starts, without rebooting your PC. Requires Hyper-V.">
                   <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" VerticalAlignment="Center" Margin="0,0,9,0" /><TextBlock Name="TbTestBoot" Text="Test boot" Foreground="White" VerticalAlignment="Center" /></StackPanel>
                 </Button>
-                <TextBlock Name="ToolGrpErase" Text="Erase" Foreground="#F0A8A8" FontSize="11" FontWeight="SemiBold" Margin="2,10,0,5" />
+                <TextBlock Name="ToolGrpErase" Text="Erase" Foreground="{DynamicResource DangerFgBrush}" FontSize="11" FontWeight="SemiBold" Margin="2,10,0,5" />
                 <Button Name="WipeToolButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,4" Padding="9,7" Background="{StaticResource RedBrush}" BorderBrush="{StaticResource RedBrush}" Click="WipeDrive_Click" ToolTip="Securely erase the whole drive (overwrite) or the free space, or SSD TRIM-erase. Your system disk is protected.">
                   <StackPanel Orientation="Horizontal"><TextBlock Text="&#xEA99;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="White" VerticalAlignment="Center" Margin="0,0,9,0" /><TextBlock Name="TbWipe" Text="Wipe" Foreground="White" VerticalAlignment="Center" /></StackPanel>
                 </Button>
@@ -464,7 +479,7 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Border Grid.Row="0" Background="{DynamicResource BoxBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="7" Padding="10">
+            <Border Grid.Row="0" Background="{DynamicResource BoxBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="7" Padding="10">
               <Grid>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*" />
@@ -702,7 +717,7 @@
         </Border>
       </Grid>
       <Grid Name="MultiBootPanel" Grid.Column="1" Visibility="Collapsed">
-        <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="16" VerticalAlignment="Top">
+        <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="16" VerticalAlignment="Top">
           <StackPanel>
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="&#xE8FD;" FontFamily="Segoe MDL2 Assets" FontSize="24" VerticalAlignment="Center" Margin="0,0,12,0" />
@@ -715,7 +730,7 @@
         </Border>
       </Grid>
       <Grid Name="ExportVhdxPanel" Grid.Column="1" Visibility="Collapsed">
-        <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="16" VerticalAlignment="Top">
+        <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="16" VerticalAlignment="Top">
           <StackPanel>
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="24" VerticalAlignment="Center" Margin="0,0,12,0" />
@@ -728,7 +743,7 @@
         </Border>
       </Grid>
       <Grid Name="DownloadIsoPanel" Grid.Column="1" Visibility="Collapsed">
-        <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="16" VerticalAlignment="Top">
+        <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="16" VerticalAlignment="Top">
           <StackPanel>
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="24" VerticalAlignment="Center" Margin="0,0,12,0" />
@@ -763,7 +778,7 @@
         </Border>
       </Grid>
       <Grid Name="RecoverPanel" Grid.Column="1" Visibility="Collapsed">
-        <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+        <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="14">
           <Grid>
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
@@ -923,7 +938,7 @@
         </Border>
       </Grid>
       <Grid Name="CleanPanel" Grid.Column="1" Visibility="Collapsed">
-        <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+        <Border Background="{DynamicResource PanelAltBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="16">
           <TabControl Background="Transparent" BorderThickness="0">
             <TabControl.Resources>
               <Style TargetType="{x:Type TabItem}">
@@ -1012,7 +1027,7 @@
               <Button Padding="10,0" Name="CleanAnalyzeButton" Content="Analyze" MinWidth="120" Height="32" Style="{StaticResource GhostButtonStyle}" Click="CleanAnalyze_Click" />
               <Button Name="CleanRunButton" Content="Clean now" MinWidth="140" Height="32" Margin="8,0,0,0" Padding="14,0" Style="{StaticResource OrangeButtonStyle}" Click="CleanRun_Click" />
               <Button Padding="10,0" Name="CleanSelectAllButton" Content="Select all" MinWidth="100" Height="32" Margin="8,0,0,0" Style="{StaticResource GhostButtonStyle}" Click="CleanSelectAll_Click" />
-              <Button Name="CleanSecureDeleteButton" Content="Secure delete…" Height="32" Margin="8,0,0,0" Style="{StaticResource GhostButtonStyle}" Click="CleanSecureDelete_Click" />
+              <Button Name="CleanSecureDeleteButton" Content="Secure delete…" Height="32" Margin="8,0,0,0" Style="{StaticResource DangerOutlineButtonStyle}" Click="CleanSecureDelete_Click" />
               <TextBlock Name="CleanStatusText" Text="" Foreground="{DynamicResource MutedBrush}" FontSize="13" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <TextBlock Name="CleanNote" Text="Safe by design: only standard cache and temporary locations are cleared, and files in use are skipped. Emptying the Recycle Bin permanently deletes its contents. Some items (Prefetch, Windows Update cache) need administrator rights." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,12,0,0" MaxWidth="680" HorizontalAlignment="Left" />
@@ -1148,7 +1163,7 @@
                 </Border>
               </Grid>
               <StackPanel Grid.Row="5" Margin="0,10,0,0">
-                <Border Name="AnalyzeUndoBar" Visibility="Collapsed" Background="#1E293B" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,8" HorizontalAlignment="Left">
+                <Border Name="AnalyzeUndoBar" Visibility="Collapsed" Background="#1E293B" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,8" HorizontalAlignment="Left">
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Name="AnalyzeUndoText" Text="" Foreground="{DynamicResource TextBrush}" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <Button Name="AnalyzeUndoButton" Content="Undo" Height="26" Padding="14,0" Style="{StaticResource GreenButtonStyle}" Click="AnalyzeUndo_Click" />
@@ -1177,7 +1192,7 @@
         </Border>
       </Grid>
     </Grid>
-    <Border Grid.Row="2" Background="#070B12" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="0,1,0,0">
+    <Border Grid.Row="2" Background="#070B12" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="0,1,0,0">
       <Grid Margin="24,0">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
@@ -1200,7 +1215,7 @@
       </Grid>
     </Border>
     <Border Name="SettingsOverlay" Grid.Row="0" Grid.RowSpan="3" Background="#CC020617" Visibility="Collapsed" Panel.ZIndex="50">
-      <Border Width="520" MaxHeight="600" VerticalAlignment="Center" HorizontalAlignment="Center" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BlueBrush}" BorderThickness="1" CornerRadius="12" Padding="0">
+      <Border Width="520" MaxHeight="600" VerticalAlignment="Center" HorizontalAlignment="Center" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="12" Padding="0">
         <Grid>
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
