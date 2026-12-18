@@ -83,7 +83,7 @@ public partial class MainWindow
 			["IsoVerifyStopped"] = "(Verificarea a fost oprită.)",
 			["CapStopped"] = "Testul a fost oprit înainte de finalizare.",
 			["IsoVerifyOk"] = "✓ Verificat — datele de pe unitate corespund exact cu ISO-ul.",
-			["CapGenuine"] = "✓ Unitatea este autentică.\n\nS-au scris și verificat {0} de spațiu liber fără erori — capacitatea este reală.", ["CapGenuinePartial"] = "Nu s-a găsit niciun defect în partea testată.\n\nS-au scris și verificat {0} fără erori — dar discul pretinde {1}, iar restul e ocupat de fișierele tale, deci nu a fost scris deloc. Un fals se poate ascunde în partea netestată. Ca să verifici tot discul, mută fișierele de pe el, golește-l și rulează din nou.",
+			["CapGenuine"] = "✓ Unitatea este autentică.\n\nS-au scris și verificat {0} de spațiu liber fără erori — capacitatea este reală.", ["CapGenuinePartial"] = "Nu s-a găsit niciun defect în partea testată.\n\nS-au scris și verificat {0} fără erori — dar discul pretinde {1}, iar restul nu a fost scris deloc. Un fals se poate ascunde în partea netestată. Ca să verifici tot discul, mută fișierele de pe el, golește-l și rulează din nou.",
 			["IsoWriteStopped"] = "Oprit. ISO-ul a fost scris doar parțial pe Discul {0}; s-ar putea să nu booteze.",
 			["IsoWriteDone"] = "Gata. ISO-ul a fost scris pe Discul {0}. Conectează-l la PC-ul țintă și alege-l din meniul de boot (F12 / F9 / Esc / F2).",
 			["IsoVerifyFailed"] = "⚠ Verificarea a EȘUAT la {0} — unitatea nu a scris corect. Încearcă din nou sau folosește alt stick USB / port.",

@@ -83,7 +83,7 @@ public partial class MainWindow
 			["IsoVerifyStopped"] = "(Doğrulama durduruldu.)",
 			["CapStopped"] = "Test tamamlanmadan durduruldu.",
 			["IsoVerifyOk"] = "✓ Doğrulandı — sürücüdeki veriler ISO ile tam olarak eşleşiyor.",
-			["CapGenuine"] = "✓ Sürücü gerçek.\n\n{0} boş alan hatasız yazıldı ve doğrulandı — kapasite gerçek.", ["CapGenuinePartial"] = "Test edilen kısımda bir arıza bulunamadı.\n\n{0} hatasız yazılıp doğrulandı — ancak bu sürücü {1} olduğunu söylüyor ve geri kalanı dosyalarınızı tutuyor, yani hiç yazılmadı. Sahtesi test edilmeyen kısımda saklanabilir. Sürücünün tamamını denetlemek için dosyaları başka yere kopyalayın, sürücüyü boşaltın ve yeniden çalıştırın.",
+			["CapGenuine"] = "✓ Sürücü gerçek.\n\n{0} boş alan hatasız yazıldı ve doğrulandı — kapasite gerçek.", ["CapGenuinePartial"] = "Test edilen kısımda bir arıza bulunamadı.\n\n{0} hatasız yazılıp doğrulandı — ancak bu sürücü {1} olduğunu söylüyor ve geri kalanı hiç yazılmadı. Sahtesi test edilmeyen kısımda saklanabilir. Sürücünün tamamını denetlemek için dosyaları başka yere kopyalayın, sürücüyü boşaltın ve yeniden çalıştırın.",
 			["IsoWriteStopped"] = "Durduruldu. ISO, Disk {0} üzerine yalnızca kısmen yazıldı; önyükleme yapmayabilir.",
 			["IsoWriteDone"] = "Bitti. ISO, Disk {0} üzerine yazıldı. Hedef bilgisayara takın ve önyükleme menüsünden seçin (F12 / F9 / Esc / F2).",
 			["IsoVerifyFailed"] = "⚠ Doğrulama {0} konumunda BAŞARISIZ — sürücü doğru yazılmadı. Yeniden yazmayı deneyin veya farklı bir USB bellek / bağlantı noktası kullanın.",

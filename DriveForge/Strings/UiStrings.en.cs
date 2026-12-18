@@ -83,7 +83,7 @@ public partial class MainWindow
 			["IsoVerifyStopped"] = "(Verification was stopped.)",
 			["CapStopped"] = "Test stopped before finishing.",
 			["IsoVerifyOk"] = "✓ Verified — the data on the drive matches the image exactly.",
-			["CapGenuine"] = "✓ Drive is genuine.\n\nWrote and verified {0} of free space with no errors — the capacity is real.", ["CapGenuinePartial"] = "No fault found in the part that was tested.\n\nWrote and verified {0} with no errors — but this drive claims {1}, and the rest of it holds your files, so it was never written to. A counterfeit can hide in the untested part. To check the whole drive, copy your files off it, empty it, and run this again.",
+			["CapGenuine"] = "✓ Drive is genuine.\n\nWrote and verified {0} of free space with no errors — the capacity is real.", ["CapGenuinePartial"] = "No fault found in the part that was tested.\n\nWrote and verified {0} with no errors — but this drive claims {1}, and the rest of it was never written to. A counterfeit can hide in the untested part. To check the whole drive, copy your files off it, empty it, and run this again.",
 			["IsoWriteStopped"] = "Stopped. The image was only partially written to Disk {0}; it may not boot.",
 			["IsoWriteDone"] = "Done. The image was written to Disk {0}. Plug it into the target PC and pick it from the boot menu (F12 / F9 / Esc / F2).",
 			["IsoVerifyFailed"] = "⚠ Verification FAILED at {0} — the drive did not write correctly. Try writing again, or use a different USB stick / port.",

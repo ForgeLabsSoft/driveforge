@@ -83,7 +83,7 @@ public partial class MainWindow
 			["IsoVerifyStopped"] = "(Verifikasi dihentikan.)",
 			["CapStopped"] = "Pengujian dihentikan sebelum selesai.",
 			["IsoVerifyOk"] = "✓ Terverifikasi — data pada drive sama persis dengan ISO.",
-			["CapGenuine"] = "✓ Drive asli.\n\nMenulis dan memverifikasi {0} ruang kosong tanpa error — kapasitasnya nyata.", ["CapGenuinePartial"] = "Tidak ditemukan masalah pada bagian yang diuji.\n\n{0} ditulis dan diverifikasi tanpa kesalahan — tetapi drive ini mengaku {1}, dan sisanya berisi berkas Anda sehingga tidak pernah ditulisi. Barang palsu bisa bersembunyi di bagian yang tidak diuji. Untuk memeriksa seluruh drive, salin berkas Anda keluar, kosongkan, lalu jalankan lagi.",
+			["CapGenuine"] = "✓ Drive asli.\n\nMenulis dan memverifikasi {0} ruang kosong tanpa error — kapasitasnya nyata.", ["CapGenuinePartial"] = "Tidak ditemukan masalah pada bagian yang diuji.\n\n{0} ditulis dan diverifikasi tanpa kesalahan — tetapi drive ini mengaku {1}, dan sisanya tidak pernah ditulisi. Barang palsu bisa bersembunyi di bagian yang tidak diuji. Untuk memeriksa seluruh drive, salin berkas Anda keluar, kosongkan, lalu jalankan lagi.",
 			["IsoWriteStopped"] = "Dihentikan. ISO hanya sebagian ditulis ke Disk {0}; mungkin tidak bisa boot.",
 			["IsoWriteDone"] = "Selesai. ISO ditulis ke Disk {0}. Colokkan ke PC target dan pilih dari menu boot (F12 / F9 / Esc / F2).",
 			["IsoVerifyFailed"] = "⚠ Verifikasi GAGAL di {0} — drive tidak ditulis dengan benar. Coba tulis ulang, atau gunakan flash disk USB / port lain.",

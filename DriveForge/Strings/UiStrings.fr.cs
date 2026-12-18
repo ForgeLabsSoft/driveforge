@@ -83,7 +83,7 @@ public partial class MainWindow
 			["IsoVerifyStopped"] = "(La vérification a été arrêtée.)",
 			["CapStopped"] = "Le test a été arrêté avant la fin.",
 			["IsoVerifyOk"] = "✓ Vérifié — les données du lecteur correspondent exactement à l'ISO.",
-			["CapGenuine"] = "✓ Le lecteur est authentique.\n\n{0} d'espace libre écrits et vérifiés sans erreur — la capacité est réelle.", ["CapGenuinePartial"] = "Aucun défaut dans la partie testée.\n\n{0} écrits et vérifiés sans erreur — mais ce disque annonce {1}, et le reste contient vos fichiers : il n'a donc jamais été écrit. Une contrefaçon peut se cacher dans la partie non testée. Pour vérifier tout le disque, copiez vos fichiers ailleurs, videz-le et relancez.",
+			["CapGenuine"] = "✓ Le lecteur est authentique.\n\n{0} d'espace libre écrits et vérifiés sans erreur — la capacité est réelle.", ["CapGenuinePartial"] = "Aucun défaut dans la partie testée.\n\n{0} écrits et vérifiés sans erreur — mais ce disque annonce {1}, et le reste n'a jamais été écrit. Une contrefaçon peut se cacher dans la partie non testée. Pour vérifier tout le disque, copiez vos fichiers ailleurs, videz-le et relancez.",
 			["IsoWriteStopped"] = "Arrêté. L'ISO n'a été écrite que partiellement sur le Disque {0} ; elle risque de ne pas démarrer.",
 			["IsoWriteDone"] = "Terminé. L'ISO a été écrite sur le Disque {0}. Branchez-le sur le PC cible et sélectionnez-le dans le menu de démarrage (F12 / F9 / Échap / F2).",
 			["IsoVerifyFailed"] = "⚠ Échec de la vérification à {0} — le lecteur n'a pas été écrit correctement. Réessayez ou utilisez une autre clé USB / un autre port.",

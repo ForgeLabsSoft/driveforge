@@ -83,7 +83,7 @@ public partial class MainWindow
 			["IsoVerifyStopped"] = "(Weryfikacja została zatrzymana.)",
 			["CapStopped"] = "Test został zatrzymany przed zakończeniem.",
 			["IsoVerifyOk"] = "✓ Zweryfikowano — dane na dysku dokładnie odpowiadają obrazowi ISO.",
-			["CapGenuine"] = "✓ Dysk jest oryginalny.\n\nZapisano i zweryfikowano {0} wolnego miejsca bez błędów — pojemność jest prawdziwa.", ["CapGenuinePartial"] = "W sprawdzonej części nie znaleziono usterek.\n\nZapisano i zweryfikowano {0} bez błędów — ale ten dysk deklaruje {1}, a reszta zawiera Twoje pliki, więc nie była zapisywana. Podróbka może ukrywać się w niesprawdzonej części. Aby sprawdzić cały dysk, przenieś pliki, opróżnij go i uruchom ponownie.",
+			["CapGenuine"] = "✓ Dysk jest oryginalny.\n\nZapisano i zweryfikowano {0} wolnego miejsca bez błędów — pojemność jest prawdziwa.", ["CapGenuinePartial"] = "W sprawdzonej części nie znaleziono usterek.\n\nZapisano i zweryfikowano {0} bez błędów — ale ten dysk deklaruje {1}, a reszta nie była zapisywana. Podróbka może ukrywać się w niesprawdzonej części. Aby sprawdzić cały dysk, przenieś pliki, opróżnij go i uruchom ponownie.",
 			["IsoWriteStopped"] = "Zatrzymano. Obraz ISO został zapisany na Dysku {0} tylko częściowo; może się nie uruchomić.",
 			["IsoWriteDone"] = "Gotowe. Obraz ISO został zapisany na Dysku {0}. Podłącz go do docelowego komputera i wybierz w menu rozruchu (F12 / F9 / Esc / F2).",
 			["IsoVerifyFailed"] = "⚠ Weryfikacja NIE POWIODŁA SIĘ przy {0} — dysk nie został poprawnie zapisany. Spróbuj zapisać ponownie lub użyj innego pendrive'a / portu.",

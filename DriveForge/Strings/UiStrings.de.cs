@@ -83,7 +83,7 @@ public partial class MainWindow
 			["IsoVerifyStopped"] = "(Die Überprüfung wurde gestoppt.)",
 			["CapStopped"] = "Test wurde vor dem Abschluss gestoppt.",
 			["IsoVerifyOk"] = "✓ Überprüft — die Daten auf dem Laufwerk stimmen exakt mit der ISO überein.",
-			["CapGenuine"] = "✓ Laufwerk ist echt.\n\n{0} freier Speicher fehlerfrei geschrieben und überprüft — die Kapazität ist echt.", ["CapGenuinePartial"] = "Im geprüften Teil wurde kein Fehler gefunden.\n\n{0} wurden fehlerfrei geschrieben und verifiziert — dieses Laufwerk gibt aber {1} an, und der Rest enthält Ihre Dateien, wurde also nie beschrieben. Eine Fälschung kann sich im ungeprüften Teil verstecken. Für das ganze Laufwerk: Dateien herunterkopieren, Laufwerk leeren und erneut ausführen.",
+			["CapGenuine"] = "✓ Laufwerk ist echt.\n\n{0} freier Speicher fehlerfrei geschrieben und überprüft — die Kapazität ist echt.", ["CapGenuinePartial"] = "Im geprüften Teil wurde kein Fehler gefunden.\n\n{0} wurden fehlerfrei geschrieben und verifiziert — dieses Laufwerk gibt aber {1} an, und der Rest wurde nie beschrieben. Eine Fälschung kann sich im ungeprüften Teil verstecken. Für das ganze Laufwerk: Dateien herunterkopieren, Laufwerk leeren und erneut ausführen.",
 			["IsoWriteStopped"] = "Gestoppt. Die ISO wurde nur teilweise auf Datenträger {0} geschrieben; sie startet möglicherweise nicht.",
 			["IsoWriteDone"] = "Fertig. Die ISO wurde auf Datenträger {0} geschrieben. Schließen Sie ihn an den Ziel-PC an und wählen Sie ihn im Startmenü aus (F12 / F9 / Esc / F2).",
 			["IsoVerifyFailed"] = "⚠ Überprüfung bei {0} FEHLGESCHLAGEN — das Laufwerk wurde nicht korrekt beschrieben. Erneut schreiben oder einen anderen USB-Stick / Anschluss verwenden.",

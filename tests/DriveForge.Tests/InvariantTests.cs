@@ -1732,6 +1732,28 @@ public class InvariantTests
 	}
 
 	/// <summary>
+	/// A drive that refuses data short of the free space it reported is not "genuine".
+	///
+	/// A counterfeit that claims 3.8 TB and really holds 247 GB fails the write at about 247 GB. The test used to
+	/// catch that IOException, call it "the real boundary" and verify what it had written - which was fine, so
+	/// it returned fake=false. A reported run said "GENUINE" for exactly such a drive.
+	/// </summary>
+	[Fact]
+	public void ADriveThatStopsTakingDataEarlyIsNotCalledGenuine()
+	{
+		var found = SourceModel.Methods().Where(m => m.Name == "RunCapacityTestCore").ToArray();
+		Assert.True(found.Length == 1, $"Expected one RunCapacityTestCore, found {found.Length}.");
+		string code = string.Join("\n", found[0].Method.ToString().Split('\n')
+			.Where(l => !l.TrimStart().StartsWith("//")));
+
+		Assert.False(Regex.IsMatch(code, @"return\s*\(\s*written\s*,\s*verified\s*,\s*false\s*\)"),
+			"The test ends with a fixed fake=false after a clean read-back, so a write that stopped short of the "
+			+ "reported free space passes as a real boundary.");
+		Assert.True(code.Contains("catch (IOException)", StringComparison.Ordinal) && code.Contains("writeFailed", StringComparison.Ordinal),
+			"The early write failure is no longer recorded, so it cannot reach the verdict.");
+	}
+
+	/// <summary>
 	/// An operation-time estimate says whether it measured this drive.
 	///
 	/// Two different numbers reach the same sentence. One is the speed test's, taken over 80 MB and then

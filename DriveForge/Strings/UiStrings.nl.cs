@@ -83,7 +83,7 @@ public partial class MainWindow
 			["IsoVerifyStopped"] = "(De verificatie is gestopt.)",
 			["CapStopped"] = "Test is gestopt voordat deze klaar was.",
 			["IsoVerifyOk"] = "✓ Geverifieerd — de gegevens op de schijf komen exact overeen met de ISO.",
-			["CapGenuine"] = "✓ Schijf is echt.\n\n{0} vrije ruimte foutloos geschreven en geverifieerd — de capaciteit is echt.", ["CapGenuinePartial"] = "Geen fout gevonden in het geteste deel.\n\n{0} foutloos geschreven en geverifieerd — maar deze schijf claimt {1}, en de rest bevat uw bestanden en is dus nooit beschreven. Een vervalsing kan zich in het ongeteste deel verbergen. Kopieer uw bestanden weg, maak de schijf leeg en voer dit opnieuw uit om de hele schijf te controleren.",
+			["CapGenuine"] = "✓ Schijf is echt.\n\n{0} vrije ruimte foutloos geschreven en geverifieerd — de capaciteit is echt.", ["CapGenuinePartial"] = "Geen fout gevonden in het geteste deel.\n\n{0} foutloos geschreven en geverifieerd — maar deze schijf claimt {1}, en de rest is nooit beschreven. Een vervalsing kan zich in het ongeteste deel verbergen. Kopieer uw bestanden weg, maak de schijf leeg en voer dit opnieuw uit om de hele schijf te controleren.",
 			["IsoWriteStopped"] = "Gestopt. De ISO is slechts gedeeltelijk naar Schijf {0} geschreven; deze start mogelijk niet op.",
 			["IsoWriteDone"] = "Klaar. De ISO is naar Schijf {0} geschreven. Sluit deze aan op de doel-pc en kies deze in het opstartmenu (F12 / F9 / Esc / F2).",
 			["IsoVerifyFailed"] = "⚠ Verificatie MISLUKT bij {0} — de schijf is niet correct beschreven. Schrijf opnieuw of gebruik een andere USB-stick / poort.",

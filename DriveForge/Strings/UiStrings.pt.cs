@@ -83,7 +83,7 @@ public partial class MainWindow
 			["IsoVerifyStopped"] = "(A verificação foi interrompida.)",
 			["CapStopped"] = "O teste foi interrompido antes de terminar.",
 			["IsoVerifyOk"] = "✓ Verificado — os dados na unidade correspondem exatamente à ISO.",
-			["CapGenuine"] = "✓ A unidade é autêntica.\n\nForam gravados e verificados {0} de espaço livre sem erros — a capacidade é real.", ["CapGenuinePartial"] = "Não se encontrou qualquer falha na parte testada.\n\nForam escritos e verificados {0} sem erros — mas esta unidade afirma ter {1} e o resto contém os seus ficheiros, por isso nunca foi escrito. Uma falsificação pode esconder-se na parte não testada. Para verificar a unidade toda, copie os ficheiros para fora, esvazie-a e execute novamente.",
+			["CapGenuine"] = "✓ A unidade é autêntica.\n\nForam gravados e verificados {0} de espaço livre sem erros — a capacidade é real.", ["CapGenuinePartial"] = "Não se encontrou qualquer falha na parte testada.\n\nForam escritos e verificados {0} sem erros — mas esta unidade afirma ter {1} e o resto nunca foi escrito. Uma falsificação pode esconder-se na parte não testada. Para verificar a unidade toda, copie os ficheiros para fora, esvazie-a e execute novamente.",
 			["IsoWriteStopped"] = "Interrompido. A ISO foi gravada apenas parcialmente no Disco {0}; pode não arrancar.",
 			["IsoWriteDone"] = "Concluído. A ISO foi gravada no Disco {0}. Liga-o ao PC de destino e seleciona-o no menu de arranque (F12 / F9 / Esc / F2).",
 			["IsoVerifyFailed"] = "⚠ Verificação FALHOU em {0} — a unidade não foi gravada corretamente. Tenta gravar novamente ou usa outra pen USB / porta.",

@@ -83,7 +83,7 @@ public partial class MainWindow
 			["IsoVerifyStopped"] = "(La verifica è stata interrotta.)",
 			["CapStopped"] = "Test interrotto prima del completamento.",
 			["IsoVerifyOk"] = "✓ Verificato — i dati sull'unità corrispondono esattamente alla ISO.",
-			["CapGenuine"] = "✓ L'unità è autentica.\n\nScritti e verificati {0} di spazio libero senza errori — la capacità è reale.", ["CapGenuinePartial"] = "Nessun difetto nella parte testata.\n\nScritti e verificati {0} senza errori — ma questa unità dichiara {1} e il resto contiene i tuoi file, quindi non è mai stato scritto. Un falso può nascondersi nella parte non testata. Per controllare tutta l'unità, sposta altrove i file, svuotala e riesegui.",
+			["CapGenuine"] = "✓ L'unità è autentica.\n\nScritti e verificati {0} di spazio libero senza errori — la capacità è reale.", ["CapGenuinePartial"] = "Nessun difetto nella parte testata.\n\nScritti e verificati {0} senza errori — ma questa unità dichiara {1} e il resto non è mai stato scritto. Un falso può nascondersi nella parte non testata. Per controllare tutta l'unità, sposta altrove i file, svuotala e riesegui.",
 			["IsoWriteStopped"] = "Interrotto. La ISO è stata scritta solo parzialmente sul Disco {0}; potrebbe non avviarsi.",
 			["IsoWriteDone"] = "Fatto. La ISO è stata scritta sul Disco {0}. Collegalo al PC di destinazione e selezionalo dal menu di avvio (F12 / F9 / Esc / F2).",
 			["IsoVerifyFailed"] = "⚠ Verifica NON RIUSCITA a {0} — l'unità non è stata scritta correttamente. Riprova a scrivere o usa un'altra chiavetta USB / porta.",

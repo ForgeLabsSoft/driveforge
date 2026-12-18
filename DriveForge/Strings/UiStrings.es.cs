@@ -83,7 +83,7 @@ public partial class MainWindow
 			["IsoVerifyStopped"] = "(La verificación se detuvo.)",
 			["CapStopped"] = "La prueba se detuvo antes de terminar.",
 			["IsoVerifyOk"] = "✓ Verificado: los datos de la unidad coinciden exactamente con la ISO.",
-			["CapGenuine"] = "✓ La unidad es auténtica.\n\nSe grabaron y verificaron {0} de espacio libre sin errores — la capacidad es real.", ["CapGenuinePartial"] = "No se encontró ningún fallo en la parte comprobada.\n\nSe escribieron y verificaron {0} sin errores, pero esta unidad dice tener {1} y el resto contiene tus archivos, así que no se escribió en él. Una falsificación puede esconderse en la parte no comprobada. Para revisar toda la unidad, copia tus archivos fuera, vacíala y vuelve a ejecutarlo.",
+			["CapGenuine"] = "✓ La unidad es auténtica.\n\nSe grabaron y verificaron {0} de espacio libre sin errores — la capacidad es real.", ["CapGenuinePartial"] = "No se encontró ningún fallo en la parte comprobada.\n\nSe escribieron y verificaron {0} sin errores, pero esta unidad dice tener {1} y el resto no se escribió. Una falsificación puede esconderse en la parte no comprobada. Para revisar toda la unidad, copia tus archivos fuera, vacíala y vuelve a ejecutarlo.",
 			["IsoWriteStopped"] = "Detenido. La ISO se grabó solo parcialmente en el Disco {0}; puede que no arranque.",
 			["IsoWriteDone"] = "Listo. La ISO se grabó en el Disco {0}. Conéctalo al PC de destino y elígelo en el menú de arranque (F12 / F9 / Esc / F2).",
 			["IsoVerifyFailed"] = "⚠ La verificación FALLÓ en {0} — la unidad no se grabó correctamente. Vuelve a grabar o usa otra memoria USB / puerto.",

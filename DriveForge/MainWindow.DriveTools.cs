@@ -269,7 +269,7 @@ public partial class MainWindow
 			else
 				verdict = string.Format(L("CapGenuinePartial"), FormatBytes(verifiedOk), FormatBytes(disk.Size));
 			ToolRecommendationDetailText.Text = verdict.Replace("\n", " ");
-			SetToolOutput($"Capacity test on {letter}: — claimed {FormatBytes(disk.Size)}\r\nWritten: {FormatBytes(written)}\r\nVerified OK: {FormatBytes(verifiedOk)}\r\nResult: {(fake ? "FAKE/FAULTY" : "GENUINE")}");
+			SetToolOutput($"Capacity test on {letter}: — claimed {FormatBytes(disk.Size)}\r\nWritten: {FormatBytes(written)}\r\nVerified OK: {FormatBytes(verifiedOk)}\r\nResult: {(stopRequested ? "STOPPED" : fake ? "FAKE/FAULTY" : wholeDrive ? "GENUINE" : "NO FAULT FOUND IN THE TESTED PART (PARTIAL TEST)")}");
 			MessageBox.Show(verdict, L("MbCapacityTitle"), MessageBoxButton.OK, fake ? MessageBoxImage.Warning : MessageBoxImage.Information);
 		}
 		// Unlike the wipe and shred flows, this bar says nothing about the drive once the run has failed: it
@@ -309,6 +309,7 @@ public partial class MainWindow
 
 		long globalOffset = 0;
 		int fileIdx = 0;
+		bool writeFailed = false;
 		try
 		{
 			long remaining = target;
@@ -333,9 +334,13 @@ public partial class MainWindow
 				fileIdx++;
 			}
 		}
-		catch (IOException) { /* disk full earlier than claimed = the real boundary; verify what we wrote */ }
+		catch (IOException) { writeFailed = true; /* the drive refused data before the free space it reported; verify what we wrote */ }
 
 		long written = globalOffset;
+		// The file system said `target` bytes were free and the drive refused data well short of that. A genuine drive
+		// takes what it reported (give or take file-system overhead); one that stops at its real size while claiming
+		// far more is the counterfeit this test exists to catch, so the early stop is a verdict, not a "real boundary".
+		bool stoppedShort = writeFailed && !stopRequested && written < target - Math.Max(256L * 1024 * 1024, target / 100);
 		long verified = 0;
 		// Read the cap files back with FILE_FLAG_NO_BUFFERING so the bytes come from the ACTUAL flash, not the FS cache —
 		// a counterfeit drive that reports more capacity than it has would otherwise serve the just-written data from RAM
@@ -381,7 +386,7 @@ public partial class MainWindow
 			}
 		}
 		finally { rbGc.Free(); }
-		return (written, verified, false);
+		return (written, verified, stoppedShort);
 	}
 
 	// "Test boot": spin up a throw-away Hyper-V VM that boots straight from the selected physical drive so the
