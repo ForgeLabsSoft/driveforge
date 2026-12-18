@@ -20,21 +20,21 @@ public partial class MainWindow
 	private static readonly LanguageOption[] AllLanguages = new[]
 	{
 		new LanguageOption("en", "English"),
-		new LanguageOption("ro", "Romana"),
+		new LanguageOption("ro", "Română"),
 		new LanguageOption("de", "Deutsch"),
-		new LanguageOption("fr", "Francais"),
-		new LanguageOption("es", "Espanol"),
+		new LanguageOption("fr", "Français"),
+		new LanguageOption("es", "Español"),
 		new LanguageOption("it", "Italiano"),
-		new LanguageOption("pt", "Portugues"),
+		new LanguageOption("pt", "Português"),
 		new LanguageOption("nl", "Nederlands"),
-		new LanguageOption("ru", "Russkij"),
+		new LanguageOption("ru", "Русский"),
 		new LanguageOption("pl", "Polski"),
-		new LanguageOption("tr", "Turkce"),
-		new LanguageOption("uk", "Ukrayinska"),
+		new LanguageOption("tr", "Türkçe"),
+		new LanguageOption("uk", "Українська"),
 		new LanguageOption("zh", "中文"),
 		new LanguageOption("ja", "日本語"),
 		new LanguageOption("hi", "हिन्दी"),
-		new LanguageOption("id", "Indonesia"),
+		new LanguageOption("id", "Bahasa Indonesia"),
 		new LanguageOption("ar", "العربية"),
 	};
 
@@ -312,6 +312,24 @@ public partial class MainWindow
 		// new language too, since the overview already knows how to do both.
 		_lastOverviewDiskKey = "\0uninitialized";
 		UpdateDriveToolOverview();
+		InvalidateLayoutAfterLanguageChange();
+	}
+
+	// A button whose label gets longer in the new language kept the width it had for the old one: in Russian
+	// "Safely remove" became "Безопасно извлечь" and the Restore / Clone pages showed it cut off ("…зопасно извле…").
+	// Measured, not guessed: the text itself asked for 118 px, the button around it was still sized for 83. A plain
+	// InvalidateMeasure on the button did not help - some layer in between kept its cached size - but invalidating the
+	// whole tree once does. Done when the window is idle, so it runs after the texts above have all been applied and
+	// not in the middle of a layout pass, and only on a language change, so it costs nothing while the app is in use.
+	private void InvalidateLayoutAfterLanguageChange()
+	{
+		static void Invalidate(DependencyObject d)
+		{
+			if (d is UIElement u) u.InvalidateMeasure();
+			for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(d); i++)
+				Invalidate(System.Windows.Media.VisualTreeHelper.GetChild(d, i));
+		}
+		Dispatcher.BeginInvoke(new Action(() => { Invalidate(this); UpdateLayout(); }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 	}
 
 	// Localizes hover tooltips. ApplyLanguage only sets .Text/.Content/.Header, never .ToolTip, so the
