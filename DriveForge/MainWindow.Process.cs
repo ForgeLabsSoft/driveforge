@@ -419,6 +419,7 @@ public partial class MainWindow
 				progressDoneGiB = _verifyIntegrityGiB + vDone;
 				progressTotalGiB = Math.Max(0.5, _verifyIntegrityGiB + vTotal);
 			}
+			_verifyPassDoneGiB = vDone; _verifyPassTotalGiB = vTotal;
 			_checkingBytes = true;
 			_progressBand ??= (ProgressBar.Value, ProgressBar.Value);
 			UpdateProgressStats();
@@ -642,6 +643,10 @@ public partial class MainWindow
 			double passDone = Math.Min(_capacityPassGiB, reading ? currentGiB - _capacityPassGiB : currentGiB);
 			sizeInfo = " (" + string.Format(L(reading ? "ProgSizeChecked" : "ProgSizeData"), passDone.ToString("F1"), _capacityPassGiB.ToString("F1")) + ")";
 		}
+		else if (_checkingBytes && _verifyPassTotalGiB > 0.5 && currentGiB > 0.3)
+			// A wimlib verify is two passes joined into one rising number for the bar. The text names ONE pass, so a 95 GiB
+			// backup does not read "checked: 140 of 161 GiB" (66 GiB of compressed file plus 95 GiB of content).
+			sizeInfo = " (" + string.Format(L("ProgSizeChecked"), Math.Min(_verifyPassDoneGiB, _verifyPassTotalGiB).ToString("F1"), _verifyPassTotalGiB.ToString("F1")) + ")";
 		else
 			sizeInfo = totalBeforeBar > 0.5 && currentGiB > 0.3
 				? " (" + string.Format(L(_checkingBytes ? "ProgSizeChecked" : "ProgSizeData"), currentGiB.ToString("F1"), totalBeforeBar.ToString("F1")) + ")"

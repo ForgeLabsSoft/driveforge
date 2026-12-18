@@ -202,6 +202,7 @@ public partial class MainWindow : Window, IComponentConnector
 	// For read-only passes that have their own bytes but sit inside a stage (verifying an image before the wipe). Cleared by
 	// SetStage and SetBusy, so it can never leak into the next stage or operation. UI thread only.
 	private (double Lo, double Hi)? _progressBand;
+	private double _verifyPassDoneGiB, _verifyPassTotalGiB;   // the CURRENT wimlib verify pass on its own (the bar and ETA use the two joined)
 	private double _verifyIntegrityGiB, _verifyExpectedGiB;   // wimlib verify's first pass, and the caller's idea of the second pass's size (0 = unknown)
 
 	// When true the operation's total is FIXED (e.g. a full-disk deep scan): disables the clone-only "inflate the
@@ -2340,7 +2341,7 @@ public partial class MainWindow : Window, IComponentConnector
 		_operationStatusText = text;   // so the flows that narrate their stages are cleaned up too, not just the quiet ones
 		ProgressBar.Value = Math.Max(0.0, Math.Min(100.0, progress));
 		_barWindow.Clear();   // a stage jump is not speed (see BarPercentPerSecond)
-		_progressBand = null; _verifyIntegrityGiB = 0.0; _verifyExpectedGiB = 0.0; _realByteProgress = false;
+		_progressBand = null; _verifyIntegrityGiB = 0.0; _verifyExpectedGiB = 0.0; _verifyPassDoneGiB = 0.0; _verifyPassTotalGiB = 0.0; _realByteProgress = false;
 		if (progress < 100.0) _checkingBytes = false;   // the finished line still describes the last phase
 		Log(text);
 	}
@@ -2359,7 +2360,7 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private void SetBusy(bool busy, string? status = null)
 	{
-		_progressBand = null; _verifyIntegrityGiB = 0.0; _verifyExpectedGiB = 0.0;   // a band belongs to one stage of one operation (see _progressBand)
+		_progressBand = null; _verifyIntegrityGiB = 0.0; _verifyExpectedGiB = 0.0; _verifyPassDoneGiB = 0.0; _verifyPassTotalGiB = 0.0;   // a band belongs to one stage of one operation (see _progressBand)
 		if (busy) _refreshOwnsBusy = false;   // a real operation is taking over (RefreshDisksAsync re-claims after its own call)
 		if (busy) _reportOffered = false;     // per OPERATION, not per session: one declined offer must not silence the rest
 		if (busy) _progressNoEta = false;     // safety net: a throw between set and clear must not silence the ETA for good
