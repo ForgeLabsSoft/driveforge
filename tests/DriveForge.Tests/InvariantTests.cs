@@ -1732,6 +1732,24 @@ public class InvariantTests
 	}
 
 	/// <summary>
+	/// A counter the drive does not report must not borrow the next line's text as its value.
+	///
+	/// The health report prints "Key : value" per line. A drive that exposes no counter prints "Key :" with nothing after
+	/// it, and a pattern that skipped whitespace with \s* ran over the line break and read the NEXT line - so the table
+	/// showed "WriteLatencyMax" as the number of write errors.
+	/// </summary>
+	[Fact]
+	public void AnEmptyReportValueDoesNotReadTheNextLine()
+	{
+		var found = SourceModel.Methods().Where(m => m.Name == "ExtractReportValue").ToArray();
+		Assert.True(found.Length == 1, $"Expected one ExtractReportValue, found {found.Length}.");
+		string code = string.Join("\n", found[0].Method.ToString().Split('\n')
+			.Where(l => !l.TrimStart().StartsWith("//")));
+		Assert.False(code.Contains(@"@""\s*:\s*", StringComparison.Ordinal) || code.Contains(@"\s*:\s*(", StringComparison.Ordinal),
+			"The value pattern lets whitespace after the colon include a line break, so an empty value reads the next line.");
+	}
+
+	/// <summary>
 	/// A drive that refuses data short of the free space it reported is not "genuine".
 	///
 	/// A counterfeit that claims 3.8 TB and really holds 247 GB fails the write at about 247 GB. The test used to

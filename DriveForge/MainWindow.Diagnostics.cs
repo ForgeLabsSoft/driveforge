@@ -469,8 +469,11 @@ public partial class MainWindow
 
 	private static string ExtractReportValue(string report, string key, string fallback = "")
 	{
-		Match match = Regex.Match(report ?? "", @"^\s*" + Regex.Escape(key) + @"\s*:\s*(.+?)\s*$", RegexOptions.IgnoreCase | RegexOptions.Multiline);
-		return match.Success ? match.Groups[1].Value.Trim() : fallback;
+		// Spaces and tabs only around the colon, never \s: a counter the drive does not report prints as "Key :" with an
+		// empty value, and \s* would run over the line break and take the NEXT line ("WriteLatencyMax") as its value.
+		Match match = Regex.Match(report ?? "", @"^[ \t]*" + Regex.Escape(key) + @"[ \t]*:[ \t]*([^\r\n]*?)[ \t\r]*$", RegexOptions.IgnoreCase | RegexOptions.Multiline);
+		string found = match.Success ? match.Groups[1].Value.Trim() : "";
+		return found.Length > 0 ? found : fallback;
 	}
 
 	private string BuildHealthRecommendation(DiskItem disk)
