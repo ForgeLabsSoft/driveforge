@@ -1285,6 +1285,15 @@ public partial class MainWindow : Window, IComponentConnector
 	}
 
 	// Highlight the active sidebar item.
+	private static IEnumerable<System.Windows.Controls.TextBlock> NavTextBlocks(DependencyObject root)
+	{
+		foreach (object child in LogicalTreeHelper.GetChildren(root))
+		{
+			if (child is System.Windows.Controls.TextBlock tb) yield return tb;
+			if (child is DependencyObject d) foreach (var inner in NavTextBlocks(d)) yield return inner;
+		}
+	}
+
 	private void HighlightNav(System.Windows.Controls.Button active)
 	{
 		var all = new[] { NavCreate, NavClonePortable, NavCloneInternal, NavExportVhdx, NavBackup, NavRestore, NavLinux, NavDownloadIso, NavMultiBoot, NavTools, NavRecover, NavClean };
@@ -1294,6 +1303,14 @@ public partial class MainWindow : Window, IComponentConnector
 			if (b == null) continue;
 			b.Background = b == active ? accent : System.Windows.Media.Brushes.Transparent;
 			b.BorderBrush = b == active ? accent : System.Windows.Media.Brushes.Transparent;
+			// Text on the accent is white whatever the theme: the theme's own text colour (dark on the light theme)
+			// disappears on a blue band. Off the accent the original colours come back.
+			foreach (var tb in NavTextBlocks(b))
+			{
+				if (b == active) tb.Foreground = System.Windows.Media.Brushes.White;
+				else if (tb.FontSize <= 11.5) tb.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "MutedBrush");   // the one-line subtitle
+				else tb.ClearValue(System.Windows.Controls.TextBlock.ForegroundProperty);
+			}
 		}
 
 		// The progress row belongs to the operation that wrote it, not to the page being shown. Leaving a page while

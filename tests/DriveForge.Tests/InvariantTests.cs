@@ -1732,6 +1732,26 @@ public class InvariantTests
 	}
 
 	/// <summary>
+	/// A colour resource is a colour, not a reference to a resource.
+	///
+	/// Replacing every dark hex literal in the window with the theme brush for it also rewrote the DEFINITION of
+	/// that brush - BoxBrush became "{DynamicResource BoxBrush}", a brush defined as itself. Everything compiled, all
+	/// tests passed, and the app died on start-up with a stack overflow. Nothing but opening the window finds it, so
+	/// the shape is pinned here: every brush in the resource block holds a literal colour.
+	/// </summary>
+	[Fact]
+	public void NoBrushIsDefinedAsAReferenceToAResource()
+	{
+		string xaml = File.ReadAllText(Path.Combine(Mw.RepoRoot, "MainWindow.xaml"));
+		var bad = Regex.Matches(xaml, @"<SolidColorBrush\s+x:Key=""([A-Za-z0-9]+)""\s+Color=""\{[^""]*""")
+			.Select(m => m.Groups[1].Value).ToList();
+		Assert.True(bad.Count == 0, "These brushes are defined by a resource reference, so they can refer to themselves "
+			+ "and overflow the stack when the window opens: " + string.Join(", ", bad));
+		Assert.True(Regex.Matches(xaml, @"<SolidColorBrush\s+x:Key=""[A-Za-z0-9]+Brush""\s+Color=""#[0-9A-Fa-f]{6}""").Count >= 12,
+			"The resource brushes could not be found - the scan is wrong.");
+	}
+
+	/// <summary>
 	/// Whatever destroys data is red, and nothing that does not is.
 	///
 	/// Wipe and Shred were solid red while Format - which erases the whole drive just as completely - looked like
