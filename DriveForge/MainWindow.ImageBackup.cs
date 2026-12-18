@@ -194,14 +194,14 @@ public partial class MainWindow
 		try
 		{
 			string info = await RunProcessCaptureAsync(wimlibPath, "info " + QuoteArgument(wimPath));
-			var m = Regex.Match(info, @"Image Count:\s*(\d+)", RegexOptions.IgnoreCase);
+			var m = Regex.Match(info, @"Image Count:[ \t]*(\d+)", RegexOptions.IgnoreCase);
 			if (m.Success && int.TryParse(m.Groups[1].Value, out int cnt) && cnt >= 1) imageIndex = cnt;
 			string detail = await RunProcessCaptureAsync(wimlibPath, "info " + QuoteArgument(wimPath) + " " + imageIndex);
-			var b = Regex.Match(detail, @"Total Bytes:\s*([\d,]+)", RegexOptions.IgnoreCase);
+			var b = Regex.Match(detail, @"Total Bytes:[ \t]*([\d,]+)", RegexOptions.IgnoreCase);
 			if (b.Success && long.TryParse(b.Groups[1].Value.Replace(",", ""), out long tb)) imageBytes = tb;
-			var hl = Regex.Match(detail, @"Hard Link Bytes:\s*([\d,]+)", RegexOptions.IgnoreCase);
+			var hl = Regex.Match(detail, @"Hard Link Bytes:[ \t]*([\d,]+)", RegexOptions.IgnoreCase);
 			if (hl.Success && long.TryParse(hl.Groups[1].Value.Replace(",", ""), out long hlb)) imageHardLinkBytes = hlb;
-			var fc = Regex.Match(detail, @"File Count:\s*([\d,]+)", RegexOptions.IgnoreCase);
+			var fc = Regex.Match(detail, @"File Count:[ \t]*([\d,]+)", RegexOptions.IgnoreCase);
 			if (fc.Success && long.TryParse(fc.Groups[1].Value.Replace(",", ""), out long fcount)) imageFileCount = fcount;
 		}
 		catch { }

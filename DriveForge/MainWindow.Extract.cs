@@ -106,7 +106,7 @@ public partial class MainWindow
 		ProgressBar.IsIndeterminate = true;
 		string wimlibPath = await EnsureWimlibAsync();
 		string info = await RunProcessCaptureAsync(wimlibPath, "info " + QuoteArgument(wimPath));
-		List<string> points = Regex.Matches(info, @"Index:\s*(\d+)[\s\S]*?Creation Time:\s*([^\r\n]+)")
+		List<string> points = Regex.Matches(info, @"Index:[ \t]*(\d+)[\s\S]*?Creation Time:[ \t]*([^\r\n]+)")
 			.Select(m => m.Groups[1].Value + "  -  " + m.Groups[2].Value.Trim()).ToList();
 		int image = 1;
 		if (points.Count > 1)
