@@ -241,7 +241,7 @@
               </StackPanel>
             </Grid>
           </Button>
-          <Button Name="NavExtract" Click="NavExtract_Click" Style="{StaticResource GhostButtonStyle}" HorizontalContentAlignment="Stretch" Padding="10,4" Margin="0,0,0,2">
+          <Button Name="NavExtract" Click="NavExtract_Click" Style="{StaticResource GhostButtonStyle}" BorderBrush="Transparent" HorizontalContentAlignment="Stretch" Padding="10,4" Margin="0,0,0,2">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
               <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Center" />
