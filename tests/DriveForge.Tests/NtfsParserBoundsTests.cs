@@ -361,3 +361,40 @@ public sealed class SessionSourceAndCopyTests
 		finally { Directory.Delete(root, true); }
 	}
 }
+
+public sealed class HonestVerdictSourceTests
+{
+	private static string Code => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "NtfsRecovery.cs"));
+
+	[Fact]
+	public void AnUnreadableBootSectorIsNeverTurnedIntoAFingerprint()
+	{
+		string c = Code;
+		Assert.DoesNotContain("catch { curBoot = new byte[512]; }", c);
+		Assert.Contains("curBoot == null || !curBoot.AsSpan().SequenceEqual(expectedBootSig)", c);
+	}
+
+	[Fact]
+	public void EveryFatScannerJudgesTheCapBeforeDeduplicationMergesTheTwins()
+	{
+		string c = Code;
+		Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(c, "bool reachedCap = result.Files.Count >= MaxRecoverEntries;").Count);
+		Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(c, "if \\(reachedCap\\) result.Truncated = true;").Count);
+	}
+
+	[Fact]
+	public void ARecycleBinRowShowsTheFileThatIsThereNotTheOneTheRecordRemembers()
+	{
+		string c = Code;
+		Assert.Contains("realSize = fl;", c);
+		Assert.Contains("recycledPercent = (int)(fl * 100 / size)", c);
+		Assert.Contains("Recoverable = isDir || realSize > 0", c);
+	}
+
+	[Fact]
+	public void ACopyThatCannotBeMeasuredIsNotReportedAsTheExpectedSize()
+	{
+		string c = Code;
+		Assert.DoesNotContain("catch { return f.Size; }", c);
+	}
+}

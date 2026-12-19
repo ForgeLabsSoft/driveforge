@@ -84,8 +84,12 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 3.23 | ZIP end wrong, comment ignored | Fixed (this stretch): end record is 22 bytes plus the comment; tested |
 | 3.24 | MP4 extended box overflow | Fixed (this stretch): box over the remaining length rejected before advancing; 16-byte minimum for extended size |
 | 3.25 / 3.26 | Bitmap on a fragmented MFT; resume loses a carved file's skip range | Not checked |
-| 5.1 - 5.6 | Cancellation, snapshot of mutable scan state | Not checked |
-| 6.1 - 6.11 | Optimistic verdicts (short reads, bad sectors, Recycle Bin, FAT dedup) | Not checked |
+| 6.7 | Recycle Bin copy size defaults to the expected one | Fixed (this stretch) |
+| 6.8 | Empty or truncated `$R` shown as 100% | Fixed (this stretch): row shows the real size and percent, empty is not recoverable |
+| 6.9 | Unreadable boot sector becomes a zero fingerprint | Fixed (this stretch): no fingerprint, and a resume refuses |
+| 6.11 | FAT/exFAT truncation invisible after de-duplication | Fixed (this stretch) |
+| 6.1 - 6.6, 6.10 | Short reads, bad-sector counts, bitmap failure scores, live FAT 100%, Recycle Bin access errors, junction omitted, MFT fallback | Open: each needs the scan result to carry a new flag shown in the UI |
+| 5.1 - 5.6 | Token vs flag cancellation, imaging retries after Stop, post-processing after cancel, snapshot | Open: the flag `stopRequested` is the one real mechanism; the rest are secondary |
 
 ## r3 - partitions
 

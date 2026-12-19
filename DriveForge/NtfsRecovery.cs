@@ -877,9 +877,11 @@ public partial class MainWindow
 		}
 
 		AnnotateGenericHealth(result.Files);
+		bool reachedCap = result.Files.Count >= MaxRecoverEntries;   // judged BEFORE de-duplication: merging twins must not make a cut-off list look complete
 		result.Files = result.Files
 			.GroupBy(f => f.Path + "|" + f.Size + "|" + f.FirstCluster).Select(g => g.First())
 			.OrderByDescending(f => f.Deleted).ThenByDescending(f => f.Recoverable).ThenByDescending(f => f.Size).ToList();
+		if (reachedCap) result.Truncated = true;
 		progress(100);
 		return result;
 	}
@@ -1030,9 +1032,11 @@ public partial class MainWindow
 		}
 
 		AnnotateGenericHealth(result.Files);
+		bool reachedCap = result.Files.Count >= MaxRecoverEntries;   // judged BEFORE de-duplication: merging twins must not make a cut-off list look complete
 		result.Files = result.Files
 			.GroupBy(f => f.Path + "|" + f.Size + "|" + f.FirstCluster).Select(g => g.First())
 			.OrderByDescending(f => f.Deleted).ThenByDescending(f => f.Recoverable).ThenByDescending(f => f.ModifiedUtc ?? DateTime.MinValue).ToList();
+		if (reachedCap) result.Truncated = true;
 		progress(100);
 		return result;
 	}
@@ -1157,8 +1161,17 @@ public partial class MainWindow
 					string rPath = Path.Combine(Path.GetDirectoryName(iPath)!, "$R" + Path.GetFileName(iPath).Substring(2));
 					bool isDir = Directory.Exists(rPath);
 					if (!File.Exists(rPath) && !isDir) continue;
-					long realSize = size;
-					try { if (!isDir) { long fl = new FileInfo(rPath).Length; if (fl > 0) realSize = fl; } } catch { }
+					long realSize = size; int recycledPercent = 100; string recycledKind = "good";
+					try
+					{
+						if (!isDir)
+						{
+							long fl = new FileInfo(rPath).Length;   // what is actually there, not what the $I record remembers
+							if (size > 0 && fl < size) { recycledPercent = (int)(fl * 100 / size); recycledKind = "warn"; }
+							realSize = fl;
+						}
+					}
+					catch { }
 					string name = string.IsNullOrEmpty(orig) ? Path.GetFileName(rPath) : Path.GetFileName(orig.TrimEnd('\\'));
 					if (string.IsNullOrEmpty(name)) name = Path.GetFileName(rPath);
 					if (result.Files.Count >= MaxRecoverEntries) break;
@@ -1167,7 +1180,7 @@ public partial class MainWindow
 						Deleted = true, Name = name, Path = string.IsNullOrEmpty(orig) ? name : orig,
 						Size = realSize, SizeText = FormatBytes(realSize),
 						ModifiedUtc = dt, ModifiedText = dt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "",
-						Recoverable = true, SourcePath = rPath, StatusKind = "good", RecoverPercent = 100, StatusKey = "RfStRecycle"
+						Recoverable = isDir || realSize > 0, SourcePath = rPath, StatusKind = recycledKind, RecoverPercent = recycledPercent, StatusKey = "RfStRecycle"
 					});
 				}
 				catch { }
@@ -1211,10 +1224,10 @@ public partial class MainWindow
 	{
 		var result = new NtfsScanResult { Letter = letter };
 		var vr = OpenVolume(letter);
-		byte[] curBoot; try { curBoot = vr.Read(0, 512); } catch { curBoot = new byte[512]; }
+		byte[]? curBoot; try { curBoot = vr.Read(0, 512); } catch { curBoot = null; }   // unreadable is NOT a fingerprint: 512 zeros from two different dead drives would compare equal
 		// Resuming a saved deep-scan session: refuse if the drive letter now points at a different disk than it did when
 		// the scan was started (removable letters get reused), so we never scan/recover from the wrong drive.
-		if (expectedBootSig != null && expectedBootSig.Length == 512 && !curBoot.AsSpan().SequenceEqual(expectedBootSig))
+		if (expectedBootSig != null && expectedBootSig.Length == 512 && (curBoot == null || !curBoot.AsSpan().SequenceEqual(expectedBootSig)))
 		{ vr.Dispose(); throw new UserFacingIoException(string.Format(L("ErrWrongDiskDeep"), letter)); }
 		result.BootSig = curBoot;
 		long total = 0, pos = startOffset;
@@ -1699,9 +1712,11 @@ public partial class MainWindow
 		}
 
 		AnnotateGenericHealth(result.Files);
+		bool reachedCap = result.Files.Count >= MaxRecoverEntries;   // judged BEFORE de-duplication: merging twins must not make a cut-off list look complete
 		result.Files = result.Files
 			.GroupBy(f => f.Path + "|" + f.Size + "|" + f.FirstCluster).Select(g => g.First())
 			.OrderByDescending(f => f.Deleted).ThenByDescending(f => f.Recoverable).ThenByDescending(f => f.ModifiedUtc ?? DateTime.MinValue).ToList();
+		if (reachedCap) result.Truncated = true;
 		progress(100);
 		return result;
 	}
@@ -1880,7 +1895,7 @@ public partial class MainWindow
 			// A folder copy is complete or it throws — report the full size so the caller doesn't read 0 as "truncated".
 			if (Directory.Exists(f.SourcePath)) { CopyDirectory(f.SourcePath, outPath); return f.Size; }
 			File.Copy(f.SourcePath, outPath, false);
-			try { return new FileInfo(outPath).Length; } catch { return f.Size; }
+			return new FileInfo(outPath).Length;   // if the copy cannot be measured it cannot be called a success: let the failure show
 		}
 		// No recovery payload at all — e.g. a Recycle Bin row reloaded from a v1 .dfscan, which stored no SourcePath.
 		// Refuse LOUDLY and BEFORE creating the output file: silently writing a 0-byte file that the caller counts as
