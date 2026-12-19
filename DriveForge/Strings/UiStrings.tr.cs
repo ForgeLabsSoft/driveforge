@@ -438,6 +438,7 @@ public partial class MainWindow
 			["FillFolderExists"] = "Bu sürücüde {0} adlı ve DriveForge'a ait olmayan dosyalar içeren bir klasör zaten var. Hiçbir şey yazılmadı. Taşıyın veya yeniden adlandırın, sonra silmeyi yineleyin.",
 			["ZipIsSource"] = "Bu dosya, geri yüklediğiniz disk görüntüsüdür. Başka bir ad seçin, aksi halde görüntünün üzerine yazılır.",
 			["ZipNothingMade"] = "Hiçbir dosya kurtarılamadığı için ZIP dosyası oluşturulmadı.",
+			["ErrGptGeometry"] = "Bu diskteki bölüm tablosu (GPT) hasarlı veya alışılmadık görünüyor: kendi veri alanları bölümlerle çakışıyor veya disk dışında kalıyor. Verilerinizi korumak için DriveForge bu diskte bölüm taşımaz. Önce tabloyu başka bir araçla onarın.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

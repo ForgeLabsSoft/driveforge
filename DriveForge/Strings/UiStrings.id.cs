@@ -439,6 +439,7 @@ public partial class MainWindow
 			["FillFolderExists"] = "Sudah ada folder bernama {0} di drive ini yang berisi file bukan dari DriveForge. Tidak ada yang ditulis. Pindahkan atau ganti namanya, lalu ulangi penghapusan.",
 			["ZipIsSource"] = "File itu adalah citra disk yang sedang dipulihkan. Pilih nama lain, atau citra akan tertimpa.",
 			["ZipNothingMade"] = "File ZIP tidak dibuat, karena tidak ada file yang dapat dipulihkan.",
+			["ErrGptGeometry"] = "Tabel partisi (GPT) pada disk ini tampak rusak atau tidak biasa: area datanya sendiri tumpang tindih dengan partisi atau berada di luar disk. Demi melindungi data Anda, DriveForge tidak akan memindahkan partisi di disk ini. Perbaiki tabelnya dengan alat lain terlebih dahulu.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

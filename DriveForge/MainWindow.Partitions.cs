@@ -564,8 +564,8 @@ public partial class MainWindow
 			for (long off = 0; off < sectors; off += chunkSectors)
 			{
 				long n = Math.Min(chunkSectors, sectors - off); int bytes = (int)(n * SS);
-				fs.Seek((srcStart + off) * SS, SeekOrigin.Begin); ReadFull(fs, buf, bytes);
-				fs.Seek((dstStart + off) * SS, SeekOrigin.Begin); fs.Write(buf, 0, bytes);
+				fs.Seek(checked((srcStart + off) * SS), SeekOrigin.Begin); ReadFull(fs, buf, bytes);
+				fs.Seek(checked((dstStart + off) * SS), SeekOrigin.Begin); fs.Write(buf, 0, bytes);
 				done += n; progress((int)(done * 100 / sectors));
 			}
 		else
@@ -574,8 +574,8 @@ public partial class MainWindow
 			while (off > 0)
 			{
 				long n = Math.Min(chunkSectors, off); off -= n; int bytes = (int)(n * SS);
-				fs.Seek((srcStart + off) * SS, SeekOrigin.Begin); ReadFull(fs, buf, bytes);
-				fs.Seek((dstStart + off) * SS, SeekOrigin.Begin); fs.Write(buf, 0, bytes);
+				fs.Seek(checked((srcStart + off) * SS), SeekOrigin.Begin); ReadFull(fs, buf, bytes);
+				fs.Seek(checked((dstStart + off) * SS), SeekOrigin.Begin); fs.Write(buf, 0, bytes);
 				done += n; progress((int)((sectors - off) * 100 / sectors));
 			}
 		}
@@ -859,7 +859,7 @@ public partial class MainWindow
 		if (g.NumEntries <= 0 || g.NumEntries > 4096 || g.EntrySize < 128 || g.EntrySize > 4096) throw new IOException("Unexpected GPT entry table.");
 		int arrBytes = g.NumEntries * g.EntrySize;
 		g.Entries = new byte[arrBytes];
-		fs.Seek(g.PrimaryEntriesLBA * ss, SeekOrigin.Begin); ReadFull(fs, g.Entries, arrBytes);
+		fs.Seek(checked(g.PrimaryEntriesLBA * ss), SeekOrigin.Begin); ReadFull(fs, g.Entries, arrBytes);
 		// Construct the backup header from the primary instead of READING the last sector: a buffered read that
 		// lands on end-of-device makes some USB bridges return ERROR_INVALID_FUNCTION. Exact-size writes are fine.
 		long entriesSectors = (arrBytes + ss - 1) / ss;
@@ -869,6 +869,8 @@ public partial class MainWindow
 		WriteInt64(g.BackupHeader, 32, 1);                 // AlternateLBA = primary
 		WriteInt64(g.BackupHeader, 72, g.BackupEntriesLBA);
 		g.Verified = VerifyGptHeader(ph, g.Entries, g.HeaderSize);
+		string? geometry = GptGeometryProblem(g);
+		if (geometry != null) { Log("GPT geometry refused: " + geometry); throw new UserFacingIoException(L("ErrGptGeometry")); }
 		return g;
 	}
 
@@ -880,7 +882,7 @@ public partial class MainWindow
 		int ss = g.SectorSize;
 		void W(long lba, byte[] data, int len, string what)
 		{
-			try { fs.Seek(lba * ss, SeekOrigin.Begin); fs.Write(data, 0, len); }
+			try { fs.Seek(checked(lba * ss), SeekOrigin.Begin); fs.Write(data, 0, len); }
 			catch (Exception ex) { throw new IOException($"GPT write [{what} @LBA {lba}, {len} B]: {ex.Message}", ex); }
 		}
 		W(g.PrimaryEntriesLBA, g.Entries, g.Entries.Length, "primary-entries");

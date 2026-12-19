@@ -439,6 +439,7 @@ public partial class MainWindow
 			["FillFolderExists"] = "Já existe nesta unidade uma pasta chamada {0} com arquivos que não são do DriveForge. Nada foi gravado. Mova-a ou renomeie-a e repita a limpeza.",
 			["ZipIsSource"] = "Esse arquivo é a imagem de disco da qual você está recuperando. Escolha outro nome, ou a imagem seria sobrescrita.",
 			["ZipNothingMade"] = "Nenhum arquivo ZIP foi criado, porque nenhum arquivo pôde ser recuperado.",
+			["ErrGptGeometry"] = "A tabela de partições (GPT) deste disco parece danificada ou incomum: suas próprias áreas se sobrepõem a partições ou ficam fora do disco. Para proteger seus dados, o DriveForge não moverá partições nele. Repare antes a tabela com outra ferramenta.",
 			["ProgSizeData"] = "dados: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificados: {0} de {1} GiB",
 			["StKitCreating"] = "A criar kit de diagnóstico...",

@@ -968,6 +968,9 @@ public partial class MainWindow
 			// warning makes Windows ask before ANY permanent deletion, so the user can decline.
 			IntPtr hwnd = IntPtr.Zero;
 			try { hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle; } catch { }
+			// The shell deletes whatever a path is NOW: a folder that took the place of a scanned file after the confirmation would go
+			// with everything in it. Only ordinary files still standing there are handed over.
+			paths = paths.Where(p => IsPlainFile(p.Path)).ToList();
 			string multi = string.Join("\0", paths.Select(p => p.Path)) + "\0";
 			IntPtr pFrom = System.Runtime.InteropServices.Marshal.StringToHGlobalUni(multi);
 			try

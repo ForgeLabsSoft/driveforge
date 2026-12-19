@@ -439,6 +439,7 @@ public partial class MainWindow
 			["FillFolderExists"] = "Na tym dysku istnieje już folder o nazwie {0} z plikami, które nie pochodzą z DriveForge. Nic nie zapisano. Przenieś go lub zmień nazwę i powtórz czyszczenie.",
 			["ZipIsSource"] = "Ten plik jest obrazem dysku, z którego odzyskujesz dane. Wybierz inną nazwę, inaczej obraz zostałby nadpisany.",
 			["ZipNothingMade"] = "Nie utworzono pliku ZIP, ponieważ nie udało się odzyskać żadnego pliku.",
+			["ErrGptGeometry"] = "Tablica partycji (GPT) na tym dysku wygląda na uszkodzoną lub nietypową: jej własne obszary nakładają się na partycje lub leżą poza dyskiem. Aby chronić dane, DriveForge nie przeniesie na nim partycji. Najpierw napraw tablicę innym narzędziem.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

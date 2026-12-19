@@ -21,6 +21,13 @@ public partial class MainWindow
 		return total;
 	}
 
+	/// <summary>An ordinary file: not a folder, not a link to somewhere else.</summary>
+	private static bool IsPlainFile(string path)
+	{
+		try { return (File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) == 0; }
+		catch { return false; }
+	}
+
 	private static long SaturatingDouble(long value) => value > long.MaxValue / 2 ? long.MaxValue : value * 2;
 
 	private static bool IsSameFile(string a, string b)

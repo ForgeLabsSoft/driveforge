@@ -439,6 +439,7 @@ public partial class MainWindow
 			["FillFolderExists"] = "此驱动器上已存在名为 {0} 的文件夹，其中的文件不是 DriveForge 的。未写入任何内容。请移动或重命名后再重新擦除。",
 			["ZipIsSource"] = "该文件就是您正在恢复的磁盘映像。请选择其他名称，否则映像会被覆盖。",
 			["ZipNothingMade"] = "没有恢复出任何文件，因此未创建 ZIP 文件。",
+			["ErrGptGeometry"] = "此磁盘的分区表 (GPT) 似乎已损坏或异常：其自身的数据区域与分区重叠，或位于磁盘之外。为保护您的数据，DriveForge 不会在其上移动分区。请先用其他工具修复分区表。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

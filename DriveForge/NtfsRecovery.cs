@@ -412,12 +412,14 @@ public partial class MainWindow
 	{
 		int bytesPerSector = BitConverter.ToUInt16(boot, 0x0B);
 		int sectorsPerCluster = boot[0x0D];
-		if (bytesPerSector == 0 || sectorsPerCluster == 0) throw new UserFacingIoException(string.Format(L("ErrBootSector"), "NTFS"));
+		// Real geometry only: a damaged boot sector can claim 65 535-byte sectors and 255-sector clusters, and the buffers sized from that run to gigabytes.
+		if (bytesPerSector is not (512 or 1024 or 2048 or 4096) || sectorsPerCluster == 0 || sectorsPerCluster > 128 || (sectorsPerCluster & (sectorsPerCluster - 1)) != 0) throw new UserFacingIoException(string.Format(L("ErrBootSector"), "NTFS"));
 		int clusterSize = bytesPerSector * sectorsPerCluster;
 		long mftStartCluster = BitConverter.ToInt64(boot, 0x30);
 		sbyte cpr = unchecked((sbyte)boot[0x40]);
-		int recSize = cpr > 0 ? cpr * clusterSize : 1 << (-cpr);
-		if (recSize <= 0 || recSize > 1 << 20) recSize = 1024;
+		// A negative value is a shift count, and C# masks those: 0xE0 (-32) would give 1. Only real record sizes (256 B to 1 MiB) count.
+		int recSize = cpr > 0 ? cpr * clusterSize : (-cpr >= 8 && -cpr <= 20 ? 1 << (-cpr) : 1024);
+		if (recSize < 512 || recSize > 1 << 20) recSize = 1024;
 
 		long mftByteOffset = mftStartCluster * (long)clusterSize;
 		var mftRuns = ReadMftRuns(vr, mftByteOffset, recSize, bytesPerSector);

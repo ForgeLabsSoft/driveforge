@@ -439,6 +439,7 @@ public partial class MainWindow
 			["FillFolderExists"] = "Pe această unitate există deja un folder numit {0}, cu fișiere care nu sunt de la DriveForge. Nu s-a scris nimic. Mută-l sau redenumește-l, apoi repetă ștergerea.",
 			["ZipIsSource"] = "Acel fișier este imaginea de disc din care recuperezi. Alege alt nume, altfel imaginea ar fi suprascrisă.",
 			["ZipNothingMade"] = "Nu s-a creat niciun fișier ZIP, pentru că niciun fișier nu a putut fi recuperat.",
+			["ErrGptGeometry"] = "Tabela de partiții (GPT) de pe acest disc pare deteriorată sau neobișnuită: zonele ei proprii se suprapun cu partițiile sau sunt în afara discului. Ca să-ți protejeze datele, DriveForge nu mută partiții pe el. Repară mai întâi tabela cu un alt instrument.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",
