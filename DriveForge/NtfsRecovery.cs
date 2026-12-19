@@ -97,6 +97,9 @@ public partial class MainWindow
 
 	// Safety cap so listing existing + deleted files on a very large drive can't exhaust memory / freeze the grid.
 	private const int MaxRecoverEntries = 200000;
+	// The most directories one scan will walk. Each is read in full and its sub-directories queued, so a corrupt tree that keeps
+	// producing new ones (cycles are stopped by the visited set, but a tree of fresh clusters is not) would run until the volume ends.
+	private const int MaxScanDirectories = 500_000;
 
 	// ---- Save / resume scan session (.dfscan) ----
 	// Persists a whole scan (source + every file's recovery payload) so the user can close DriveForge and reopen
@@ -187,10 +190,21 @@ public partial class MainWindow
 		File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(dto));
 	}
 
+	private const int MaxSessionRunsPerFile = 100_000;
+
+	/// <summary>Could a real volume have this geometry? Zero means "not recorded" (a v1 session), which is allowed.</summary>
+	internal static bool SessionGeometryIsPlausible(int clusterSize, int bytesPerSector, long dataAreaOffset, long fatOffset, long resumeOffset) =>
+		(clusterSize == 0 || (clusterSize >= 512 && clusterSize <= 32 * 1024 * 1024 && (clusterSize & (clusterSize - 1)) == 0))
+		&& (bytesPerSector == 0 || bytesPerSector is 512 or 1024 or 2048 or 4096)
+		&& dataAreaOffset >= 0 && fatOffset >= 0 && resumeOffset >= 0;
+
 	private NtfsScanResult LoadSession(string path)
 	{
 		var dto = System.Text.Json.JsonSerializer.Deserialize<SessionDto>(File.ReadAllText(path)) ?? throw new UserFacingIoException(L("ErrSessionBad"));
 		if (dto.Version > 3) throw new UserFacingIoException(string.Format(L("ErrSessionNewer"), dto.Version));
+		// A session file is as untrusted as the disk it describes (it can be edited, truncated, or come from somewhere else). Every number
+		// below is later used as a length, an offset or a loop bound, so a geometry no real volume has is refused before it is used.
+		if (!SessionGeometryIsPlausible(dto.ClusterSize, dto.BytesPerSector, dto.DataAreaOffset, dto.FatOffset, dto.ResumeOffset)) throw new UserFacingIoException(L("ErrSessionBad"));
 		var scan = new NtfsScanResult
 		{
 			Letter = string.IsNullOrEmpty(dto.Letter) ? '\0' : dto.Letter[0],
@@ -200,8 +214,10 @@ public partial class MainWindow
 			ResumeOffset = dto.ResumeOffset, DeepPartial = dto.DeepPartial, Truncated = dto.Truncated,
 			BootSig = string.IsNullOrEmpty(dto.BootSig) ? null : Convert.FromBase64String(dto.BootSig),
 		};
-		foreach (var d in dto.Files)
+		if (dto.Files.Count > MaxRecoverEntries) scan.Truncated = true;   // the cap the scans obey; a file past it is not read
+		foreach (var d in dto.Files.Take(MaxRecoverEntries))
 		{
+			if (d.Size < 0 || d.FirstCluster < 0 || d.ByteOffset < 0) continue;   // no real row has a negative length or position
 			var f = new DeletedFile
 			{
 				Deleted = d.Deleted, Name = d.Name, Path = d.Path, Size = d.Size, SizeText = d.SizeText,
@@ -212,7 +228,7 @@ public partial class MainWindow
 				SourcePath = d.SourcePath ?? "", StatusKind = string.IsNullOrEmpty(d.StatusKind) ? "info" : d.StatusKind,
 				RecoverPercent = d.RecoverPercent,
 			};
-			if (d.Runs != null) foreach (var r in d.Runs) if (r.Length >= 2) f.Runs.Add((r[0], r[1]));
+			if (d.Runs != null) foreach (var r in d.Runs.Take(MaxSessionRunsPerFile)) if (r.Length >= 2 && r[1] > 0 && r[0] >= -1) f.Runs.Add((r[0], r[1]));
 			scan.Files.Add(f);
 		}
 		return scan;
@@ -775,9 +791,10 @@ public partial class MainWindow
 		while (toVisit.Count > 0)
 		{
 			if (ct.IsCancellationRequested) break;
+			if (processed >= MaxScanDirectories) { result.Truncated = true; break; }
 			var (startCluster, path, dirContiguous, dirLength) = toVisit.Dequeue();
 			if (startCluster < 2 || !visited.Add(startCluster)) continue;
-			byte[] dir = ReadExFatChain(vr, startCluster, fatOffset, ClusterToByte, clusterSize, 64L * 1024 * 1024, dirContiguous, dirLength);
+			byte[] dir = ReadExFatChain(vr, startCluster, fatOffset, ClusterToByte, clusterSize, 64L * 1024 * 1024, dirContiguous, dirLength, clusterCount);
 			processed++;
 			// `processed` is a COUNT of directories, not a percentage: a volume with 40 directories used to stop the
 			// bar at 40% and a volume with 500 pegged it at 95% within seconds. The true total is unknown until the
@@ -807,6 +824,9 @@ public partial class MainWindow
 						bool noFatChain = (secFlags & 0x02) != 0;
 						long firstCluster = BitConverter.ToUInt32(dir, sp + 0x14);
 						long dataLength = BitConverter.ToInt64(dir, sp + 0x18);
+							// ValidDataLength: what was really written. Past it the spec says reads return zeros whatever the clusters hold, so recovering
+							// the full DataLength would hand back stale bytes of an earlier file as if they belonged to this one.
+							dataLength = ExFatUsableLength(dataLength, BitConverter.ToInt64(dir, sp + 0x08));
 						int nameLen = dir[sp + 0x03];
 						// File name entries follow
 						var sb = new StringBuilder();
@@ -867,13 +887,13 @@ public partial class MainWindow
 	// Reads an exFAT cluster chain into memory (follows the FAT unless it runs away), capped at maxBytes.
 	// contiguous = the entry's NoFatChain flag: such an allocation does NOT maintain its FAT entries, so following
 	// the FAT there stops at the first cluster (silently truncating the data) — read it sequentially instead.
-	private byte[] ReadExFatChain(VolumeReader vr, long firstCluster, long fatOffset, Func<long, long> clusterToByte, int clusterSize, long maxBytes, bool contiguous = false, long contiguousLength = 0)
+	private byte[] ReadExFatChain(VolumeReader vr, long firstCluster, long fatOffset, Func<long, long> clusterToByte, int clusterSize, long maxBytes, bool contiguous = false, long contiguousLength = 0, long clusterCount = 0)
 	{
 		var ms = new MemoryStream();
 		if (contiguous && contiguousLength > 0)
 		{
 			long remaining = Math.Min(contiguousLength, maxBytes), c = firstCluster;
-			while (remaining > 0 && c >= 2)
+			while (remaining > 0 && c >= 2 && ClusterExists(c, clusterCount))
 			{
 				if (stopRequested) break;
 				int chunk = (int)Math.Min(clusterSize, remaining);
@@ -888,7 +908,7 @@ public partial class MainWindow
 		}
 		long cl = firstCluster; int guard = 0;
 		var seen = new HashSet<long>();
-		while (cl >= 2 && ms.Length < maxBytes && guard++ < 1_000_000 && seen.Add(cl))
+		while (cl >= 2 && ClusterExists(cl, clusterCount) && ms.Length < maxBytes && guard++ < 1_000_000 && seen.Add(cl))
 		{
 			if (stopRequested) break;
 			byte[] data = vr.Read(clusterToByte(cl), clusterSize);
@@ -934,9 +954,10 @@ public partial class MainWindow
 		while (toVisit.Count > 0)
 		{
 			if (ct.IsCancellationRequested) break;
+			if (processed >= MaxScanDirectories) { result.Truncated = true; break; }
 			var (startCluster, path) = toVisit.Dequeue();
 			if (startCluster < 2 || !visited.Add(startCluster)) continue;
-			byte[] dir = ReadFat32Chain(vr, startCluster, fatOffset, ClusterToByte, clusterSize, 32L * 1024 * 1024);
+			byte[] dir = ReadFat32Chain(vr, startCluster, fatOffset, ClusterToByte, clusterSize, 32L * 1024 * 1024, clusterCount);
 			processed++;
 			// `processed` is a COUNT of directories, not a percentage: a volume with 40 directories used to stop the
 			// bar at 40% and a volume with 500 pegged it at 95% within seconds. The true total is unknown until the
@@ -955,10 +976,7 @@ public partial class MainWindow
 					// Group by the CHECKSUM byte (0x0D), which survives deletion — NOT the sequence byte (0), which
 					// deletion overwrites with 0xE5. Same logic as ParseFatDirBuffer; keying on the sequence discarded
 					// the long name of every deleted file.
-					int chk = dir[p + 0x0D];
-					if (lfn.Count > 0 && chk != lfnChk) lfn.Clear();
-					lfnChk = chk;
-					lfn.Add(ReadLfnChars(dir, p));
+					AddLfnSlot(lfn, ref lfnChk, dir, p);
 					continue;
 				}
 				if (attr == 0x08) { lfn.Clear(); lfnChk = -1; continue; } // volume label
@@ -1019,6 +1037,26 @@ public partial class MainWindow
 		return result;
 	}
 
+	/// <summary>
+	/// Adds one long-name slot to the run being collected. Slots of one name share a checksum, so a different checksum starts a new
+	/// run. A name has at most 20 slots (255 characters, 13 to a slot): a longer run is corruption or an orphan chain, and was
+	/// collected without limit before - on a directory of millions of such slots, millions of strings.
+	/// </summary>
+	/// <summary>Is <paramref name="cluster"/> one the volume has? A count of zero means the volume size is not known, and nothing is excluded.</summary>
+	internal static bool ClusterExists(long cluster, long clusterCount) => cluster >= 2 && (clusterCount <= 0 || cluster < 2 + clusterCount);
+
+	internal static long ExFatUsableLength(long dataLength, long validDataLength) =>
+		validDataLength >= 0 && validDataLength < dataLength ? validDataLength : dataLength;
+
+	internal const int MaxLfnSlots = 20;
+	private static void AddLfnSlot(List<string> lfn, ref int lfnChk, byte[] dir, int p)
+	{
+		int chk = dir[p + 0x0D];
+		if (lfn.Count > 0 && (chk != lfnChk || lfn.Count >= MaxLfnSlots)) lfn.Clear();
+		lfnChk = chk;
+		lfn.Add(ReadLfnChars(dir, p));
+	}
+
 	private static string ReadLfnChars(byte[] dir, int p)
 	{
 		var sb = new StringBuilder();
@@ -1061,12 +1099,12 @@ public partial class MainWindow
 		catch { return null; }
 	}
 
-	private byte[] ReadFat32Chain(VolumeReader vr, long firstCluster, long fatOffset, Func<long, long> clusterToByte, int clusterSize, long maxBytes)
+	private byte[] ReadFat32Chain(VolumeReader vr, long firstCluster, long fatOffset, Func<long, long> clusterToByte, int clusterSize, long maxBytes, long clusterCount = 0)
 	{
 		var ms = new MemoryStream();
 		long cl = firstCluster; int guard = 0;
 		var seen = new HashSet<long>();
-		while (cl >= 2 && ms.Length < maxBytes && guard++ < 1_000_000 && seen.Add(cl))
+		while (cl >= 2 && ClusterExists(cl, clusterCount) && ms.Length < maxBytes && guard++ < 1_000_000 && seen.Add(cl))
 		{
 			if (stopRequested) break;
 			ms.Write(vr.Read(clusterToByte(cl), clusterSize), 0, clusterSize);
@@ -1638,7 +1676,7 @@ public partial class MainWindow
 		{
 			var (cl, path) = subdirs.Dequeue();
 			if (cl < 2 || !visited.Add(cl)) continue;
-			byte[] dir = ReadFat16Chain(vr, cl, fatOffset, ClusterToByte, clusterSize, 16L * 1024 * 1024, fat12);
+			byte[] dir = ReadFat16Chain(vr, cl, fatOffset, ClusterToByte, clusterSize, 16L * 1024 * 1024, fat12, clusterCount);
 			ParseFatDirBuffer(dir, path, false, subdirs, result.Files, clusterCount, clusterSize);
 		}
 
@@ -1653,12 +1691,12 @@ public partial class MainWindow
 	// Walks a FAT16 *or* FAT12 cluster chain. FAT12 packs each entry into 12 bits (entry n starts at byte n*3/2 and
 	// is the low or high 12 bits depending on n's parity) — reading those as 16-bit values, as this used to, returns
 	// a neighbouring entry's bits and walks a garbage chain.
-	private byte[] ReadFat16Chain(VolumeReader vr, long firstCluster, long fatOffset, Func<long, long> clusterToByte, int clusterSize, long maxBytes, bool fat12 = false)
+	private byte[] ReadFat16Chain(VolumeReader vr, long firstCluster, long fatOffset, Func<long, long> clusterToByte, int clusterSize, long maxBytes, bool fat12 = false, long clusterCount = 0)
 	{
 		var ms = new MemoryStream();
 		long eocMin = fat12 ? 0xFF8 : 0xFFF8, badMax = fat12 ? 0xFF0 : 0xFFF0;
 		long cl = firstCluster; int guard = 0; var seen = new HashSet<long>();
-		while (cl >= 2 && cl < badMax && ms.Length < maxBytes && guard++ < 200000 && seen.Add(cl))
+		while (cl >= 2 && cl < badMax && ClusterExists(cl, clusterCount) && ms.Length < maxBytes && guard++ < 200000 && seen.Add(cl))
 		{
 			if (stopRequested) break;
 			ms.Write(vr.Read(clusterToByte(cl), clusterSize), 0, clusterSize);
@@ -1695,10 +1733,7 @@ public partial class MainWindow
 				// for deleted files — the whole point of this feature — but the checksum byte, the 0x0F attribute and
 				// the name characters all survive. Slots of one chain share one checksum; reset the run when it changes
 				// (an orphan chain from an earlier file abutting this one). The name is assembled at the short entry.
-				int chk = dir[p + 0x0D];
-				if (lfn.Count > 0 && chk != lfnChk) lfn.Clear();
-				lfnChk = chk;
-				lfn.Add(ReadLfnChars(dir, p));
+				AddLfnSlot(lfn, ref lfnChk, dir, p);
 				continue;
 			}
 			if (attr == 0x08) { lfn.Clear(); lfnChk = -1; continue; } // volume label

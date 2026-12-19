@@ -179,3 +179,71 @@ public sealed class NtfsParserBoundsTests
 	private static List<(long Lcn, long Count)> MainWindowClamp(List<(long Lcn, long Count)> runs, long clusters) =>
 		MainWindow.ClampMftRuns(runs, clusters);
 }
+
+/// <summary>The limits of the FAT, exFAT and session-file side of the same parser.</summary>
+public sealed class FatParserBoundsTests
+{
+	[Theory]
+	[InlineData(2, 1000, true)]
+	[InlineData(1001, 1000, true)]
+	[InlineData(1002, 1000, false)]   // first cluster is 2, so the last one is 2 + 1000 - 1 = 1001
+	[InlineData(1, 1000, false)]
+	[InlineData(0, 1000, false)]
+	[InlineData(0xFFFFFFF0, 1000, false)]
+	[InlineData(5000, 0, true)]       // a volume size that is not known excludes nothing
+	public void AClusterIsOnlyFollowedIfTheVolumeHasIt(long cluster, long count, bool expected) =>
+		Assert.Equal(expected, MainWindow.ClusterExists(cluster, count));
+
+	[Theory]
+	[InlineData(1000, 1000, 1000)]   // fully written
+	[InlineData(1000, 400, 400)]     // only the first 400 bytes were ever written
+	[InlineData(1000, 0, 0)]         // reserved but never written
+	[InlineData(1000, 5000, 1000)]   // a valid length past the data length is corruption: keep the data length
+	[InlineData(1000, -1, 1000)]
+	public void ExFatRecoversOnlyTheBytesThatWereWritten(long dataLength, long valid, long expected) =>
+		Assert.Equal(expected, MainWindow.ExFatUsableLength(dataLength, valid));
+
+	[Theory]
+	[InlineData(4096, 512, 100L, 200L, 0L, true)]
+	[InlineData(0, 0, 0L, 0L, 0L, true)]            // a v1 session records no geometry
+	[InlineData(3000, 512, 0L, 0L, 0L, false)]      // not a power of two
+	[InlineData(1 << 30, 512, 0L, 0L, 0L, false)]   // a 1 GiB cluster
+	[InlineData(4096, 777, 0L, 0L, 0L, false)]
+	[InlineData(4096, 512, -1L, 0L, 0L, false)]
+	[InlineData(4096, 512, 0L, -1L, 0L, false)]
+	[InlineData(4096, 512, 0L, 0L, -5L, false)]
+	public void ASessionFileWithAnImpossibleGeometryIsRefused(int cluster, int sector, long data, long fat, long resume, bool ok) =>
+		Assert.Equal(ok, MainWindow.SessionGeometryIsPlausible(cluster, sector, data, fat, resume));
+
+	[Fact]
+	public void ALongNameThatKeepsGoingPastTwentySlotsRestartsInsteadOfGrowingForever()
+	{
+		var dir = new byte[32];
+		dir[0x0B] = 0x0F; dir[0x0D] = 0x77;
+		var lfn = new List<string>();
+		int chk = -1;
+		var add = typeof(MainWindow).GetMethod("AddLfnSlot", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+		for (int i = 0; i < 5000; i++)
+		{
+			var args = new object[] { lfn, chk, dir, 0 };
+			add.Invoke(null, args);
+			chk = (int)args[1];
+		}
+		Assert.True(lfn.Count <= MainWindow.MaxLfnSlots, $"collected {lfn.Count} slots");
+	}
+
+	[Fact]
+	public void ASlotWithAnotherChecksumStartsANewName()
+	{
+		var lfn = new List<string>();
+		int chk = -1;
+		var add = typeof(MainWindow).GetMethod("AddLfnSlot", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+		foreach (byte c in new byte[] { 1, 1, 2 })
+		{
+			var d = new byte[32]; d[0x0B] = 0x0F; d[0x0D] = c;
+			var args = new object[] { lfn, chk, d, 0 };
+			add.Invoke(null, args); chk = (int)args[1];
+		}
+		Assert.Single(lfn);
+	}
+}
