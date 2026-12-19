@@ -456,6 +456,7 @@ public partial class MainWindow
 			["RfBinSuffix"] = "(de Prullenbak kon niet volledig worden gelezen)",
 			["RfNoFingerprintAsk"] = "Deze opgeslagen sessie legt niet vast van welke schijf ze komt (oudere sessie). {0}: is nu een schijf {1}. Lezen met de opgeslagen posities van de VERKEERDE schijf geeft rommel die op succes lijkt. Is {0}: dezelfde schijf als waarop de scan is gemaakt?",
 			["ErrNoFingerprint"] = "Deze opgeslagen sessie is niet bevestigd voor schijf {0}:, dus er wordt niets uit gelezen. Open de sessie opnieuw en bevestig de schijf, of scan opnieuw.",
+			["MbExportPermsWarn"] = "\n\n⚠ De eigenaars en machtigingen van de bestanden konden niet worden gekopieerd — de image start, maar de toegangsrechten kunnen van de bron afwijken.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

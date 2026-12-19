@@ -457,6 +457,7 @@ public partial class MainWindow
 			["RfBinSuffix"] = "(nie udało się w pełni odczytać Kosza)",
 			["RfNoFingerprintAsk"] = "Ta zapisana sesja nie zawiera informacji, z jakiego dysku pochodzi (to starsza sesja). {0}: to teraz dysk {1}. Odczyt z zapisanych pozycji z NIEWŁAŚCIWEGO dysku daje bezsensowne dane wyglądające na sukces. Czy {0}: to ten sam dysk, na którym wykonano skanowanie?",
 			["ErrNoFingerprint"] = "Ta zapisana sesja nie została potwierdzona dla dysku {0}:, więc nic z niej nie zostanie odczytane. Otwórz sesję ponownie i potwierdź dysk albo przeskanuj ponownie.",
+			["MbExportPermsWarn"] = "\n\n⚠ Nie udało się skopiować właścicieli i uprawnień plików — obraz się uruchamia, ale prawa dostępu mogą różnić się od źródła.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

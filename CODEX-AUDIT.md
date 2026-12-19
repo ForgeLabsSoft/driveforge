@@ -185,7 +185,13 @@ Capacity test and surface test, audited and fixed this stretch (38 findings in t
 | F32 | Flush failures discarded | Fixed when no write failed first |
 | F33 | Another process using free space looks counterfeit | Open |
 | F34 | Stopped test announced as a success, bar set to 100% | Fixed |
-| F03 - F11, F15, F17 - F19, F21 - F23, F25, F29, F35 - F38 | Startup boot recovery, test boot, VHD export, external tool trust | Open: not checked, all need Hyper-V or a mounted VHD |
+| F15 | Incomplete export replaces an intact earlier backup | Fixed: an export that dropped files or zero-filled regions is saved beside the existing file as "(incomplete)" and never replaces it |
+| F25 | Stop ignored after the raw copy | Fixed: Stop is checked before and after the permission pass, so the finishing steps honour it |
+| F35 | Startup recovery reports success and destroys its marker after failure | Fixed: the disk is looked up again after the attempt (exit 0 online, 2 not connected, 3 still offline); the marker is kept only while the disk is connected and still offline. The test-boot recovery now matches by serial and uses the number only when no serial was recorded |
+| F36 | VMDK conversion accepts any non-empty file | Fixed: a non-zero exit already threw; the output must now also start with the VMDK signature (KDMV) |
+| F37 | Failed permission pass still reads as a clean success | Fixed: the completion dialogs carry a warning (17 languages) and the Warning icon |
+| F03, F04, F07, F08, F10, F11, F19, F21 - F23, F29 | Disk-number reuse at startup and in partitioning, ownership of target letters, path/volume of temp files, absurd sizes, unbounded enumeration, pending-operation guard, capacity page sampling | Open: not read yet; none needs a virtual machine |
+| F05, F06, F09, F17, F18, F38 | Test boot: cleanup by number, check-then-attach race, forced removal of a VM by name, forced power-off, original offline state, console failure | Open: these need a hypervisor; this PC has Windows 11 Home with no Hyper-V role and no VMware, VirtualBox or qemu installed. VMware Workstation could host an equivalent test, but that is a new feature, not a fix |
 
 ## Not part of the code review
 

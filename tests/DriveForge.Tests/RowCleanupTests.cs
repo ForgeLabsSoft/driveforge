@@ -187,3 +187,60 @@ public sealed class UnfingerprintedSessionTests
 		Assert.Contains("MessageBoxResult.No", screen.Substring(ask, 400));   // the safe answer is the default
 	}
 }
+
+public sealed class ExportHonestyTests
+{
+	private static string Src() => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.DriveTools.cs"));
+
+	[Fact]
+	public void AnIncompleteExportNeverReplacesAnExistingFileAtTheSamePath()
+	{
+		string s = Src();
+		int guard = s.IndexOf("(rawErrors > 0 || rawZeroFilled > 0) && File.Exists(finalVhdPath)", StringComparison.Ordinal);
+		int ext = s.IndexOf("string finalExt = Path.GetExtension(finalVhdPath)", StringComparison.Ordinal);
+		Assert.True(guard > 0 && guard < ext, "the path is chosen before anything is moved onto it");
+		Assert.Contains("finalVhdPath = alt;", s);
+	}
+
+	[Fact]
+	public void StopIsHonouredThroughTheFinishingStepsAndAFailedPermissionPassIsShown()
+	{
+		string s = Src();
+		int sec = s.IndexOf("await RawNtfsApplySecurityAsync(shadowLetter, realRoot);", StringComparison.Ordinal);
+		Assert.True(sec > 0);
+		Assert.Contains("StoppedException", s.Substring(sec - 260, 260));
+		Assert.Contains("StoppedException", s.Substring(sec, 700));
+		Assert.Contains("permsFailed = true;", s);
+		Assert.True(System.Text.RegularExpressions.Regex.Matches(s, "L\\(\"MbExportPermsWarn\"\\)").Count >= 2, "both completion dialogs carry it");
+	}
+
+	[Fact]
+	public void AStartupRecoveryChecksTheDiskIsBackAndKeepsItsMarkerWhenItIsNot()
+	{
+		string s = Src();
+		Assert.Contains("OnlineAndVerifyScript(", s);
+		Assert.Contains("finally { if (!keepMarker) ClearTestBootOfflineMarker(); }", s);
+		Assert.Contains("finally { if (!keepMarker) ClearImageOfflineMarker(); }", s);
+		var m = typeof(MainWindow).GetMethod("OnlineAndVerifyScript", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+		string script = (string)m.Invoke(null, new object[] { "Get-Disk -Number 3", true })!;
+		Assert.Contains("exit 2", script);
+		Assert.Contains("exit 3", script);
+		Assert.Contains("IsReadOnly", script);
+	}
+
+	[Fact]
+	public void ANonEmptyFileThatIsNotAVmdkIsNotAcceptedAsOne()
+	{
+		var m = typeof(MainWindow).GetMethod("HasVmdkMagic", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+		string good = Path.GetTempFileName(), bad = Path.GetTempFileName();
+		try
+		{
+			File.WriteAllBytes(good, new byte[] { (byte)'K', (byte)'D', (byte)'M', (byte)'V', 1, 2, 3 });
+			File.WriteAllBytes(bad, new byte[] { 0, 0, 0, 0, 9, 9, 9 });
+			Assert.True((bool)m.Invoke(null, new object[] { good })!);
+			Assert.False((bool)m.Invoke(null, new object[] { bad })!);
+			Assert.False((bool)m.Invoke(null, new object[] { good + ".missing" })!);
+		}
+		finally { File.Delete(good); File.Delete(bad); }
+	}
+}

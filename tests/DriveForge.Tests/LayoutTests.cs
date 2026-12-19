@@ -85,7 +85,7 @@ public class LayoutTests
 		// elsewhere cannot inherit the allowance. The number is the exact current length: a method that has shrunk must have
 		// its number lowered here, which is what makes the list a ratchet that only goes down.
 		["MainWindow.RawNtfsWriteClone(char, string)"] = 248,
-		["MainWindow.ExportBootableVhdxCoreAsync(string, string, long)"] = 230,
+		["MainWindow.ExportBootableVhdxCoreAsync(string, string, long)"] = 214,
 	};
 
 	[Fact]

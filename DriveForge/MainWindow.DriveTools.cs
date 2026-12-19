@@ -598,6 +598,7 @@ public partial class MainWindow
 	// boot-test VM and bring that disk back online (prefer matching by serial — numbers can change). Best-effort.
 	private async Task RecoverStrandedTestBootDiskAsync()
 	{
+		bool keepMarker = false;
 		try
 		{
 			string p = TestBootMarkerPath;
@@ -607,16 +608,21 @@ public partial class MainWindow
 			var parts = content.Split('|');
 			string num = parts.Length > 0 ? parts[0].Trim() : "";
 			string serial = parts.Length > 1 ? parts[1].Trim() : "";
+			// The serial is the identity: a disk NUMBER can name a different drive after a replug, so it is used only when no serial was recorded.
+			string match = serial.Length > 0
+				? "Get-Disk | Where-Object { $_.SerialNumber.Trim() -eq '" + serial.Replace("'", "''") + "' }"
+				: int.TryParse(num, out _) ? "Get-Disk -Number " + num : "";
 			string script = "$ErrorActionPreference='SilentlyContinue'\r\n" +
 				"$vm='" + TestBootVmName + "'\r\n" +
 				"Get-VM -Name $vm | ForEach-Object { Stop-VM -VM $_ -TurnOff -Force; Remove-VM -VM $_ -Force }\r\n" +
-				(serial.Length > 0 ? "Get-Disk | Where-Object { $_.SerialNumber.Trim() -eq '" + serial.Replace("'", "''") + "' } | Set-Disk -IsOffline $false\r\n" : "") +
-				(int.TryParse(num, out _) ? "Set-Disk -Number " + num + " -IsOffline $false\r\n" : "");
-			await RunPowerShellScriptAsync(script);
-			Log("Recovered a disk left offline by a previous, interrupted Test-boot.");
+				(match.Length > 0 ? OnlineAndVerifyScript(match, readOnlyToo: false) : "exit 0\r\n");
+			var res = await RunPowerShellScriptAsync(script);
+			if (res.ExitCode == 3) { keepMarker = true; Log("WARNING: a disk left offline by an interrupted Test-boot could not be brought back online; it will be tried again at the next start."); }
+			else if (res.ExitCode == 2) Log("The disk recorded by an interrupted Test-boot is not connected; nothing to bring back online.");
+			else Log("Recovered a disk left offline by a previous, interrupted Test-boot.");
 		}
-		catch (Exception ex) { Log("Test-boot startup recovery error: " + ex.Message); }
-		finally { ClearTestBootOfflineMarker(); }
+		catch (Exception ex) { keepMarker = true; Log("Test-boot startup recovery error: " + ex.Message); }
+		finally { if (!keepMarker) ClearTestBootOfflineMarker(); }
 	}
 
 	private static string ImageWriteMarkerPath =>
@@ -641,10 +647,11 @@ public partial class MainWindow
 	// At startup: if a raw image write was interrupted before it could re-online the disk, bring that disk back.
 	// Matched by DEVICE PATH first. After an interrupted multi-drive run the recorded NUMBER can point at a
 	// completely different drive, and onlining an innocent disk while leaving the stranded one hidden is worse
-	// than doing nothing. The marker is dropped either way afterwards: a drive that cannot be recovered must not
-	// make every future launch run this script. Best-effort.
+	// than doing nothing. The marker is kept only while the disk is connected and still offline, so the next start tries again; a disk that
+	// is not connected no longer holds it. Best-effort.
 	private async Task RecoverStrandedImageWriteDiskAsync()
 	{
+		bool keepMarker = false;
 		try
 		{
 			string p = ImageWriteMarkerPath;
@@ -660,14 +667,25 @@ public partial class MainWindow
 			if (match.Length == 0) return;
 			// Read-only as well as offline: the write clears both on the way out, so a run that died mid-way can have
 			// left either set.
-			await RunPowerShellScriptAsync("$ErrorActionPreference='SilentlyContinue'\r\n" +
-				match + " | Set-Disk -IsOffline $false\r\n" +
-				match + " | Set-Disk -IsReadOnly $false\r\n");
-			Log("Re-onlined a disk left offline by a previous, interrupted image write.");
+			var res = await RunPowerShellScriptAsync("$ErrorActionPreference='SilentlyContinue'\r\n" + OnlineAndVerifyScript(match, readOnlyToo: true));
+			if (res.ExitCode == 3) { keepMarker = true; Log("WARNING: a disk left offline by an interrupted image write could not be brought back online; it will be tried again at the next start."); }
+			else if (res.ExitCode == 2) Log("The disk recorded by an interrupted image write is not connected; nothing to bring back online.");
+			else Log("Re-onlined a disk left offline by a previous, interrupted image write.");
 		}
-		catch (Exception ex) { Log("Image-write startup recovery error: " + ex.Message); }
-		finally { ClearImageOfflineMarker(); }
+		catch (Exception ex) { keepMarker = true; Log("Image-write startup recovery error: " + ex.Message); }
+		finally { if (!keepMarker) ClearImageOfflineMarker(); }
 	}
+
+	// The script half of a startup recovery: bring the disk(s) matched by `match` online (and writable when asked), then CHECK. Exit 0 = back
+	// online, 2 = no such disk is connected, 3 = it is there and still offline/read-only. Without the check a refused Set-Disk (the errors
+	// are silenced on purpose) would be reported as a recovery and the marker thrown away, leaving the disk hidden with nothing to retry.
+	private static string OnlineAndVerifyScript(string match, bool readOnlyToo) =>
+		match + " | Set-Disk -IsOffline $false\r\n" +
+		(readOnlyToo ? match + " | Set-Disk -IsReadOnly $false\r\n" : "") +
+		"$d = @(" + match + ")\r\n" +
+		"if ($d.Count -eq 0) { exit 2 }\r\n" +
+		"if (@($d | Where-Object { $_.IsOffline" + (readOnlyToo ? " -or $_.IsReadOnly" : "") + " }).Count -gt 0) { exit 3 }\r\n" +
+		"exit 0\r\n";
 
 	// Runs a small PowerShell script (written to a temp .ps1) and returns its exit code + combined output.
 	private async Task<ProcessResult> RunPowerShellScriptAsync(string script)
@@ -855,6 +873,7 @@ public partial class MainWindow
 		long efsSkipped = 0;
 		long rawErrors = 0;
 		long rawZeroFilled = 0;
+		bool permsFailed = false;
 		try
 		{
 			TryEnablePrivilege("SeBackupPrivilege");
@@ -986,8 +1005,16 @@ public partial class MainWindow
 			// 7. Fast Clone engine: apply owners/ACLs LAST — after registry + bcdboot — so a restrictive source ACL on
 			//    the hive/config files can't block those steps. The snapshot is still mapped (released in the finally).
 			SetBusy(true, L("BzExportVhdx"));
+			if (stopRequested || internalOperationStopped)
+				throw new StoppedException(L("OpStoppedPartial"));   // Stop is honoured through the finishing steps too, not only the copy
 			try { await RawNtfsApplySecurityAsync(shadowLetter, realRoot); }
-			catch (Exception secEx) { Log("WARNING: Fast Clone permission pass failed: " + secEx.Message + " (the VHDX is usable; permissions may be default)."); }
+			catch (Exception secEx)
+			{
+				permsFailed = true;   // the image is delivered, but the completion dialog says its owners and permissions are not the original ones
+				Log("WARNING: Fast Clone permission pass failed: " + secEx.Message + " (the VHDX boots, but file owners and permissions may differ from the source).");
+			}
+			if (stopRequested || internalOperationStopped)
+				throw new StoppedException(L("OpStoppedPartial"));
 			// The total was only ever an estimate - the used space of C: - and the engine skips the pagefile, the
 			// hibernation file and the temp tree, so it ran high (measured: 418.7 GiB estimated, 219.7 GiB written).
 			// The poller has been measuring the real used space inside the image all along, and the copy has now
@@ -1030,6 +1057,39 @@ public partial class MainWindow
 		// Success (an exception above would have propagated past the finally, skipping this). Deliver in the user's
 		// chosen format: .vhdx/.vhd = rename the ASCII work file to the user's (possibly non-ASCII) path (the disk is
 		// already detached; File.Move is Unicode-safe, same volume => instant); .vmdk = convert the work .vhd.
+		var (readyPath, finalExt) = await DeliverExportAsync(vhdPath, finalVhdPath, rawErrors, rawZeroFilled);
+		Log("Bootable virtual disk ready: " + readyPath);
+		if (finalExt == ".vhdx")
+		{
+			await MaybeCreateHyperVGen2VmAsync(readyPath, efsSkipped, rawErrors, rawZeroFilled, permsFailed);   // only VHDX gets the Hyper-V Gen 2 auto-VM offer
+		}
+		else
+		{
+			string efsNote = (rawErrors > 0 ? string.Format(L("MbExportFilesSkipped"), rawErrors) : "")
+				+ (rawZeroFilled > 0 ? string.Format(L("MbRawZeroFilled"), rawZeroFilled) : "")
+				+ (efsSkipped > 0 ? string.Format(L("MbExportVhdxEfsWarn"), efsSkipped) : "")
+				+ (permsFailed ? L("MbExportPermsWarn") : "");
+			bool warn = rawErrors > 0 || rawZeroFilled > 0 || efsSkipped > 0 || permsFailed;
+			MessageBox.Show(string.Format(L("MbExportOtherDone"), readyPath) + efsNote, "DriveForge", MessageBoxButton.OK, warn ? MessageBoxImage.Warning : MessageBoxImage.Information);
+		}
+	}
+
+	// Offers to spin up a persistent Hyper-V Generation 2 VM from the freshly-built VHDX. If Hyper-V is not
+	// installed, just tells the user how to attach the VHDX themselves. The VHDX is already complete either way.
+	// Puts the finished work file where the person asked, in the format they asked for. An export that is known to be incomplete never
+	// replaces a file already at that path. Returns where it ended up and the chosen extension.
+	private async Task<(string ReadyPath, string FinalExt)> DeliverExportAsync(string vhdPath, string finalVhdPath, long rawErrors, long rawZeroFilled)
+	{
+		// An export that dropped files or zero-filled unreadable regions must never replace an intact earlier copy at the same path: the
+		// person confirmed overwriting a backup, not swapping a good one for a damaged one. It is saved beside it under a name that says so.
+		if ((rawErrors > 0 || rawZeroFilled > 0) && File.Exists(finalVhdPath))
+		{
+			string dir = Path.GetDirectoryName(finalVhdPath) ?? "", stem = Path.GetFileNameWithoutExtension(finalVhdPath), ext = Path.GetExtension(finalVhdPath);
+			string alt = Path.Combine(dir, stem + " (incomplete)" + ext);
+			for (int n = 2; File.Exists(alt); n++) alt = Path.Combine(dir, stem + " (incomplete " + n + ")" + ext);
+			Log("WARNING: this export is incomplete, so the existing file was left untouched and the new one was saved as " + alt);
+			finalVhdPath = alt;
+		}
 		string finalExt = Path.GetExtension(finalVhdPath).ToLowerInvariant();
 		string readyPath = finalVhdPath;
 		if (finalExt == ".vmdk")
@@ -1058,23 +1118,10 @@ public partial class MainWindow
 			try { File.Move(vhdPath, finalVhdPath, overwrite: true); }
 			catch (Exception mvEx) { Log("WARNING: could not rename to '" + finalVhdPath + "': " + mvEx.Message + " — it remains at " + vhdPath); readyPath = vhdPath; }
 		}
-		Log("Bootable virtual disk ready: " + readyPath);
-		if (finalExt == ".vhdx")
-		{
-			await MaybeCreateHyperVGen2VmAsync(readyPath, efsSkipped, rawErrors, rawZeroFilled);   // only VHDX gets the Hyper-V Gen 2 auto-VM offer
-		}
-		else
-		{
-			string efsNote = (rawErrors > 0 ? string.Format(L("MbExportFilesSkipped"), rawErrors) : "")
-				+ (rawZeroFilled > 0 ? string.Format(L("MbRawZeroFilled"), rawZeroFilled) : "")
-				+ (efsSkipped > 0 ? string.Format(L("MbExportVhdxEfsWarn"), efsSkipped) : "");
-			MessageBox.Show(string.Format(L("MbExportOtherDone"), readyPath) + efsNote, "DriveForge", MessageBoxButton.OK, (rawErrors > 0 || rawZeroFilled > 0 || efsSkipped > 0) ? MessageBoxImage.Warning : MessageBoxImage.Information);
-		}
+		return (readyPath, finalExt);
 	}
 
-	// Offers to spin up a persistent Hyper-V Generation 2 VM from the freshly-built VHDX. If Hyper-V is not
-	// installed, just tells the user how to attach the VHDX themselves. The VHDX is already complete either way.
-	private async Task MaybeCreateHyperVGen2VmAsync(string vhdPath, long efsSkipped = 0, long rawErrors = 0, long rawZeroFilled = 0)
+	private async Task MaybeCreateHyperVGen2VmAsync(string vhdPath, long efsSkipped = 0, long rawErrors = 0, long rawZeroFilled = 0, bool permsFailed = false)
 	{
 		// Warn the user so missing/corrupt data isn't a silent surprise: rawErrors = files the Fast Clone engine could NOT
 		// copy (torn source records / write errors -> INCOMPLETE); rawZeroFilled = regions unreadable from the source and
@@ -1082,7 +1129,9 @@ public partial class MainWindow
 		// a leading blank line, so they stack cleanly after any message and show BEFORE the VM offer.
 		string efsNote = (rawErrors > 0 ? string.Format(L("MbExportFilesSkipped"), rawErrors) : "")
 			+ (rawZeroFilled > 0 ? string.Format(L("MbRawZeroFilled"), rawZeroFilled) : "")
-			+ (efsSkipped > 0 ? string.Format(L("MbExportVhdxEfsWarn"), efsSkipped) : "");
+			+ (efsSkipped > 0 ? string.Format(L("MbExportVhdxEfsWarn"), efsSkipped) : "")
+			+ (permsFailed ? L("MbExportPermsWarn") : "");
+		bool warn = rawErrors > 0 || rawZeroFilled > 0 || efsSkipped > 0 || permsFailed;
 		bool hyperV = false;
 		try
 		{
@@ -1093,9 +1142,9 @@ public partial class MainWindow
 		catch { hyperV = false; }
 
 		if (!hyperV || MessageBox.Show(string.Format(L("MbExportVhdxVmOffer"), vhdPath) + efsNote, "DriveForge",
-				MessageBoxButton.YesNo, (rawErrors > 0 || rawZeroFilled > 0 || efsSkipped > 0) ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
+				MessageBoxButton.YesNo, warn ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes)
 		{
-			MessageBox.Show(string.Format(L("MbExportVhdxDone"), vhdPath) + efsNote, "DriveForge", MessageBoxButton.OK, (rawErrors > 0 || rawZeroFilled > 0 || efsSkipped > 0) ? MessageBoxImage.Warning : MessageBoxImage.Information);
+			MessageBox.Show(string.Format(L("MbExportVhdxDone"), vhdPath) + efsNote, "DriveForge", MessageBoxButton.OK, warn ? MessageBoxImage.Warning : MessageBoxImage.Information);
 			return;
 		}
 
@@ -1126,7 +1175,7 @@ public partial class MainWindow
 				return;
 			}
 			try { Process.Start(new ProcessStartInfo(ResolveSystemTool("vmconnect.exe"), "localhost \"" + vmName + "\"") { UseShellExecute = true }); } catch { }
-			MessageBox.Show(string.Format(L("MbExportVhdxVmDone"), vmName, vhdPath) + efsNote, "DriveForge", MessageBoxButton.OK, (rawErrors > 0 || rawZeroFilled > 0 || efsSkipped > 0) ? MessageBoxImage.Warning : MessageBoxImage.Information);
+			MessageBox.Show(string.Format(L("MbExportVhdxVmDone"), vmName, vhdPath) + efsNote, "DriveForge", MessageBoxButton.OK, warn ? MessageBoxImage.Warning : MessageBoxImage.Information);
 		}
 		catch (Exception ex)
 		{
@@ -1151,7 +1200,7 @@ public partial class MainWindow
 			string args = "convert -O vmdk -o subformat=monolithicSparse " + QuoteArgument(vhdPath) + " " + QuoteArgument(tmpVmdk);
 			string outp = await RunProcessCaptureAsync(qemu, args);
 			if (!string.IsNullOrWhiteSpace(outp)) Log("qemu-img: " + outp.Trim());
-			if (File.Exists(tmpVmdk) && new FileInfo(tmpVmdk).Length > 0)
+			if (File.Exists(tmpVmdk) && new FileInfo(tmpVmdk).Length > 0 && HasVmdkMagic(tmpVmdk))
 			{
 				File.Move(tmpVmdk, vmdkPath, overwrite: true);   // replace the destination only now that a valid .vmdk exists
 				return true;
@@ -1160,6 +1209,18 @@ public partial class MainWindow
 		}
 		catch (Exception ex) { Log("qemu-img convert failed: " + ex.Message); return false; }
 		finally { try { if (File.Exists(tmpVmdk)) File.Delete(tmpVmdk); } catch { } }
+	}
+
+	// A monolithic sparse VMDK starts with the bytes "KDMV". A non-empty file without them is not a disk image, whatever a tool left behind.
+	private static bool HasVmdkMagic(string path)
+	{
+		try
+		{
+			using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+			var head = new byte[4];
+			return fs.Read(head, 0, 4) == 4 && head[0] == (byte)'K' && head[1] == (byte)'D' && head[2] == (byte)'M' && head[3] == (byte)'V';
+		}
+		catch { return false; }
 	}
 
 	// True for a folder only an administrator can put files into. DriveForge runs elevated, so an .exe picked up from

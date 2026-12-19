@@ -454,6 +454,7 @@ public partial class MainWindow
 			["RfBinSuffix"] = "(the Recycle Bin could not be fully read)",
 			["RfNoFingerprintAsk"] = "This saved session does not record which drive it came from (it is an older session). {0}: is now a drive {1}. Reading it with the saved positions from the WRONG drive gives garbage that looks like success. Is {0}: the same drive this scan was made on?",
 			["ErrNoFingerprint"] = "This saved session was not confirmed against drive {0}:, so nothing will be read from it. Open the session again and confirm the drive, or scan again.",
+			["MbExportPermsWarn"] = "\n\n⚠ The file owners and permissions could not be copied — the image boots, but access rights may differ from the source.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

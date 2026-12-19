@@ -457,6 +457,7 @@ public partial class MainWindow
 			["RfBinSuffix"] = "(无法完整读取回收站)",
 			["RfNoFingerprintAsk"] = "此已保存的会话没有记录它来自哪个驱动器(较旧的会话)。{0}: 现在是 {1} 驱动器。用保存的位置从错误的驱动器读取会得到看似成功的无意义数据。{0}: 是否就是进行此次扫描的同一个驱动器？",
 			["ErrNoFingerprint"] = "此已保存的会话未针对驱动器 {0}: 确认，因此不会从中读取任何内容。请重新打开会话并确认驱动器，或重新扫描。",
+			["MbExportPermsWarn"] = "\n\n⚠ 无法复制文件的所有者和权限——镜像可以启动，但访问权限可能与源不同。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

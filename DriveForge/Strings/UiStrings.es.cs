@@ -457,6 +457,7 @@ public partial class MainWindow
 			["RfBinSuffix"] = "(no se pudo leer toda la Papelera de reciclaje)",
 			["RfNoFingerprintAsk"] = "Esta sesión guardada no registra de qué unidad procede (es una sesión antigua). {0}: es ahora una unidad {1}. Leer con las posiciones guardadas de la unidad EQUIVOCADA da datos basura que parecen un éxito. ¿Es {0}: la misma unidad en la que se hizo este análisis?",
 			["ErrNoFingerprint"] = "Esta sesión guardada no se confirmó para la unidad {0}:, así que no se leerá nada de ella. Abre la sesión de nuevo y confirma la unidad, o analiza otra vez.",
+			["MbExportPermsWarn"] = "\n\n⚠ No se pudieron copiar los propietarios ni los permisos de los archivos: la imagen arranca, pero los derechos de acceso pueden diferir del origen.",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

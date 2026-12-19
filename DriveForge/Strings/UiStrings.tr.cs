@@ -456,6 +456,7 @@ public partial class MainWindow
 			["RfBinSuffix"] = "(Geri Dönüşüm Kutusu tam olarak okunamadı)",
 			["RfNoFingerprintAsk"] = "Bu kayıtlı oturum hangi sürücüden geldiğini kaydetmiyor (eski bir oturum). {0}: şu an bir {1} sürücüsü. Kayıtlı konumlarla YANLIŞ sürücüden okumak, başarı gibi görünen anlamsız veri üretir. {0}: taramanın yapıldığı sürücüyle aynı mı?",
 			["ErrNoFingerprint"] = "Bu kayıtlı oturum {0}: sürücüsü için onaylanmadı, bu yüzden ondan hiçbir şey okunmayacak. Oturumu yeniden açıp sürücüyü onaylayın ya da yeniden tarayın.",
+			["MbExportPermsWarn"] = "\n\n⚠ Dosya sahipleri ve izinleri kopyalanamadı — görüntü açılır, ancak erişim hakları kaynaktan farklı olabilir.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",
