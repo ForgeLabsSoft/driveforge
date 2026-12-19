@@ -512,9 +512,14 @@ public partial class MainWindow
 		return disk.DriveLetters.Count == 0 ? L("SmNoLetter") : string.Join(", ", disk.DriveLetters.Select(letter => letter + ":"));
 	}
 
-	private SpeedResult MeasureDiskSpeed(DiskItem disk, Action<int> progress)
+	/// <summary>
+	/// Writes the benchmark file on <paramref name="letter"/>, the letter the caller has just checked still belongs to
+	/// <paramref name="disk"/>. It is passed in, not looked up again from the cached row: a letter can move to another physical
+	/// disk between the row being read and the file being opened, and the 64 MB written there would land on the wrong drive.
+	/// </summary>
+	private SpeedResult MeasureDiskSpeed(DiskItem disk, char? letter, Action<int> progress)
 	{
-		char? c = disk.DriveLetters.Select(char.ToUpperInvariant).FirstOrDefault((char letter) => letter >= 'A' && letter <= 'Z');
+		char? c = letter;
 		if (!c.HasValue || c.Value == '\0')
 		{
 			return new SpeedResult(0.0, 0.0, SpeedRating.Unknown, L("DSpdMsgNoVol"));
@@ -1004,6 +1009,23 @@ public partial class MainWindow
 		if (!auto && MessageBox.Show(L("MbSpeedWritesWarn"), "DriveForge",
 				MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK)
 			return;
+		// The benchmark writes 64 MB onto a DRIVE LETTER, and a letter can be reassigned to another physical disk after this row
+		// was read - most easily while the warning above is open. Check, just before writing, that the letter still belongs to this
+		// disk and that the disk itself is the one that was listed; write only to the letter that passed (a drive someone is about to
+		// recover files from keeps its deleted data only in the clusters this would overwrite).
+		char firstLetter = disk.DriveLetters.Select(char.ToUpperInvariant).FirstOrDefault((char l) => l >= 'A' && l <= 'Z');
+		char? pinnedLetter = firstLetter == '\0' ? null : firstLetter;
+		if (pinnedLetter.HasValue)
+		{
+			PartitionIdentity? onDisk = await PartitionIdentityAsync(pinnedLetter.Value);
+			if (onDisk == null || onDisk.Value.Disk != disk.Number)
+			{
+				Log($"Speed test refused: {pinnedLetter.Value}: is not on Disk {disk.Number} any more. Nothing was written.");
+				if (!auto) MessageBox.Show(string.Format(L("PtIdentityChanged"), pinnedLetter.Value), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Warning);
+				return;
+			}
+			if (!await VerifyTargetDiskUnchangedAsync(disk, silent: auto)) return;
+		}
 		try
 		{
 			stopRequested = false; isPaused = false;
@@ -1012,7 +1034,7 @@ public partial class MainWindow
 			StartLiveTest(L("LiveSpeedTest"));
 			ProgressBar.Value = 0.0; progressTotalGiB = 0.0; progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
 			operationStopwatch.Restart(); operationTimer.Start();
-			SpeedResult speedResult = await Task.Run(() => MeasureDiskSpeed(disk, p => Dispatcher.Invoke(() =>
+			SpeedResult speedResult = await Task.Run(() => MeasureDiskSpeed(disk, pinnedLetter, p => Dispatcher.Invoke(() =>
 			{
 				liveTestTimer?.Stop(); // real progress takes over from the animated placeholder
 				ProgressBar.Value = p; // mirror onto the global bar so the bottom Elapsed/ETA line works
