@@ -302,3 +302,25 @@ Left, with reasons:
 | b05 #13 | A failed write and a failed flush near the end of a nearly full drive | Not changed: a write that fails at the very end of a full volume is how the test normally ends, and a flush error there is the same event |
 | b06 #11 | Zero-fill wipe on a compressed folder uses fewer clusters than it counts | Open: needs the compression change to be verified |
 | b07 #11, b09 #9/#10/#12, b10 #8/#12 | DISM clone checks metadata only; completion shown before the flush; inaccessible directories skipped in verification; extra data partitions not content-verified; unreadable attribute lists; short compressed copies | Open |
+
+### Round 7, group "memory and malformed input"
+
+Fixed (this commit):
+
+| Report | Finding | State |
+|---|---|---|
+| b01 #16 | A session file is read whole into a string before any cap applies | Fixed: a file over 256 MiB is refused without being read |
+| b02 #13, b05 #16, b13 #7/#8 | Journal, recovery markers, settings, health history and snapshot notes are read whole whatever their size | Fixed: `BoundedText.Read` with a cap per kind (journal 1 MiB, markers 64 KiB, settings 1 MiB, history 8 MiB, notes 4 KiB) |
+| b01 #18 | A directory pointed at by many entries is queued many times, each with its own path string | Fixed: queued once (exFAT and FAT) |
+| b01 #19 | A short attribute stub is read for a value offset beyond its own length | Fixed: no value is read from a stub that cannot hold the field |
+| b01 #20 | The update-sequence array may reach into the next record | Fixed: it must lie inside its own record, after the header (0x2A or 0x30) |
+
+Elevated engine tests, 17 of 17, pass with these changes (real MFT records on virtual disks).
+
+Left, with reasons:
+
+| Report | Finding | State |
+|---|---|---|
+| b01 #17 | A damaged volume size disables the MFT run clamp, so a huge run count takes very long | Not changed: the clamp is off on purpose when the boot sector cannot be trusted, which is the case recovery exists for; Stop works throughout |
+| b10 #13 | Boot-sector geometry can force a very large allocation | Open |
+| b11 #9/#10, b12 #12 | Unbounded process output, progress overflow, a forged DISM index | Open |

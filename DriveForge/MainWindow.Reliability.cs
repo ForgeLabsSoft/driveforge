@@ -138,7 +138,7 @@ public partial class MainWindow
 		{
 			try
 			{
-				string[] part = File.ReadAllText(note).Split('|');
+				string[] part = BoundedText.Read(note, 4096).Split('|');
 				if (part.Length != 3 || !int.TryParse(part[0], out int pid) || !long.TryParse(part[1], out long ticks)
 					|| !Guid.TryParse(part[2], out _)) continue;
 				long? started = startTicksOf(pid);

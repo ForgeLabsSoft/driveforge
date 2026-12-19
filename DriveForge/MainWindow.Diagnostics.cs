@@ -287,7 +287,7 @@ public partial class MainWindow
 			if (string.IsNullOrWhiteSpace(serial)) return result;
 			string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DriveForge", "health-history.json");
 			if (!File.Exists(path)) return result;
-			var list = JsonSerializer.Deserialize<List<HealthSnap>>(File.ReadAllText(path)) ?? new List<HealthSnap>();
+			var list = JsonSerializer.Deserialize<List<HealthSnap>>(BoundedText.Read(path, 8L << 20)) ?? new List<HealthSnap>();
 			foreach (var s in list.Where(s => s.Serial == serial).OrderBy(s => s.Date))
 			{
 				var m = Regex.Match(s.Temp ?? "", "\\d+");
@@ -376,7 +376,7 @@ public partial class MainWindow
 			if (string.IsNullOrWhiteSpace(serial) || serial.Equals("not exposed", StringComparison.OrdinalIgnoreCase)) return "";
 			string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DriveForge", "health-history.json");
 			List<HealthSnap> list = new List<HealthSnap>();
-			try { if (File.Exists(path)) list = JsonSerializer.Deserialize<List<HealthSnap>>(File.ReadAllText(path)) ?? new List<HealthSnap>(); } catch { }
+			try { if (File.Exists(path)) list = JsonSerializer.Deserialize<List<HealthSnap>>(BoundedText.Read(path, 8L << 20)) ?? new List<HealthSnap>(); } catch { }
 			var mine = list.Where(s => s.Serial == serial).OrderBy(s => s.Date).ToList();
 			list.Add(new HealthSnap { Serial = serial, Date = DateTime.UtcNow, Health = health, Temp = temp });
 			if (list.Count > 1000) list = list.Skip(list.Count - 1000).ToList();

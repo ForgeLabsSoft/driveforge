@@ -64,7 +64,7 @@ internal sealed class MoveJournal
 		try
 		{
 			if (!File.Exists(path)) return null;
-			var j = JsonSerializer.Deserialize<MoveJournal>(File.ReadAllText(path));
+			var j = JsonSerializer.Deserialize<MoveJournal>(BoundedText.Read(path, 1L << 20));
 			if (j == null || j.Version != 1) return null;
 			if (j.Kind != "mbr" && j.Kind != "gpt") return null;
 			if (j.Phase != "copy" && j.Phase != "table") return null;

@@ -78,7 +78,7 @@ public partial class MainWindow
 				isFirstRun = true;
 				return;
 			}
-			var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(UserSettingsPath, Encoding.UTF8));
+			var s = JsonSerializer.Deserialize<AppSettings>(BoundedText.Read(UserSettingsPath, 1L << 20, Encoding.UTF8));
 			if (s == null) return;
 			BypassRequirementsCheck.IsChecked = s.BypassRequirements;
 			BypassAccountCheck.IsChecked = s.BypassAccount;

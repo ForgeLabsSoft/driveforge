@@ -681,7 +681,7 @@ public partial class MainWindow
 			string p = TestBootMarkerPath;
 			if (!File.Exists(p)) return;
 			string content = "";
-			try { content = File.ReadAllText(p).Trim(); } catch { }
+			try { content = BoundedText.Read(p, 64 << 10).Trim(); } catch { }
 			var parts = content.Split('|');
 			string num = parts.Length > 0 ? parts[0].Trim() : "";
 			string serial = parts.Length > 1 ? parts[1].Trim() : "";
@@ -734,7 +734,7 @@ public partial class MainWindow
 			string p = ImageWriteMarkerPath;
 			if (!File.Exists(p)) return;
 			string content = "";
-			try { content = File.ReadAllText(p).Trim(); } catch { }
+			try { content = BoundedText.Read(p, 64 << 10).Trim(); } catch { }
 			var parts = content.Split('|');
 			string num = parts.Length > 0 ? parts[0].Trim() : "";
 			string devicePath = parts.Length > 1 ? parts[1].Trim() : "";

@@ -721,3 +721,48 @@ public sealed class CloneAndEjectVerdictTests
 		Assert.Contains("main.RealSize < 0", Src("NtfsRawClone.cs"));
 	}
 }
+
+public sealed class MalformedInputBoundsTests
+{
+	private static string Src(string f) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", f)).Replace("\r\n", "\n");
+
+	[Fact]
+	public void AStateFileLargerThanItCouldEverBeIsRefusedWithoutBeingRead()
+	{
+		string p = Path.Combine(Path.GetTempPath(), "df-big-" + Guid.NewGuid().ToString("N") + ".json");
+		try
+		{
+			using (var fs = new FileStream(p, FileMode.Create)) { fs.SetLength(2L << 20); }   // sparse 2 MiB of zeros: past a journal's 1 MiB
+			Assert.Throws<InvalidDataException>(() => BoundedText.Read(p, 1L << 20));
+			Assert.Null(MoveJournal.Load(p));
+			File.WriteAllText(p, "{}");
+			Assert.Equal("{}", BoundedText.Read(p, 1L << 20));
+		}
+		finally { File.Delete(p); }
+	}
+
+	[Fact]
+	public void AnUpdateSequenceArrayThatReachesIntoTheNextRecordIsNotAcceptedAsARecord()
+	{
+		var fixup = typeof(MainWindow).GetMethod("ApplyFixup", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+		var buf = new byte[2048];                                   // two 1,024-byte records back to back
+		buf[0] = (byte)'F'; buf[1] = (byte)'I'; buf[2] = (byte)'L'; buf[3] = (byte)'E';
+		BitConverter.GetBytes((ushort)1024).CopyTo(buf, 4);         // array offset: the start of the NEXT record
+		BitConverter.GetBytes((ushort)3).CopyTo(buf, 6);
+		Assert.False((bool)fixup.Invoke(null, new object[] { buf, 0, 1024, 512 })!);
+		var good = new byte[1024];
+		BitConverter.GetBytes((ushort)0x30).CopyTo(good, 4); BitConverter.GetBytes((ushort)3).CopyTo(good, 6);
+		BitConverter.GetBytes((ushort)0x1234).CopyTo(good, 0x30); good[510] = 0x34; good[511] = 0x12; good[1022] = 0x34; good[1023] = 0x12;
+		Assert.True((bool)fixup.Invoke(null, new object[] { good, 0, 1024, 512 })!);
+	}
+
+	[Fact]
+	public void AShortAttributeStubIsNeverReadForAValueAndADirectoryIsQueuedOnce()
+	{
+		string r = Src("NtfsRecovery.cs");
+		Assert.DoesNotContain("int c = attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14);", r);
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(r, @"queued\.Add\(firstCluster\)").Count);
+		Assert.Contains("MaxSessionBytes", r);
+		Assert.DoesNotContain("File.ReadAllText(UserSettingsPath", Src("MainWindow.Settings.cs"));
+	}
+}

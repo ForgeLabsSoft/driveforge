@@ -217,6 +217,7 @@ public partial class MainWindow
 	}
 
 	private const int MaxSessionRunsPerFile = 100_000;
+	private const long MaxSessionBytes = 256L << 20;
 
 	/// <summary>Could a real volume have this geometry? Zero means "not recorded" (a v1 session), which is allowed.</summary>
 	internal static bool SessionGeometryIsPlausible(int clusterSize, int bytesPerSector, long dataAreaOffset, long fatOffset, long resumeOffset) =>
@@ -226,6 +227,8 @@ public partial class MainWindow
 
 	private NtfsScanResult LoadSession(string path)
 	{
+		// A session is a few megabytes at most; one far beyond that is read into a string, then an object graph several times its size, before any cap applies.
+		if (new FileInfo(path).Length > MaxSessionBytes) throw new UserFacingIoException(L("ErrSessionBad"));
 		var dto = System.Text.Json.JsonSerializer.Deserialize<SessionDto>(File.ReadAllText(path)) ?? throw new UserFacingIoException(L("ErrSessionBad"));
 		if (dto.Version > 3) throw new UserFacingIoException(string.Format(L("ErrSessionNewer"), dto.Version));
 		// A session file is as untrusted as the disk it describes (it can be edited, truncated, or come from somewhere else). Every number
@@ -379,6 +382,7 @@ public partial class MainWindow
 		// usaOff comes from the (possibly corrupt) record header; a garbage value would read the USN out of bounds and
 		// crash the whole scan on a damaged volume — the exact case recovery runs on. Skip the fixup best-effort instead.
 		if (baseOff + usaOff + 2 > rec.Length || baseOff + usaOff < 0) return true;
+		if (usaOff < 0x2A || usaOff + 2 * usaCount > recSize) return false;   // the array lies inside the record, after its header (0x2A on old NTFS 1.2 volumes, 0x30 since); one that reaches into the next record is not a record
 		ushort usn = BitConverter.ToUInt16(rec, baseOff + usaOff);
 		bool consistent = true;
 		for (int i = 1; i < usaCount; i++)
@@ -655,7 +659,7 @@ public partial class MainWindow
 			if (!AttributeFits(attrOff, attrLen, end)) break;
 			if (type == 0x30)
 			{
-				int c = attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14);
+				int c = attrLen >= 0x16 ? attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14) : attrOff + attrLen;   // a stub too short to hold the field has no value
 				if (c + 0x42 <= attrOff + attrLen)
 				{
 					int nameLen = buf[c + 0x40]; int ns = buf[c + 0x41]; int nb = nameLen * 2;
@@ -690,7 +694,7 @@ public partial class MainWindow
 
 			if (type == 0x10) // $STANDARD_INFORMATION → timestamps
 			{
-				int c = attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14);
+				int c = attrLen >= 0x16 ? attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14) : attrOff + attrLen;   // a stub too short to hold the field has no value
 				if (c + 0x20 <= attrEnd)
 				{
 					var modified = FileTimeToDate(BitConverter.ToInt64(buf, c + 0x08));
@@ -699,7 +703,7 @@ public partial class MainWindow
 			}
 			else if (type == 0x30) // $FILE_NAME
 			{
-				int c = attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14);
+				int c = attrLen >= 0x16 ? attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14) : attrOff + attrLen;   // a stub too short to hold the field has no value
 				if (c + 0x42 <= attrEnd)
 				{
 					int nameLen = buf[c + 0x40]; int ns = buf[c + 0x41]; int nb = nameLen * 2;
@@ -719,7 +723,7 @@ public partial class MainWindow
 				if (!nonRes && attrOff + 0x16 <= end)   // resident header reads reach attrOff+0x16; bound them (torn record with a tiny attrLen)
 				{
 					int len = BitConverter.ToInt32(buf, attrOff + 0x10);
-					int c = attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14);
+					int c = attrLen >= 0x16 ? attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14) : attrOff + attrLen;   // a stub too short to hold the field has no value
 					// Bound the resident value by the END OF THE MFT RECORD, not the 1 MB read chunk: a corrupt length
 					// field on a torn MFT would otherwise pass and copy up to ~1 MB of the NEXT records' bytes into a
 					// bogus "notes.txt". Compute in LONG so a near-int.MaxValue `len` can't overflow c+len to a
@@ -852,6 +856,7 @@ public partial class MainWindow
 		// chain, so reading it via the FAT truncated it to its first cluster and hid every file past ~1 cluster.
 		var toVisit = new Queue<(long cluster, string path, bool contiguous, long length)>();
 		var visited = new HashSet<long>();
+		var queued = new HashSet<long>();   // a directory is queued ONCE however many entries point at it: the queue (and its path strings) stays as small as the disk
 		toVisit.Enqueue((rootDirCluster, "", false, 0));   // the root directory always uses a real FAT chain
 		int processed = 0;
 
@@ -918,7 +923,7 @@ public partial class MainWindow
 							&& (!noFatChain || (firstCluster - 2) + (dataLength + clusterSize - 1) / clusterSize <= clusterCount);
 						if (isDir)
 						{
-							if (clusterOk && !visited.Contains(firstCluster)) toVisit.Enqueue((firstCluster, path + name + "\\", noFatChain, dataLength));
+							if (clusterOk && !visited.Contains(firstCluster) && queued.Add(firstCluster)) toVisit.Enqueue((firstCluster, path + name + "\\", noFatChain, dataLength));
 						}
 						else if (!string.IsNullOrWhiteSpace(name) && result.Files.Count < MaxRecoverEntries) // file: list both deleted ones and existing ones (on drive)
 						{
@@ -1017,6 +1022,7 @@ public partial class MainWindow
 
 		var toVisit = new Queue<(long cluster, string path)>();
 		var visited = new HashSet<long>();
+		var queued = new HashSet<long>();   // queued once however many entries point at a directory
 		toVisit.Enqueue((rootCluster, ""));
 		int processed = 0;
 
@@ -1065,7 +1071,7 @@ public partial class MainWindow
 
 				if (isDir)
 				{
-					if (!deleted && firstCluster >= 2 && !visited.Contains(firstCluster))
+					if (!deleted && firstCluster >= 2 && !visited.Contains(firstCluster) && queued.Add(firstCluster))
 						toVisit.Enqueue((firstCluster, path + name + "\\"));
 					continue;
 				}
