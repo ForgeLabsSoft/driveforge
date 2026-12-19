@@ -1290,15 +1290,58 @@ public partial class MainWindow
 		return false;
 	}
 
+	// A folder's NAME says where it is, not who can write to it: C:\Windows\Temp, or any folder an installer left under Program Files with
+	// loose permissions, passes the prefix test and is open to every standard user. So the tool counts as trusted only when the folder and
+	// the file are inside an admin-only root AND neither one grants write, delete or permission rights to Everyone, Authenticated Users
+	// or Users, with links resolved first so a shortcut cannot point out of the trusted place.
+	internal static bool IsTrustedToolFile(string file)
+	{
+		try
+		{
+			string real = File.ResolveLinkTarget(file, true)?.FullName ?? file;
+			string? dir = Path.GetDirectoryName(real);
+			if (dir == null || !IsAdminOnlyFolder(dir)) return false;
+			FileSystemInfo folder = new DirectoryInfo(dir);
+			if (((DirectoryInfo)folder).ResolveLinkTarget(true) is { } linked)
+			{
+				if (!IsAdminOnlyFolder(linked.FullName)) return false;
+				folder = linked;
+			}
+			if (GrantsStandardUsersWrite(new DirectoryInfo(folder.FullName).GetAccessControl(), forFolder: true)) return false;
+			return !GrantsStandardUsersWrite(new FileInfo(real).GetAccessControl(), forFolder: false);
+		}
+		catch { return false; }   // a permission set that cannot be read is not one that can be trusted
+	}
+
+	private static bool GrantsStandardUsersWrite(System.Security.AccessControl.FileSystemSecurity security, bool forFolder)
+	{
+		const System.Security.AccessControl.FileSystemRights writes =
+			System.Security.AccessControl.FileSystemRights.WriteData | System.Security.AccessControl.FileSystemRights.AppendData
+			| System.Security.AccessControl.FileSystemRights.Delete | System.Security.AccessControl.FileSystemRights.DeleteSubdirectoriesAndFiles
+			| System.Security.AccessControl.FileSystemRights.ChangePermissions | System.Security.AccessControl.FileSystemRights.TakeOwnership;
+		foreach (System.Security.AccessControl.FileSystemAccessRule rule in security.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier)))
+		{
+			if (rule.AccessControlType != System.Security.AccessControl.AccessControlType.Allow) continue;
+			// A rule that only flows down to what is created later does not apply to the folder itself.
+			if (forFolder && rule.PropagationFlags.HasFlag(System.Security.AccessControl.PropagationFlags.InheritOnly)) continue;
+			var sid = (System.Security.Principal.SecurityIdentifier)rule.IdentityReference;
+			bool everyoneish = sid.IsWellKnown(System.Security.Principal.WellKnownSidType.WorldSid)
+				|| sid.IsWellKnown(System.Security.Principal.WellKnownSidType.AuthenticatedUserSid)
+				|| sid.IsWellKnown(System.Security.Principal.WellKnownSidType.BuiltinUsersSid);
+			if (everyoneish && (rule.FileSystemRights & writes) != 0) return true;
+		}
+		return false;
+	}
+
 	// Locates an external .exe: first on PATH, then in a few common install directories (shallow recursive). Null if absent.
-	// PATH entries count only where IsAdminOnlyFolder says so.
+	// A candidate counts only where IsAdminOnlyFolder AND the real permissions (IsTrustedToolFile) say so.
 	private static string? FindExternalTool(string exeName, string[] dirs)
 	{
 		try
 		{
 			foreach (string d in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'))
 			{
-				try { if (!string.IsNullOrWhiteSpace(d) && IsAdminOnlyFolder(d.Trim())) { string cand = Path.Combine(d.Trim(), exeName); if (File.Exists(cand)) return cand; } } catch { }
+				try { if (!string.IsNullOrWhiteSpace(d) && IsAdminOnlyFolder(d.Trim())) { string cand = Path.Combine(d.Trim(), exeName); if (File.Exists(cand) && IsTrustedToolFile(cand)) return cand; } } catch { }
 			}
 		}
 		catch { }
@@ -1308,8 +1351,8 @@ public partial class MainWindow
 			{
 				if (!Directory.Exists(dir)) continue;
 				string direct = Path.Combine(dir, exeName);
-				if (File.Exists(direct)) return direct;
-				string? hit = Directory.GetFiles(dir, exeName, SearchOption.AllDirectories).FirstOrDefault();
+				if (File.Exists(direct) && IsTrustedToolFile(direct)) return direct;
+				string? hit = Directory.GetFiles(dir, exeName, SearchOption.AllDirectories).FirstOrDefault(IsTrustedToolFile);
 				if (hit != null) return hit;
 			}
 			catch { }
