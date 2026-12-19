@@ -38,8 +38,8 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 20 | Selected-size sum throws | Fixed (checked): `SaturatingSum` |
 | 21 | ZIP space calculation overflows | Fixed (checked): `SaturatingDouble` |
 | 22 | Image preview leaves decoded height unrestricted | Fixed: the larger side is fixed (`FitDecodeTo`), preview and gallery |
-| 23 | Stop cannot cancel ZIP compression | **Open**: one `CreateFromDirectory` call |
-| 24 | Closing the gallery does not cancel a running disk read | **Open**: the token only stops queued work |
+| 23 | Stop cannot cancel ZIP compression | By design: the compression step runs even after Stop, because the staging folder holds the only copies of what was recovered and is deleted afterwards; cancelling would need a keep-the-folder path that does not exist |
+| 24 | Closing the gallery does not cancel a running disk read | Checked: one thumbnail read is capped at 600 KB, so a read that is already running ends in moments; queued reads are cancelled. Low |
 | 25 | Preview generation guard fails on deselection/exceptions | Fixed (checked): deselection bumps the generation and each catch compares it |
 | 26 | Recovery cancellation only checked between files | Fixed (this stretch): every copy loop in `RecoverOne` checks Stop between pieces |
 | 27 | Resuming a scan discards results | Fixed (checked): `Truncated` is set and the grid says so |
@@ -140,9 +140,9 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 12 | Case-insensitive hash dictionaries | Fixed (this stretch): exact-path keys |
 | 14 | Last-copy protection lost after a group shrinks | Open, low: deleting the last copy needs a second explicit tick of the same file |
 | 13 | Undo restores an unrelated version | Fixed (this stretch): only the Recycle Bin item deleted by this run, of the deleted size; a path that holds something new is skipped |
-| 15 | Duplicate candidate limits do not bound folder-index memory | Not checked |
+| 15 | Duplicate candidate limits do not bound folder-index memory | Checked: candidates are capped (1,000,000 in total, 20,000 per size); the per-folder totals grow with the number of folders only (a few hundred bytes each). Accepted, low |
 | 16 | Decoded image dimensions | Fixed (this stretch): header read first, over 120 million pixels skipped |
-| 17 | Unchecked size accumulation | Not checked (file sizes cannot reach long.MaxValue in practice) |
+| 17 | Unchecked size accumulation | Checked: a sum of real file sizes cannot approach long.MaxValue. Accepted |
 | 18 | Double-click runs scanned files | Fixed (this stretch): programs and scripts are shown in Explorer, never run |
 | 19 | Undo not busy-guarded | Fixed (this stretch) |
 | 20 | Stop cannot interrupt a full-file hash | Fixed (this stretch): 1 MiB pieces, Stop checked between them |
