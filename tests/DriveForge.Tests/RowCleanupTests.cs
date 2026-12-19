@@ -84,3 +84,48 @@ public sealed class RowCleanupTests
 		Assert.True(MainWindow.FreeBytesAt(Path.GetTempPath()) > 0);
 	}
 }
+
+public sealed class ScanVisibilityTests
+{
+	private static string Src(string file) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", file));
+
+	[Fact]
+	public void AShortReadOfTheFileTableCountsAsABadReadAndItsSizeIsReported()
+	{
+		string text = Src("NtfsRecovery.cs");
+		Assert.Contains("if (got < l) throw new IOException(); return b; }", text);
+		Assert.Contains("result.UnreadableMftBytes += nothingReadable ? bytes : badPieces * 4096L;", text);
+		Assert.DoesNotContain("out _, out _);\n\t\t\t\tint recsInBuf", text.Replace("\r\n", "\n"));
+	}
+
+	[Fact]
+	public void ABitmapReadThatCameBackShortIsNotTrustedAsFreeSpace()
+	{
+		string text = Src("NtfsRecovery.cs");
+		Assert.Contains("if (got < chunk) throw new IOException(); ms.Write(piece, 0, chunk);", text);
+		Assert.Contains("result.BitmapUnavailable = !AnnotateNtfsHealth(", text);
+	}
+
+	[Fact]
+	public void AGuessedFileTableAndAnUnreadableRecycleBinAreFlaggedNotSilent()
+	{
+		string text = Src("NtfsRecovery.cs");
+		Assert.Contains("MftGuessed = mftGuessed", text);
+		Assert.Contains("catch (DirectoryNotFoundException) { return result; }", text);
+		Assert.Contains("catch { result.RecycleBinIssue = true; return result; }", text);
+	}
+
+	[Fact]
+	public void EveryCaveatReachesTheScanLineInEverySavedSession()
+	{
+		string screen = Src("MainWindow.Recovery.cs");
+		foreach (string key in new[] { "RfUnreadSuffix", "RfMftGuessSuffix", "RfBitmapSuffix", "RfBinSuffix", "RfTornSuffix" })
+			Assert.Contains($"L(\"{key}\")", screen.Replace("string.Format(L(\"" + key + "\")", "L(\"" + key + "\")"));
+		string scan = Src("NtfsRecovery.cs");
+		foreach (string field in new[] { "UnreadableMftBytes", "MftGuessed", "BitmapUnavailable", "RecycleBinIssue" })
+		{
+			Assert.Contains($"{field} = _lastScan.{field}", scan);
+			Assert.Contains($"{field} = dto.{field}", scan);
+		}
+	}
+}

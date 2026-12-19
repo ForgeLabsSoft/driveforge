@@ -89,7 +89,10 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 6.8 | Empty or truncated `$R` shown as 100% | Fixed (this stretch): row shows the real size and percent, empty is not recoverable |
 | 6.9 | Unreadable boot sector becomes a zero fingerprint | Fixed (this stretch): no fingerprint, and a resume refuses |
 | 6.11 | FAT/exFAT truncation invisible after de-duplication | Fixed (this stretch) |
-| 6.1 - 6.6, 6.10 | Short reads, bad-sector counts, bitmap failure scores, live FAT 100%, Recycle Bin access errors, junction omitted, MFT fallback | Open: each needs the scan result to carry a new flag shown in the UI |
+| 6.1, 6.2 | Short reads / bad-sector counts discarded | Fixed: a short read of the file table is a bad read, the unreadable size is counted (`UnreadableMftBytes`) and shown |
+| 6.3 | Bitmap failure or short read gives optimistic percentages | Fixed: a short bitmap read is not trusted as free space; `BitmapUnavailable` is shown |
+| 6.5, 6.10 | Recycle Bin access errors look empty; MFT fallback silent | Fixed: `RecycleBinIssue` and `MftGuessed` are flagged and shown (a missing bin is still just empty) |
+| 6.4, 6.6 | Live FAT/exFAT rows always 100%; directory copy omits junctions without saying | Open: a live row is not a recovery candidate and a copy skipping a junction on purpose is not reported |
 | 5.1 - 5.6 | Token vs flag cancellation, imaging retries after Stop, post-processing after cancel, snapshot | Open: the flag `stopRequested` is the one real mechanism; the rest are secondary |
 
 ## r3 - partitions

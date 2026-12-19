@@ -415,6 +415,10 @@ public partial class MainWindow
 		// and "200000 files found." reads as "that is all there is" just as loudly as a stopped scan would.
 		if (_lastScan.Truncated) txt += " " + string.Format(L("RfCappedSuffix"), MaxRecoverEntries);
 		if (_lastScan.TornRecords > 0) txt += " " + string.Format(L("RfTornSuffix"), _lastScan.TornRecords);
+		if (_lastScan.UnreadableMftBytes > 0) txt += " " + string.Format(L("RfUnreadSuffix"), FormatBytes(_lastScan.UnreadableMftBytes));
+		if (_lastScan.MftGuessed) txt += " " + L("RfMftGuessSuffix");
+		if (_lastScan.BitmapUnavailable) txt += " " + L("RfBitmapSuffix");
+		if (_lastScan.RecycleBinIssue) txt += " " + L("RfBinSuffix");
 		if (_recoverShown >= 0) txt += " " + string.Format(L("RfFilterShown"), _recoverShown, _lastScan.Files.Count);
 		RecoverStatusText.Text = txt;
 	}

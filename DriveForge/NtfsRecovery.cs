@@ -94,6 +94,11 @@ public partial class MainWindow
 		// File records whose update-sequence check failed (torn or half-written): their sector tails hold stale bytes, so what they
 		// say about a file's data cannot be trusted. They are skipped and counted, never offered as recoverable.
 		public int TornRecords;
+		// What the scan could not see, so the screen never reads "all of it was searched" when it was not.
+		public long UnreadableMftBytes;   // parts of the file table the drive would not give (bad or short reads)
+		public bool MftGuessed;           // the file table could not be mapped; only a guessed stretch of it was searched
+		public bool BitmapUnavailable;    // the allocation bitmap could not be read in full: recovery percentages are weaker
+		public bool RecycleBinIssue;      // the Recycle Bin could not be enumerated or read in full
 	}
 
 	private NtfsScanResult? _lastScan;
@@ -154,6 +159,10 @@ public partial class MainWindow
 		public long ResumeOffset { get; set; }
 		public bool DeepPartial { get; set; }
 		public int TornRecords { get; set; }
+		public long UnreadableMftBytes { get; set; }
+		public bool MftGuessed { get; set; }
+		public bool BitmapUnavailable { get; set; }
+		public bool RecycleBinIssue { get; set; }
 		// Truncated is DERIVED from Files.Count in memory, so a reload recomputes it by itself for as long as
 		// the cap is still visible in the count. It is stored anyway for the one case the derivation cannot
 		// see: the NTFS scanner's de-duplication pass can take the count back BELOW the cap after the
@@ -177,7 +186,7 @@ public partial class MainWindow
 			ImagePath = _lastScan.ImagePath, IsExFat = _lastScan.IsExFat,
 			ClusterSize = _lastScan.ClusterSize, BytesPerSector = _lastScan.BytesPerSector,
 			DataAreaOffset = _lastScan.DataAreaOffset, FatOffset = _lastScan.FatOffset,
-			ResumeOffset = _lastScan.ResumeOffset, DeepPartial = _lastScan.DeepPartial, Truncated = _lastScan.Truncated, TornRecords = _lastScan.TornRecords,
+			ResumeOffset = _lastScan.ResumeOffset, DeepPartial = _lastScan.DeepPartial, Truncated = _lastScan.Truncated, TornRecords = _lastScan.TornRecords, UnreadableMftBytes = _lastScan.UnreadableMftBytes, MftGuessed = _lastScan.MftGuessed, BitmapUnavailable = _lastScan.BitmapUnavailable, RecycleBinIssue = _lastScan.RecycleBinIssue,
 			BootSig = _lastScan.BootSig != null ? Convert.ToBase64String(_lastScan.BootSig) : "",
 		};
 		foreach (var f in _lastScan.Files)
@@ -215,7 +224,7 @@ public partial class MainWindow
 			ImagePath = dto.ImagePath ?? "", IsExFat = dto.IsExFat,
 			ClusterSize = dto.ClusterSize, BytesPerSector = dto.BytesPerSector,
 			DataAreaOffset = dto.DataAreaOffset, FatOffset = dto.FatOffset,
-			ResumeOffset = dto.ResumeOffset, DeepPartial = dto.DeepPartial, Truncated = dto.Truncated, TornRecords = dto.TornRecords,
+			ResumeOffset = dto.ResumeOffset, DeepPartial = dto.DeepPartial, Truncated = dto.Truncated, TornRecords = dto.TornRecords, UnreadableMftBytes = dto.UnreadableMftBytes, MftGuessed = dto.MftGuessed, BitmapUnavailable = dto.BitmapUnavailable, RecycleBinIssue = dto.RecycleBinIssue,
 			BootSig = string.IsNullOrEmpty(dto.BootSig) ? null : Convert.FromBase64String(dto.BootSig),
 		};
 		if (dto.Files.Count > MaxRecoverEntries) scan.Truncated = true;   // the cap the scans obey; a file past it is not read
@@ -513,9 +522,10 @@ public partial class MainWindow
 		// The boot sector says how many sectors the volume has; a run that starts beyond it, or a count that would take the scan past
 		// it, is damage. Without this a single run count of 2^63 made the scan walk nonexistent clusters until it was cancelled.
 		mftRuns = ClampMftRuns(mftRuns, BitConverter.ToInt64(boot, 0x28) / sectorsPerCluster);
-		if (mftRuns.Count == 0) mftRuns.Add((mftStartCluster, 64)); // fallback
+		bool mftGuessed = mftRuns.Count == 0;
+		if (mftGuessed) mftRuns.Add((mftStartCluster, 64)); // fallback
 
-		var result = new NtfsScanResult { Letter = letter, ClusterSize = clusterSize, BytesPerSector = bytesPerSector };
+		var result = new NtfsScanResult { Letter = letter, ClusterSize = clusterSize, BytesPerSector = bytesPerSector, MftGuessed = mftGuessed };
 		var deleted = new List<(DeletedFile f, long parent)>();
 		var dirNames = new Dictionary<long, (string name, long parent)>();
 
@@ -536,7 +546,10 @@ public partial class MainWindow
 				int take = (int)Math.Min(chunkClusters, count - c);
 				int bytes = take * clusterSize;
 				// Bad sectors inside the file table cost the records in them, not the whole scan.
-				byte[] buf = ReadAroundBadSectors(vr.Read, (lcn + c) * (long)clusterSize, bytes, () => ct.IsCancellationRequested, out _, out _);
+				// A read that returns fewer bytes than asked is a bad read too: the rest would be zero padding that parses as empty records.
+				byte[] buf = ReadAroundBadSectors((o, l) => { var b = vr.Read(o, l, out int got); if (got < l) throw new IOException(); return b; },
+					(lcn + c) * (long)clusterSize, bytes, () => ct.IsCancellationRequested, out int badPieces, out bool nothingReadable);
+				result.UnreadableMftBytes += nothingReadable ? bytes : badPieces * 4096L;
 				int recsInBuf = bytes / recSize;
 				for (int r = 0; r < recsInBuf; r++)
 				{
@@ -579,7 +592,7 @@ public partial class MainWindow
 			f.Path = ResolvePath(parent, dirNames) + f.Name;
 			result.Files.Add(f);
 		}
-		AnnotateNtfsHealth(vr, mftByteOffset, recSize, bytesPerSector, clusterSize, result.Files, mftRuns);
+		result.BitmapUnavailable = !AnnotateNtfsHealth(vr, mftByteOffset, recSize, bytesPerSector, clusterSize, result.Files, mftRuns);
 		result.Files = result.Files
 			.GroupBy(f => f.Path + "|" + f.Size)
 			// Pick the BEST record in each duplicate group, not whichever the MFT happened to list first. Repeatedly
@@ -739,7 +752,8 @@ public partial class MainWindow
 
 	// NTFS: read the $Bitmap metafile (MFT entry 6) and check each deleted file's clusters — any now-allocated
 	// cluster means the data was partially reused, so the recoverability score drops honestly.
-	private void AnnotateNtfsHealth(VolumeReader vr, long mftByteOffset, int recSize, int bytesPerSector, int clusterSize, List<DeletedFile> files, List<(long Lcn, long Count)>? mftRuns = null)
+	// Returns whether the allocation bitmap could be read IN FULL; without it the percentages rest on less evidence.
+	private bool AnnotateNtfsHealth(VolumeReader vr, long mftByteOffset, int recSize, int bytesPerSector, int clusterSize, List<DeletedFile> files, List<(long Lcn, long Count)>? mftRuns = null)
 	{
 		byte[]? bm = null;
 		try
@@ -754,7 +768,7 @@ public partial class MainWindow
 				{
 					if (lcn < 0) continue;
 					long bytes = count * (long)clusterSize, off = lcn * (long)clusterSize, done = 0;
-					while (done < bytes && ms.Length < (512L << 20)) { int chunk = (int)Math.Min(4 << 20, bytes - done); ms.Write(vr.Read(off + done, chunk), 0, chunk); done += chunk; }
+					while (done < bytes && ms.Length < (512L << 20)) { int chunk = (int)Math.Min(4 << 20, bytes - done); var piece = vr.Read(off + done, chunk, out int got); if (got < chunk) throw new IOException(); ms.Write(piece, 0, chunk); done += chunk; }   // a short read pads with zeros, which would read as "free"
 				}
 				bm = ms.ToArray(); // raw allocation bitmap, tested manually — BitArray's ctor overflows Int32 past ~256MB
 			}
@@ -778,6 +792,7 @@ public partial class MainWindow
 			}
 			ApplyHealth(f, totalC > 0 ? (double)usedC / totalC : -1, fragmented);
 		}
+		return bm != null;
 	}
 
 	// exFAT / FAT: bitmap reuse for a deleted file is unreliable (the chain is wiped on delete), so score by how
@@ -1161,11 +1176,13 @@ public partial class MainWindow
 		var result = new NtfsScanResult { Letter = letter };
 		string root = char.ToUpperInvariant(letter) + ":\\$Recycle.Bin";
 		string[] sidDirs;
-		try { sidDirs = Directory.GetDirectories(root); } catch { return result; }
+		try { sidDirs = Directory.GetDirectories(root); }
+		catch (DirectoryNotFoundException) { return result; }   // no Recycle Bin on this volume: nothing to report
+		catch { result.RecycleBinIssue = true; return result; }   // it is there and could not be read: not the same as empty
 		foreach (var sidDir in sidDirs)
 		{
 			string[] iFiles;
-			try { iFiles = Directory.GetFiles(sidDir, "$I*"); } catch { continue; }
+			try { iFiles = Directory.GetFiles(sidDir, "$I*"); } catch { result.RecycleBinIssue = true; continue; }
 			foreach (var iPath in iFiles)
 			{
 				try
