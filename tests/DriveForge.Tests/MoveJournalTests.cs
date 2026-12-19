@@ -196,3 +196,43 @@ public sealed class MoveJournalWiringTests
 		Assert.True(apply > 0 && del > apply);
 	}
 }
+
+public sealed class DeviceFlushTests
+{
+	private static string Src(string file) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", file));
+
+	[Fact]
+	public void NoPartitionOrJournalStepIgnoresTheResultOfAFlush()
+	{
+		foreach (string file in new[] { "MainWindow.Partitions.cs", "MainWindow.MoveResume.cs" })
+		{
+			string text = Src(file);
+			// the only place that may call it bare is the helper that checks the result
+			int bare = System.Text.RegularExpressions.Regex.Matches(text, @"(?<!if \(!)FlushFileBuffers\(h\);").Count;
+			Assert.True(bare == 0, $"{file}: a FlushFileBuffers result is dropped");
+		}
+		Assert.Contains("if (!FlushFileBuffers(h)) throw new IOException(", Src("MainWindow.Partitions.cs"));
+		Assert.Contains("flushDevice: () => FlushToDevice(fs, h)", Src("MainWindow.MoveResume.cs"));
+	}
+
+	[Fact]
+	public void TheGptPrimaryCopyIsDurableBeforeTheBackupIsTouched()
+	{
+		string text = Src("MainWindow.Partitions.cs");
+		int primary = text.IndexOf("W(1, g.PrimaryHeader, ss, \"primary-header\");", StringComparison.Ordinal);
+		int flush = text.IndexOf("one good copy is durable before the other is touched", StringComparison.Ordinal);
+		int backup = text.IndexOf("W(g.BackupEntriesLBA", StringComparison.Ordinal);
+		Assert.True(primary > 0 && flush > primary && backup > flush);
+	}
+
+	[Fact]
+	public void AFailedBootSectorCorrectionIsAFailedMoveNotAWarning()
+	{
+		string text = Src("MainWindow.Partitions.cs");
+		int at = text.IndexOf("private void UpdateHiddenSectors", StringComparison.Ordinal);
+		string body = text.Substring(at, text.IndexOf("private async Task MovePartitionFlow", at, StringComparison.Ordinal) - at);
+		Assert.DoesNotContain("catch", body);
+		Assert.Contains("throw new UserFacingIoException", body);
+		Assert.DoesNotContain("WARNING", body);
+	}
+}

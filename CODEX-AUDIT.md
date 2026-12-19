@@ -101,7 +101,12 @@ The reports are kept outside the repository; numbers below are the ones in their
 | F05, F06 | Physical-drive identity lost between steps; erase/format bound to a disk number | **Open** |
 | F07, F08 | Set-active without identity; system-disk protection from cached state | **Open** |
 | F09, F10, F11 | Interrupted overlapping moves destroy data; failed move brings a damaged disk online; no offline check | Fixed in part (recovery journal): the move is resumable from its record (`MoveJournal.cs`, `MainWindow.MoveResume.cs`), proven by a power-cut simulation at every write and by a real virtual-disk crash at 48% then resume with chkdsk clean. A failed move still leaves the disk offline-until-resumed only through the startup offer; tried on physical hardware (Disk 2, 2026-12-19): cable pulled at 37%, restart offered to finish, finished, 8 files hash-identical, chkdsk clean; the first attempt found and fixed a real bug (diskpart refuses to offline an already-offline disk) |
-| F12 - F17 | Flush failures ignored, GPT copies out of step, interrupted init, ambiguous API result, boot-sector correction, 32-bit hidden sectors | **Open** |
+| F12 | Flush failures ignored | Fixed: `FlushToDevice` fails when the device refuses the flush (journal marks, MBR entry, boot sector, GPT) |
+| F13 | GPT copies out of step | Fixed in part: the primary copy is flushed before the backup is touched; no read-back of the backup |
+| F14 | Interrupted init/convert/quick-partition leaves a wiped disk | By design: the first step is the erase the person asked for; no rollback exists |
+| F15 | Ambiguous API result runs a second relative operation | Checked: the diskpart fallback only runs when the partition still has the identity (disk, start, length) the person confirmed |
+| F16 | Failed boot-sector correction reported as a successful move | Fixed: it throws, the record stays, the next start offers to finish (the table step is safe to repeat) |
+| F17 | 32-bit hidden-sector limit skips the correction | Checked: only a GPT partition beyond 2 TiB, which boots through UEFI and does not use that field |
 | F18 - F21 | GPT bounds, metadata overwrite, sector-to-byte wrap, invalid entries | Fixed (74cc1be) |
 | F22 | MBR parser accepts a boot sector as a table | Fixed (this stretch): signature, 00/80 flags, no GPT entry or header; 8 tests |
 | F23 | Unknown sector size treated as 512 | Fixed (this stretch): refused, message in 17 languages |

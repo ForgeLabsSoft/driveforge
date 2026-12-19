@@ -593,6 +593,14 @@ public partial class MainWindow
 
 	// Saves the disk's current 512-byte MBR (partition table + boot code) to the Desktop before a destructive raw move,
 	// so the original layout can be restored if the move is interrupted. Best-effort: returns the path, or null.
+	/// <summary>Pushes written data to the device and FAILS when the device says it could not: a flush that is ignored lets a record or a
+	/// partition table claim data is on the disk that is still only in a cache. The message is the system's own, in the user's language.</summary>
+	internal static void FlushToDevice(FileStream fs, Microsoft.Win32.SafeHandles.SafeFileHandle h)
+	{
+		fs.Flush();
+		if (!FlushFileBuffers(h)) throw new IOException(new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message);
+	}
+
 	private string? SaveMbrBackup(int diskNumber)
 	{
 		try
@@ -621,7 +629,7 @@ public partial class MainWindow
 		int eo = 446 + entryIndex * 16;
 		uint v = (uint)newStartLBA;
 		mbr[eo + 8] = (byte)(v & 0xFF); mbr[eo + 9] = (byte)((v >> 8) & 0xFF); mbr[eo + 10] = (byte)((v >> 16) & 0xFF); mbr[eo + 11] = (byte)((v >> 24) & 0xFF);
-		fs.Seek(0, SeekOrigin.Begin); fs.Write(mbr, 0, 512); fs.Flush(); FlushFileBuffers(h);
+		fs.Seek(0, SeekOrigin.Begin); fs.Write(mbr, 0, 512); FlushToDevice(fs, h);
 	}
 
 	// A moved partition keeps its old start sector in its own boot sector ("hidden sectors", offset 0x1C). The Windows
@@ -667,19 +675,16 @@ public partial class MainWindow
 		return written;
 	}
 
-	// Best effort: the move itself is complete by now, so a failure here is reported in the log and not as a failed move.
+	// A partition that boots from its own boot sector keeps the OLD start position there until this runs, so a failure is a failed move:
+	// it throws, the record of the move stays, and the next start offers to finish it (the table step is safe to repeat).
 	private void UpdateHiddenSectors(int diskNumber, long startSector, long sectors, int sectorSize)
 	{
-		try
-		{
-			using var h = CreateFile($"\\\\.\\PhysicalDrive{diskNumber}", 0xC0000000u, 0x3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero);
-			if (h.IsInvalid) { Log("WARNING: could not update the boot sector of the moved partition, Windows error " + Marshal.GetLastWin32Error()); return; }
-			using var fs = new FileStream(h, FileAccess.ReadWrite, 1);
-			int written = SetHiddenSectors(fs, startSector * sectorSize, sectors * sectorSize, startSector, sectorSize);
-			fs.Flush(); FlushFileBuffers(h);
-			Log("Boot sector start position updated in " + written + " place(s).");
-		}
-		catch (Exception ex) { Log("WARNING: could not update the moved partition's boot sector: " + ex.Message); }
+		using var h = CreateFile($"\\\\.\\PhysicalDrive{diskNumber}", 0xC0000000u, 0x3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero);
+		if (h.IsInvalid) throw new UserFacingIoException(string.Format(L("ErrOpenDiskWrite"), Marshal.GetLastWin32Error()));
+		using var fs = new FileStream(h, FileAccess.ReadWrite, 1);
+		int written = SetHiddenSectors(fs, startSector * sectorSize, sectors * sectorSize, startSector, sectorSize);
+		FlushToDevice(fs, h);
+		Log("Boot sector start position updated in " + written + " place(s).");
 	}
 
 	private async Task MovePartitionFlow(DiskItem disk)
@@ -906,11 +911,13 @@ public partial class MainWindow
 			try { fs.Seek(checked(lba * ss), SeekOrigin.Begin); fs.Write(data, 0, len); }
 			catch (Exception ex) { throw new IOException($"GPT write [{what} @LBA {lba}, {len} B]: {ex.Message}", ex); }
 		}
+		void Flush() => FlushToDevice(fs, h);   // the system's own message, in the user's language, says why
 		W(g.PrimaryEntriesLBA, g.Entries, g.Entries.Length, "primary-entries");
 		W(1, g.PrimaryHeader, ss, "primary-header");
+		Flush();   // one good copy is durable before the other is touched
 		W(g.BackupEntriesLBA, g.Entries, g.Entries.Length, "backup-entries");
 		W(g.BackupHeaderLBA, g.BackupHeader, ss, "backup-header");
-		try { fs.Flush(); FlushFileBuffers(h); } catch (Exception ex) { throw new IOException("GPT flush: " + ex.Message, ex); }
+		Flush();
 	}
 
 	// Saves the disk's CURRENT (pre-move) GPT structures as separate named-by-LBA files, so a technician can

@@ -349,7 +349,7 @@ public partial class InvariantTests
 		// translation worth having. W is WriteGpt's local write helper.
 		["ReadFull"] = 1,
 		["ReadGpt"] = 1,
-		["WriteGpt"] = 2,
+		["WriteGpt"] = 1,
 		["W"] = 1,
 		["RawWriteImageToDiskAsync"] = 2,
 		["VerifyRawWrite"] = 2,

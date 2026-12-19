@@ -37,7 +37,7 @@ public partial class MainWindow
 		// 8 sectors of 512 bytes = 4096: whole sectors on a 4Kn device too, whatever the distance
 		OverlapSafeCopy.Run(fs, j.Src, j.Sectors, j.Dst, j.Done,
 			mark: m => { j.Done = m; j.Save(); MoveMarkHook?.Invoke(m); },
-			flushDevice: () => { fs.Flush(); FlushFileBuffers(h); },
+			flushDevice: () => FlushToDevice(fs, h),
 			progress: d => progress((int)Math.Min(100, d * 100 / j.Sectors)),
 			align: 8);
 	}
