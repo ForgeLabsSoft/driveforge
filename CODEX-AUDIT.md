@@ -1,0 +1,150 @@
+# Codex review audit (2026-12-19)
+
+What six independent Codex reviews (read-only, source excerpts) found, and what became of each finding.
+The reports are kept outside the repository; numbers below are the ones in their headings.
+
+**How reliable is this table.** Status comes from three sources, in decreasing strength:
+
+* **Fixed (checked)**: I found the fix in the code during this audit, or wrote it in this stretch with a test.
+* **Fixed (recorded)**: the session notes say it was fixed; I did not re-read the code during this audit.
+* **Open**: the code still has the behaviour, or the notes list it as not fixed.
+* **Not checked**: nobody has looked since the report. Treat as open until looked at.
+
+"Design" means the behaviour is deliberate and stays, with the reason.
+
+## r1 - recovery and imaging (34 findings)
+
+| # | Finding | Status |
+|---|---|---|
+| 1 | Volume image written into its own source through a mounted folder | Fixed (checked): `IsOnVolumeOf` compares volumes, not letters |
+| 2 | Whole-disk imaging trusts a reusable disk number | **Open**: disk number resolved once, no identity pinned (`CreateWholeDiskImage_Click`) |
+| 3 | Imaging fails open when the destination disk cannot be identified | Fixed (checked): unknown destination now asks (`RfSameDiskUnsure`) |
+| 4 | Failed mount resolution treated as "safe" | Fixed (checked): falls to unknown (-1), which warns |
+| 5 | Recovered folder structure redirected by a junction | Fixed (checked): `CrossesReparsePoint` |
+| 6 | Recovery/previews reopen a replacement volume by the old letter | **Open** (identity is by letter at open) |
+| 7 | Destination changes after the safety check | **Open** |
+| 8 | Failed scan leaves the previous scan recoverable behind an empty grid | **Open**: grid is cleared, `_lastScan` is not |
+| 9 | Same-volume recovery allowed after one warning | Design: single-disk users must still be able to recover; the warning has Cancel as default |
+| 10 | Saving a session can overwrite the source's deleted data | Fixed (checked) as a warning with override; image source refused |
+| 11 | ZIP recovery deletes the old archive first | Fixed (checked): built beside as `.dfnew`, moved over when complete |
+| 12 | Exception during staging deletes everything recovered | Fixed (recorded) |
+| 13 | ZIP recovery deletes its own source image | Fixed (checked): `IsSameFile` |
+| 14 | Error cleanup deletes a file made by another process | **Open**: `File.Delete(outPath)` in the failure path has no ownership check |
+| 15 | Filesystem-size fallback gives a short volume image | Fixed (checked): `VolumeTotalBytes` asks the device first |
+| 16 | NTFS run arithmetic overflows in preview | Fixed (checked): `checked(...)` in `ReadFileBytes` |
+| 17 | exFAT preview follows clusters outside the data area | Fixed (this stretch) for the scans; preview path **not re-checked** |
+| 18 | Carved offsets overflow in preview | Fixed (checked): `checked(off + chunk)` |
+| 19 | Resident payloads bypass the preview limit | Fixed (checked) |
+| 20 | Selected-size sum throws | Fixed (checked): `SaturatingSum` |
+| 21 | ZIP space calculation overflows | Fixed (checked): `SaturatingDouble` |
+| 22 | Image preview leaves decoded height unrestricted | **Open**: only `DecodePixelWidth` is set |
+| 23 | Stop cannot cancel ZIP compression | **Open**: one `CreateFromDirectory` call |
+| 24 | Closing the gallery does not cancel a running disk read | **Open**: the token only stops queued work |
+| 25 | Preview generation guard fails on deselection/exceptions | Not checked |
+| 26 | Recovery cancellation only checked between files | Not checked |
+| 27 | Resuming a scan discards results | Not checked |
+| 28 | Zero-filled recovery counted as success | Fixed (checked): `allZero` becomes "bad" |
+| 29 | ZIP completion offered when no ZIP was created | Not checked |
+| 30 | Imaging reports success despite unreadable sectors | Fixed (recorded) |
+| 31 | Loading a session hides partial/truncated warnings | Fixed (checked): both suffixes are rebuilt on load |
+| 32 | CHKDSK classifies every system-disk failure as an offline lock | Open (tests pin the current wording) |
+| 33 | CHKDSK English substring matching | Open (same) |
+| 34 | Stop sets progress to 100% | Not checked (several sites set 100%) |
+
+## r2 - recovery sources and untrusted structures
+
+| # | Finding | Status |
+|---|---|---|
+| 1.1 / 1.2 | Imaging resolves a reusable disk number / drive letter at execution | **Open** (same as r1 #2) |
+| 1.3 - 1.5 | Boot fingerprints missing/identical; image sessions not verified | Not checked |
+| 1.6 | Recycle Bin source path resolved again | Not checked |
+| 1.7 | Session data can redirect recovery to arbitrary paths | Not checked (geometry now validated; paths are not) |
+| 2.1 / 2.2 | Recovery or imaging onto the source | Fixed (checked), as r1 #1, #9 |
+| 2.3 | Existing destinations destroyed before readability is known | Not checked |
+| 2.4 / 2.5 | Imaging truncates an existing backup / leaves partial image without result | Fixed (recorded): image opened before erase, empty refused |
+| 2.6 | Session save overwrites data | Fixed (checked), as r1 #10 |
+| 2.7 | Recycle Bin directory copied into itself | Not checked |
+| 2.8 | Destination junctions | Fixed (checked), as r1 #5 |
+| 2.9 | No point-in-time copy of a live volume | Design: documented limit |
+| 3.1 | MFT runs allow unbounded scanning | Fixed (d98486d), tested |
+| 3.2 / 3.3 | NTFS geometry, record-size shift | Fixed (74cc1be) |
+| 3.4 - 3.7 | Attribute ends, short attributes, adjacent records, resident data | Fixed (d98486d), tested |
+| 3.8 | Invalid fixup arrays accepted | **Open** |
+| 3.9 / 3.10 | LCN overflow, negative LCN read as sparse | Fixed (d98486d), tested |
+| 3.11 | Corrupt sparse extents fill the destination with zeros | **Open** (needs the volume size in the scan result) |
+| 3.12 / 3.13 | Real size not checked against runs; bytes past initialized length | **Open** |
+| 3.14 | exFAT ignores valid data length | Fixed (72e4962), tested |
+| 3.15 | FAT contiguous recovery beyond the heap | **Open** (`RecoverOne` has no cluster count) |
+| 3.16 | Chain walks trust out-of-volume cluster numbers | Fixed (72e4962) for scans |
+| 3.17 | Directory walk memory | Fixed in part: 500,000 directory cap (72e4962) |
+| 3.18 | LFN slot limit | Fixed (72e4962), tested |
+| 3.19 | Recycle Bin metadata read without size bound | Not checked |
+| 3.20 | Loaded sessions bypass limits | Fixed (72e4962), tested |
+| 3.21 - 3.24 | Carving: lengths past source, footer search past EOF, ZIP end, MP4 boxes | Not checked |
+| 3.25 / 3.26 | Bitmap on a fragmented MFT; resume loses a carved file's skip range | Not checked |
+| 5.1 - 5.6 | Cancellation, snapshot of mutable scan state | Not checked |
+| 6.1 - 6.11 | Optimistic verdicts (short reads, bad sectors, Recycle Bin, FAT dedup) | Not checked |
+
+## r3 - partitions
+
+| # | Finding | Status |
+|---|---|---|
+| F01, F02, F03 | Resize/delete act on a letter that can change | Fixed (b5a2d4f, 34faeae), tested read-only; not on a live resize |
+| F04 | Raw move uses a layout captured before confirmation | **Open** |
+| F05, F06 | Physical-drive identity lost between steps; erase/format bound to a disk number | **Open** |
+| F07, F08 | Set-active without identity; system-disk protection from cached state | **Open** |
+| F09, F10, F11 | Interrupted overlapping moves destroy data; failed move brings a damaged disk online; no offline check | **Open - the most serious** |
+| F12 - F17 | Flush failures ignored, GPT copies out of step, interrupted init, ambiguous API result, boot-sector correction, 32-bit hidden sectors | **Open** |
+| F18 - F21 | GPT bounds, metadata overwrite, sector-to-byte wrap, invalid entries | Fixed (74cc1be) |
+| F22 - F25 | MBR parser, sector-size detection, GPT detection errors, VBR backup location | Not checked |
+| F26, F27 | Resize arithmetic wraps; move distance wraps | Not checked |
+| F28 - F30 | VBR lengths, lost-partition extents, extended containers | Not checked |
+| F31 | Command construction from drive letters | Not checked |
+| F32 | Stop ignored during destructive raw moves | **Open** (deliberate: stopping mid-move is worse; needs a recovery journal) |
+| F33, F34 | Lost-partition cancellation flag; results from two disks | Not checked |
+| F35, F36, F37 | Resize/delete report success after both engines fail | Fixed (34faeae) |
+
+## r4 - disk analyzer and cleaning
+
+| # | Finding | Status |
+|---|---|---|
+| 1 | Drive letter reused, deletes from a different disk | **Open** |
+| 2 | File replaced by a directory is deleted recursively | Fixed (74cc1be): plain files only |
+| 3, 4, 7 | Junctions bypass protected folders; protecting a drive protects one directory; malformed protected value | **Open** |
+| 5, 6, 8, 9 | Stale duplicate results; previous selections; thumbnails; double-click opens another file | Not checked |
+| 10 | Last-copy guard accepts a keeper that changed | **Open** |
+| 11, 12, 14 | Green keeper deletable; hash dictionary case; protection lost after a group shrinks | Not checked |
+| 13 | Undo restores an unrelated version | **Open** |
+| 15, 16, 17 | Unbounded memory, decoded image size, size sums | Not checked |
+| 18 | Double-click runs scanned files | Not checked |
+| 19, 20, 21 | Undo not busy-guarded; hash not cancellable; false success on failed deletes | Not checked |
+
+## r5 - disk tools (speed test, CHKDSK, SMART, health report)
+
+| # | Finding | Status |
+|---|---|---|
+| F01 | CHKDSK on a replacement volume | Fixed (34faeae) |
+| F02, F07, F08 | Benchmark file overwrites/deletes an existing file, cleanup of a file never opened | Fixed in part (74cc1be: unique name); reopen by name **open** |
+| F03 | Speed test writes to another physical disk | Fixed (c83da40), few-ms window remains |
+| F04 | Missing system/boot flags treated as non-system | **Open** |
+| F05, F06, F13 | SMART/health joined by recycled disk numbers | Fixed in part (ad508ff, 0739057); not re-checked |
+| F09 | SMART error count overflow | Not checked |
+| F10, F11 | Generated scripts accept switches / embed raw input | Open |
+| F12 | Automatic speed test releases another operation's busy state | Not checked |
+| F14, F15 | SMART detail overwrites prediction; empty inventory gives success | Fixed in part (cf8553a) |
+
+## r6 - capacity test, export, boot test
+
+Not audited item by item. Known: the capacity verdict logic is now a tested unit (`CapacityAssessment`) and an early write stop is a fake verdict (e74e462). F01-F26 (reused letter, deleting pre-existing files in the test folder, junction redirect, interrupted export replacing an intact backup, stop/busy handling) are **Not checked**.
+
+## Not part of the code review
+
+The "whole application" review failed to start (its sandbox refused to list the folder), so it produced no findings.
+
+## What to do first
+
+1. r3 F09-F11 and F32 (interrupted overlapping move): recovery journal. Until then, do not move partitions on disks that hold the only copy of anything.
+2. r1 #2, #6, #7 and r4 #1 (reused number or letter between check and write): pin the disk identity, as was done for delete/resize/speed test.
+3. r1 #8 and #14 (stale scan, cleanup deleting a file it did not create): small, local, testable.
+4. r2 #3.8, #3.12, #3.13, #3.15 (parser leftovers).
+5. Run item by item the "Not checked" rows of r2 (carving, cancellation, verdicts), r4 and r6.
