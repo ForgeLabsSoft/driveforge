@@ -88,9 +88,10 @@ public partial class MainWindow
 			// still exiting 0 - the FAT32-over-32-GB guard in the Create flow exists because of exactly that -
 			// and what it leaves behind is a partition with no file system. "ready to use" needs reading back.
 			string fsSeen = await FileSystemsOnDiskAsync(disk.Number);
-			bool ok = fsSeen.Length == 0 || fsSeen.Contains(fs, StringComparison.OrdinalIgnoreCase);
+			bool unknown = fsSeen.Length == 0;   // Windows named no file system at all: nothing was confirmed, so nothing may be announced
+			bool ok = !unknown && fsSeen.Contains(fs, StringComparison.OrdinalIgnoreCase);
 			Log($"Disk {disk.Number}: asked for {fs}, Windows reports {(fsSeen.Length > 0 ? fsSeen : "nothing")} (ok={ok}).");
-			MessageBox.Show(ok ? string.Format(L("MbFormatDone"), disk.Number, fs.ToUpperInvariant())
+			MessageBox.Show(unknown ? L("PtUnconfirmed") : ok ? string.Format(L("MbFormatDone"), disk.Number, fs.ToUpperInvariant())
 					: string.Format(L("MbFormatNoFs"), disk.Number, fs.ToUpperInvariant()),
 				"DriveForge", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
 		}
@@ -301,10 +302,12 @@ public partial class MainWindow
 			// file system, so count them and read the file systems back.
 			int made = await PartitionCountAsync(disk.Number);
 			string fsSeen = await FileSystemsOnDiskAsync(disk.Number);
-			bool ok = made < 0
-				|| (made >= n && fsSeen.Contains(fs, StringComparison.OrdinalIgnoreCase));
+			// Every partition asked for must carry the file system asked for: "NTFS,RAW" has one NTFS among two, not two.
+			int withFs = fsSeen.Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries).Count(x => string.Equals(x, fs, StringComparison.OrdinalIgnoreCase));
+			bool unknown = made < 0;
+			bool ok = !unknown && made >= n && withFs >= n;
 			Log($"Quick partition: Disk {disk.Number} asked {n} x {fs}, has {made} partition(s), file systems: {(fsSeen.Length > 0 ? fsSeen : "none")} (ok={ok}).");
-			MessageBox.Show((ok ? string.Format(L("PtQuickDone"), disk.Number, n, fs.ToUpperInvariant())
+			MessageBox.Show((unknown ? L("PtUnconfirmed") : ok ? string.Format(L("PtQuickDone"), disk.Number, n, fs.ToUpperInvariant())
 					: string.Format(L("PtQuickPartial"), disk.Number, Math.Max(made, 0), n,
 						fsSeen.Length > 0 ? fsSeen : "-"))
 				+ "\r\n\r\n" + (outp.Length > 600 ? outp.Substring(outp.Length - 600) : outp),
@@ -1173,9 +1176,9 @@ public partial class MainWindow
 				partsAfter = await PartitionCountAsync(disk.Number);
 			}
 			bool measured = partsBefore >= 0 && partsAfter >= 0;
-			bool ok = !measured || (partsAfter > partsBefore);
+			bool ok = measured && partsAfter > partsBefore;   // not measured is not "created"
 			Log($"Disk {disk.Number}: {partsBefore} -> {partsAfter} partitions (measured={measured}, ok={ok}).");
-			MessageBox.Show((ok ? string.Format(L("PtCreateDone"), disk.Number) : L("PtCreateFailed")) + "\r\n\r\n" + (outp.Length > 600 ? outp.Substring(outp.Length - 600) : outp),
+			MessageBox.Show((!measured ? L("PtUnconfirmed") : ok ? string.Format(L("PtCreateDone"), disk.Number) : L("PtCreateFailed")) + "\r\n\r\n" + (outp.Length > 600 ? outp.Substring(outp.Length - 600) : outp),
 				L("PtCreate"), MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
 		}
 		catch (Exception ex) { ShowError(L("ErrCreate"), ex); }
@@ -1297,9 +1300,10 @@ public partial class MainWindow
 			// people are sent to in order to RECOVER a disk that was left partitioned-but-empty, so it is the
 			// last place that may announce a format it did not get.
 			string fsSeen = await FileSystemsOnDiskAsync(disk.Number);
-			bool ok = fsSeen.Length == 0 || fsSeen.Contains("NTFS", StringComparison.OrdinalIgnoreCase);
+			bool unknown = fsSeen.Length == 0;
+			bool ok = !unknown && fsSeen.Contains("NTFS", StringComparison.OrdinalIgnoreCase);
 			Log($"Disk {disk.Number}: initialized as {style}, Windows reports {(fsSeen.Length > 0 ? fsSeen : "nothing")} (ok={ok}).");
-			MessageBox.Show(ok ? string.Format(L("PtInitDone"), disk.Number)
+			MessageBox.Show(unknown ? L("PtUnconfirmed") : ok ? string.Format(L("PtInitDone"), disk.Number)
 					: string.Format(L("MbFormatNoFs"), disk.Number, "NTFS"),
 				"DriveForge", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
 		}
@@ -1378,9 +1382,9 @@ public partial class MainWindow
 			// unconditionally. 0 is Windows saying the flag is NOT set; -1 is Windows declining to say, which is
 			// not evidence of failure.
 			int active = await PartitionIsActiveAsync(disk.Number);
-			bool ok = active != 0;
+			bool ok = active > 0;   // -1 is Windows declining to say: that is not "set"
 			Log($"Disk {disk.Number}: partition 1 IsActive = {active} (ok={ok}).");
-			MessageBox.Show((ok ? string.Format(L("PtActiveDone"), disk.Number)
+			MessageBox.Show((active < 0 ? L("PtUnconfirmed") : ok ? string.Format(L("PtActiveDone"), disk.Number)
 					: string.Format(L("PtActiveNotSet"), disk.Number))
 				+ "\r\n\r\n" + (outp.Length > 600 ? outp.Substring(outp.Length - 600) : outp),
 				"DriveForge", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);

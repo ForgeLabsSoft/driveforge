@@ -463,6 +463,8 @@ public partial class MainWindow
 			["CapLeftoverAsk"] = "Yarıda kesilen bir kapasite testi test dosyalarını burada bıraktı:\n\n{0}\n\n{1} dosya, {2}. Sürücüyü doldururlar ve onları yalnızca bu test oluşturdu. Silinip devam edilsin mi?",
 			["ErrCopyIntoLink"] = "Hedefteki bir klasör başka bir yere bağlantıdır, bu yüzden içine bir şey kopyalanmadı. Başka bir hedef seç.",
 			["ErrCopyFromLink"] = "Bu Geri Dönüşüm Kutusu öğesi artık başka bir yere bağlantı; taranan öğe değil, bu yüzden kopyalanmadı.",
+			["ErrWipeTail"] = "Silme, diskin son {0} kısmını yazamadı ve sona ulaşmadı. Orada arızalı bir alan olabilir: silinmiş saymayın. ({1})",
+			["MbEjectNone"] = "Hiçbir şey çıkarılmadı: bu diskte sürücü harfi olan bir birim yok ya da Windows reddetti. Çıkarmadan önce Donanımı Güvenle Kaldır simgesini kullan.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

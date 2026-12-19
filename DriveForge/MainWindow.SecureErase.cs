@@ -123,6 +123,7 @@ public partial class MainWindow
 		if (what == null) return;
 
 		var files = new List<string>();
+		var unreadableDirs = new List<string>();
 		string? baseFolder = null;
 		if (what == 0)
 		{
@@ -139,7 +140,7 @@ public partial class MainWindow
 			// can't lead the shredder OUT to files on another drive and destroy them, and a cyclic reparse point can't
 			// hang the walk the way EnumerateFiles(AllDirectories) would. (Unlike SafeFiles this does NOT apply the temp-
 			// cleanup IsUnsafeCleanRoot guard — the user picked this exact folder to shred, so respect that choice.)
-			try { files.AddRange(EnumerateFilesReparseSafe(baseFolder)); }
+			try { files.AddRange(EnumerateFilesReparseSafe(baseFolder, d => unreadableDirs.Add(d))); }
 			catch (Exception ex) { ShowError(L("ErrListFolder"), ex); return; }
 		}
 		if (files.Count == 0) { MessageBox.Show(L("Mb041"), L("MbShredTitle"), MessageBoxButton.OK, MessageBoxImage.Information); return; }
@@ -166,6 +167,7 @@ public partial class MainWindow
 
 
 		bool failed = false; int done = 0, fail = 0, noReach = 0, skippedLinks = 0;
+		fail += unreadableDirs.Distinct(StringComparer.OrdinalIgnoreCase).Count();   // what sits in a folder that could not be opened was not erased
 		try
 		{
 			// _progressFixedTotal: the total is the measured size of the selected files x passes — real, not a
@@ -330,7 +332,7 @@ public partial class MainWindow
 	// following a junction/symlink out of the tree (which would destroy files on another drive). No IsUnsafeCleanRoot
 	// guard: the user picked this folder deliberately, so unlike SafeFiles (built for temp cleanup) it does not refuse
 	// profile/special folders. Never throws mid-walk.
-	private static IEnumerable<string> EnumerateFilesReparseSafe(string root)
+	private static IEnumerable<string> EnumerateFilesReparseSafe(string root, Action<string>? onUnreadable = null)
 	{
 		if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) yield break;
 		if (IsReparseDirectory(root)) yield break;   // the chosen folder is itself a link: what it points at was never chosen
@@ -340,7 +342,7 @@ public partial class MainWindow
 		{
 			string cur = stack.Pop();
 			string[] files;
-			try { files = Directory.GetFiles(cur); } catch { files = Array.Empty<string>(); }
+			try { files = Directory.GetFiles(cur); } catch { files = Array.Empty<string>(); onUnreadable?.Invoke(cur); }   // a folder that cannot be listed is reported, not skipped in silence
 			foreach (var f in files)
 			{
 				// A FILE symlink carries ReparsePoint but not Directory, so Directory.GetFiles returns it like any
@@ -354,7 +356,7 @@ public partial class MainWindow
 				if (!IsFileLink(f)) yield return f;
 			}
 			string[] subs;
-			try { subs = Directory.GetDirectories(cur); } catch { subs = Array.Empty<string>(); }
+			try { subs = Directory.GetDirectories(cur); } catch { subs = Array.Empty<string>(); onUnreadable?.Invoke(cur); }
 			foreach (var s in subs)
 			{
 				try { if ((File.GetAttributes(s) & FileAttributes.ReparsePoint) != 0) continue; } catch { }
@@ -400,12 +402,27 @@ public partial class MainWindow
 	[DllImport("kernel32.dll", SetLastError = true)]
 	private static extern bool FindClose(IntPtr hFindFile);
 
+	// False at the end of the list; a failure other than the end of the list throws, so a half-read list is never taken for the whole.
+	private static bool NextStream(IntPtr h, ref WIN32_FIND_STREAM_DATA data, string path)
+	{
+		if (FindNextStreamW(h, out data)) return true;
+		int e = Marshal.GetLastWin32Error();
+		if (e == 38) return false;
+		throw new IOException(path, unchecked((int)(0x80070000u | (uint)e)));
+	}
+
 	// Yields an openable path ("file:stream") for every NAMED alternate data stream of the file. The default "::$DATA"
 	// stream is skipped (the caller overwrites that via the plain path). Yields nothing on a non-NTFS volume or error.
 	private static IEnumerable<string> EnumerateAdsOpenPaths(string path)
 	{
 		IntPtr h = FindFirstStreamW(path, 0 /*FindStreamInfoStandard*/, out WIN32_FIND_STREAM_DATA data, 0);
-		if (h == new IntPtr(-1)) yield break;
+		if (h == new IntPtr(-1))
+		{
+			int e0 = Marshal.GetLastWin32Error();
+			// 38 = no streams to list, 87 = a volume that has no streams (not NTFS): both mean "none". Anything else means the list could not be read, which is not "none".
+			if (e0 == 38 || e0 == 87 || e0 == 1) yield break;
+			throw new IOException(path, unchecked((int)(0x80070000u | (uint)e0)));
+		}
 		try
 		{
 			do
@@ -417,7 +434,7 @@ public partial class MainWindow
 						? name.Substring(0, name.Length - 6) : name;   // ":notes:$DATA" -> ":notes"
 					yield return path + streamPart;
 				}
-			} while (FindNextStreamW(h, out data));
+			} while (NextStream(h, ref data, path));
 		}
 		finally { FindClose(h); }
 	}
@@ -589,11 +606,20 @@ public partial class MainWindow
 					int toWrite = (int)Math.Min(chunk, size - written);
 					if (fill == 2) rng.GetBytes(buffer, 0, toWrite);
 					try { fs.Write(buffer, 0, toWrite); }
-					catch (IOException) when (size - written <= chunk)
+					catch (IOException ex) when (size - written <= chunk)
 					{
-						// Hitting the device end on the final chunk is USUALLY benign — the reported capacity often
-						// exceeds the addressable byte count. But an IOException here can ALSO be a genuine bad-sector /
-						// hardware write failure at the tail, and we cannot tell the two apart, so just stop this pass.
+						// The reported capacity often exceeds the addressable byte count by a little, so a failure on the LAST chunk can be benign - or a genuine
+						// write error at the tail. Told apart by trying again in single sectors: whatever cannot be written is counted, and more than a
+						// megabyte of it means the wipe did not reach the end of the disk.
+						long left = size - written, okBytes = 0;
+						try { fs.Seek(written, SeekOrigin.Begin); } catch { }
+						for (long off = 0; off < left; off += 4096)
+						{
+							int piece = (int)Math.Min(4096, left - off);
+							try { fs.Write(buffer, (int)off, piece); okBytes += piece; } catch (IOException) { break; }
+						}
+						written += okBytes; doneTotal += okBytes;
+						if (left - okBytes > (1L << 20)) throw new UserFacingIoException(string.Format(L("ErrWipeTail"), FormatBytes(left - okBytes), ex.Message));
 						break;
 					}
 					written += toWrite; doneTotal += toWrite;

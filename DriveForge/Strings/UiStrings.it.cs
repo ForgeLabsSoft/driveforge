@@ -464,6 +464,8 @@ public partial class MainWindow
 			["CapLeftoverAsk"] = "Un test di capacità interrotto ha lasciato qui i suoi file di prova:\n\n{0}\n\n{1} file, {2}. Riempiono l'unità e li ha creati solo questo test. Eliminarli e continuare?",
 			["ErrCopyIntoLink"] = "Una cartella della destinazione è un collegamento ad altrove, quindi non è stato copiato nulla al suo interno. Scegli un'altra destinazione.",
 			["ErrCopyFromLink"] = "Questo elemento del Cestino ora è un collegamento ad altrove, non l'elemento analizzato, quindi non è stato copiato.",
+			["ErrWipeTail"] = "La cancellazione non è riuscita a scrivere gli ultimi {0} del disco, quindi non è arrivata alla fine. Potrebbe esserci un'area difettosa: non considerarlo cancellato. ({1})",
+			["MbEjectNone"] = "Non è stato espulso nulla: il disco non ha volumi con una lettera di unità, oppure Windows ha rifiutato. Usa l'icona Rimozione sicura dell'hardware prima di scollegarlo.",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

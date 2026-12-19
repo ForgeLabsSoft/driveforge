@@ -465,9 +465,13 @@ public partial class MainWindow
 			int rbOff = (int)(rbAligned - rbBase);
 			IntPtr rbPtr = new IntPtr(rbAligned);
 			// The files THIS run wrote, by name: no directory listing to hold in memory or sort, and a leftover cap file from an earlier run is not mistaken for one.
-			foreach (var f in Enumerable.Range(0, fileIdx + 1).Select(i => Path.Combine(dir, $"cap{i:D5}.bin")).Where(File.Exists))
+			foreach (int capIdx in Enumerable.Range(0, fileIdx + 1))
 			{
 				if (stopRequested) break;
+				string f = Path.Combine(dir, $"cap{capIdx:D5}.bin");
+				// A file this run wrote and that is gone cannot vouch for its share: it makes the verdict unverifiable. Only the LAST index may legitimately be
+				// missing (the run ended exactly at a file boundary, so that file was never started).
+				if (!File.Exists(f)) { if (capIdx < fileIdx || written > (long)fileIdx * fileSize) unverifiable = true; continue; }
 				// The global offset where THIS file's data begins — derived from its index in the name (cap{N:D5}) times the
 				// fixed 1 GiB file size, NOT a running counter. So a file we can't open/read (an AV/indexer lock, a transient
 				// error) can't shift the expected stamps of the FOLLOWING files and cause a FALSE "fake" verdict on a genuine
@@ -690,7 +694,7 @@ public partial class MainWindow
 				"Get-VM -Name $vm | ForEach-Object { Stop-VM -VM $_ -TurnOff -Force; Remove-VM -VM $_ -Force }\r\n" +
 				(match.Length > 0 ? OnlineAndVerifyScript(match, readOnlyToo: false) : "exit 0\r\n");
 			var res = await RunPowerShellScriptAsync(script);
-			if (res.ExitCode == 3) { keepMarker = true; Log("WARNING: a disk left offline by an interrupted Test-boot could not be brought back online; it will be tried again at the next start."); }
+			if (res.ExitCode != 0 && res.ExitCode != 2) { keepMarker = true; Log("WARNING: a disk left offline by an interrupted Test-boot could not be brought back online (exit " + res.ExitCode + "); it will be tried again at the next start."); }
 			else if (res.ExitCode == 2) Log("The disk recorded by an interrupted Test-boot is not connected; nothing to bring back online.");
 			else Log("Recovered a disk left offline by a previous, interrupted Test-boot.");
 		}
@@ -741,7 +745,7 @@ public partial class MainWindow
 			// Read-only as well as offline: the write clears both on the way out, so a run that died mid-way can have
 			// left either set.
 			var res = await RunPowerShellScriptAsync("$ErrorActionPreference='SilentlyContinue'\r\n" + OnlineAndVerifyScript(match, readOnlyToo: true));
-			if (res.ExitCode == 3) { keepMarker = true; Log("WARNING: a disk left offline by an interrupted image write could not be brought back online; it will be tried again at the next start."); }
+			if (res.ExitCode != 0 && res.ExitCode != 2) { keepMarker = true; Log("WARNING: a disk left offline by an interrupted image write could not be brought back online (exit " + res.ExitCode + "); it will be tried again at the next start."); }
 			else if (res.ExitCode == 2) Log("The disk recorded by an interrupted image write is not connected; nothing to bring back online.");
 			else Log("Re-onlined a disk left offline by a previous, interrupted image write.");
 		}

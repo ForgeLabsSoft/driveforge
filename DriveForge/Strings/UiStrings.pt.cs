@@ -464,6 +464,8 @@ public partial class MainWindow
 			["CapLeftoverAsk"] = "Um teste de capacidade interrompido deixou aqui seus arquivos de teste:\n\n{0}\n\n{1} arquivo(s), {2}. Eles enchem a unidade e só este teste os criou. Excluí-los e continuar?",
 			["ErrCopyIntoLink"] = "Uma pasta no destino é um link para outro lugar, então nada foi copiado para ela. Escolha outro destino.",
 			["ErrCopyFromLink"] = "Este item da Lixeira agora é um link para outro lugar, não o item analisado, então não foi copiado.",
+			["ErrWipeTail"] = "A limpeza não conseguiu gravar os últimos {0} do disco, então não chegou ao fim. Pode haver uma área com defeito: não o considere apagado. ({1})",
+			["MbEjectNone"] = "Nada foi ejetado: este disco não tem volume com letra de unidade, ou o Windows recusou. Use o ícone Remover Hardware com Segurança antes de desconectá-lo.",
 			["ProgSizeData"] = "dados: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificados: {0} de {1} GiB",
 			["StKitCreating"] = "A criar kit de diagnóstico...",

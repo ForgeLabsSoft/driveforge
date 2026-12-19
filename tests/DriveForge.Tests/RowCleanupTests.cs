@@ -656,3 +656,68 @@ public sealed class OrderAndOwnershipTests
 		Assert.DoesNotContain("File.Move(part, dest, true);", s);
 	}
 }
+
+public sealed class VerdictsThatCanFailTests
+{
+	private static string Src(string f) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", f)).Replace("\r\n", "\n");
+
+	[Fact]
+	public void AnUnreadBackResultIsNeverAnnouncedAsDone()
+	{
+		string p = Src("MainWindow.Partitions.cs");
+		Assert.DoesNotContain("bool ok = fsSeen.Length == 0 ||", p);
+		Assert.DoesNotContain("bool ok = !measured || (partsAfter > partsBefore);", p);
+		Assert.DoesNotContain("bool ok = active != 0;", p);
+		Assert.DoesNotContain("bool ok = made < 0", p);
+		Assert.Contains("unknown ? L(\"PtUnconfirmed\")", p);
+		Assert.Contains("active < 0 ? L(\"PtUnconfirmed\")", p);
+		Assert.Contains("!measured ? L(\"PtUnconfirmed\")", p);
+		Assert.Contains("withFs >= n", p);
+	}
+
+	[Fact]
+	public void ACapacityFileThatVanishedAndAnUnexpectedRecoveryCodeBothCountAsFailure()
+	{
+		string t = Src("MainWindow.DriveTools.cs");
+		Assert.Contains("if (!File.Exists(f)) { if (capIdx < fileIdx", t);
+		Assert.DoesNotContain(".Where(File.Exists))", t);
+		Assert.Contains("capIdx < fileIdx", t);
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(t, @"res\.ExitCode != 0 && res\.ExitCode != 2\) \{ keepMarker = true;").Count);
+	}
+
+	[Fact]
+	public void AWipeThatCouldNotWriteTheTailSaysSoAndAShredNamesTheFoldersItCouldNotOpen()
+	{
+		string s = Src("MainWindow.SecureErase.cs");
+		Assert.Contains("L(\"ErrWipeTail\")", s);
+		Assert.DoesNotContain("just stop this pass", s);
+		Assert.Contains("private static bool NextStream(IntPtr h, ref WIN32_FIND_STREAM_DATA data, string path)", s);
+		Assert.Contains("if (e == 38) return false;", s);
+		Assert.Contains("onUnreadable?.Invoke(cur)", s);
+		Assert.Contains("fail += unreadableDirs.Distinct(", s);
+	}
+}
+
+public sealed class CloneAndEjectVerdictTests
+{
+	private static string Src(string f) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", f)).Replace("\r\n", "\n");
+
+	[Fact]
+	public void AFailedPermissionPassOrAnOmittedPartitionMakesTheCloneReviewNeeded()
+	{
+		string c = Src("MainWindow.CloneFullRoot.cs");
+		Assert.Contains("st.SecurityPassFailed = true;", c);
+		Assert.Contains("st.PartitionsCapped = true;", c);
+		Assert.Contains("!st.SecurityPassFailed && !st.PartitionsCapped", c);
+	}
+
+	[Fact]
+	public void EjectSaysSoWhenNothingWasEjectedAndTheMapNeverPaintsAFailedQueryAsEmpty()
+	{
+		string m = Src("MainWindow.cs");
+		Assert.Contains("private async Task<bool> EjectDiskAsync(int diskNumber)", m);
+		Assert.Contains("ejected ? L(\"Mb019\") : L(\"MbEjectNone\")", m);
+		Assert.Contains("!string.IsNullOrWhiteSpace(outp) && free > diskSize * 0.01", m);
+		Assert.Contains("main.RealSize < 0", Src("NtfsRawClone.cs"));
+	}
+}

@@ -464,6 +464,8 @@ public partial class MainWindow
 			["CapLeftoverAsk"] = "Un test de capacitate întrerupt a lăsat aici fișierele lui de test:\n\n{0}\n\n{1} fișier(e), {2}. Ocupă unitatea și le-a creat doar acest test. Le ștergi și continui?",
 			["ErrCopyIntoLink"] = "Un folder din destinație este o legătură către altundeva, deci nu s-a copiat nimic în el. Alege altă destinație.",
 			["ErrCopyFromLink"] = "Acest element din Coșul de reciclare este acum o legătură către alt loc, nu elementul scanat, deci nu a fost copiat.",
+			["ErrWipeTail"] = "Ștergerea nu a putut scrie ultimii {0} de pe disc, deci nu a ajuns la capăt. Unitatea poate avea acolo o zonă defectă: nu o considera ștearsă. ({1})",
+			["MbEjectNone"] = "Nu s-a scos nimic: discul nu are niciun volum cu literă de unitate sau Windows a refuzat. Folosește pictograma Safely Remove Hardware înainte să-l deconectezi.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

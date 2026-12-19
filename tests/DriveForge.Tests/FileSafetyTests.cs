@@ -51,7 +51,7 @@ public sealed class FileSafetyTests
 			Assert.False(Mw.Call<bool>("IsReparseDirectory", real));
 			Assert.True(Mw.Call<bool>("IsReparseDirectory", link));
 			// The shredder's walk of a chosen folder that is a link yields nothing, so nothing behind it can be reached.
-			var files = (System.Collections.Generic.IEnumerable<string>)Mw.Method("EnumerateFilesReparseSafe").Invoke(null, new object[] { link })!;
+			var files = (System.Collections.Generic.IEnumerable<string>)Mw.Method("EnumerateFilesReparseSafe").Invoke(null, new object?[] { link, null })!;
 			Assert.Empty(files);
 			Assert.True(File.Exists(Path.Combine(real, "keep.txt")));
 		}

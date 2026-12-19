@@ -273,3 +273,32 @@ Left, with reasons:
 | b07 #6, b08 #5 | A leftover `.dfnew` or `.part` file is deleted at the next run | Not changed: both are the program's own staging names for an unfinished run |
 | b10 #1 | A malformed source MFT recreates a junction, then writes through it | Open: needs a check that every parent folder in the target is a real folder before each write |
 | b05 #9, b06 #3 | Export overwrites a file that appeared after the confirmation; folder shred follows a swapped junction | Open |
+
+### Round 7, group "verdicts that cannot fail"
+
+Fixed (this commit):
+
+| Report | Finding | State |
+|---|---|---|
+| b03 #8 | Quick partition passes with "NTFS,RAW"; a failed count passes | Fixed: every partition asked for must carry the file system; an unreadable count says "could not confirm" |
+| b03 #10 | Format, Initialize, Create, Set active announce success when the read-back returned nothing | Fixed: each shows the existing "could not confirm" message instead |
+| b05 #12 | A capacity-test file that vanished is skipped and the verdict stays genuine | Fixed: a missing file is unverifiable (only the last index may be absent, when the run ended on a file boundary) |
+| b05 #14 | Startup recovery treats any exit code but 3 as success and clears the marker | Fixed: only 0 and 2 are success, anything else keeps the marker (Test-boot and image-write) |
+| b06 #8 | A genuine write error on the last chunk of a wipe is ignored | Fixed: retried in 4 KiB pieces; more than 1 MiB unwritable stops with a message (17 languages) |
+| b06 #10 | A failed alternate-stream listing reads as "no streams", so the shred reports success | Fixed: only "end of list" and "not NTFS" mean none; any other failure throws and the file is kept |
+| b06 #12 | A shredded folder silently skips what it cannot list | Fixed: each unreadable folder counts as a failure in the summary |
+| b09 #7 | A failed permission pass still gives a clean clone verdict | Fixed: `SecurityPassFailed` makes the clone review-needed |
+| b09 #8 | Data partitions left off for lack of primaries still give "pass" | Fixed: `PartitionsCapped` makes the clone review-needed |
+| b10 #14 | A negative non-resident size gives an empty "successful" file | Fixed: refused like an unreadable data stream |
+| b12 #9 | Eject confirms even when no volume was ejected | Fixed: reports "nothing was ejected" (17 languages) |
+| b12 #10 | A failed partition query draws the whole disk as unallocated | Fixed: no unallocated bar when the query returned nothing |
+
+Left, with reasons:
+
+| Report | Finding | State |
+|---|---|---|
+| b03 #11 | Resize after both engines fail and the letter is reassigned, or growth by 1 MiB | Not changed: needs a letter reassigned inside the operation; a 1 MiB growth is real growth |
+| b03 #12 | An unreadable lost-partition scan returns "none found" | Open |
+| b05 #13 | A failed write and a failed flush near the end of a nearly full drive | Not changed: a write that fails at the very end of a full volume is how the test normally ends, and a flush error there is the same event |
+| b06 #11 | Zero-fill wipe on a compressed folder uses fewer clusters than it counts | Open: needs the compression change to be verified |
+| b07 #11, b09 #9/#10/#12, b10 #8/#12 | DISM clone checks metadata only; completion shown before the flush; inaccessible directories skipped in verification; extra data partitions not content-verified; unreadable attribute lists; short compressed copies | Open |

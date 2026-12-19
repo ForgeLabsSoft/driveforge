@@ -464,6 +464,8 @@ public partial class MainWindow
 			["CapLeftoverAsk"] = "Przerwany test pojemności zostawił tu swoje pliki testowe:\n\n{0}\n\n{1} plik(ów), {2}. Zapełniają dysk i utworzył je tylko ten test. Usunąć je i kontynuować?",
 			["ErrCopyIntoLink"] = "Folder w miejscu docelowym jest łączem do innego miejsca, więc nic do niego nie skopiowano. Wybierz inne miejsce docelowe.",
 			["ErrCopyFromLink"] = "Ten element Kosza jest teraz łączem do innego miejsca, a nie zeskanowanym elementem, więc nie został skopiowany.",
+			["ErrWipeTail"] = "Czyszczenie nie mogło zapisać ostatnich {0} dysku, więc nie dotarło do końca. Może tam być uszkodzony obszar: nie uznawaj dysku za wyczyszczony. ({1})",
+			["MbEjectNone"] = "Nic nie zostało wysunięte: dysk nie ma woluminu z literą dysku albo system Windows odmówił. Użyj ikony Bezpieczne usuwanie sprzętu przed odłączeniem.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

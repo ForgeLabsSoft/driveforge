@@ -464,6 +464,8 @@ public partial class MainWindow
 			["CapLeftoverAsk"] = "Ein abgebrochener Kapazitätstest hat hier seine Testdateien hinterlassen:\n\n{0}\n\n{1} Datei(en), {2}. Sie füllen das Laufwerk und stammen nur von diesem Test. Löschen und fortfahren?",
 			["ErrCopyIntoLink"] = "Ein Ordner im Ziel ist eine Verknüpfung zu einem anderen Ort, deshalb wurde nichts hineinkopiert. Wähle ein anderes Ziel.",
 			["ErrCopyFromLink"] = "Dieses Papierkorb-Element ist jetzt eine Verknüpfung zu einem anderen Ort, nicht das gescannte Element, und wurde daher nicht kopiert.",
+			["ErrWipeTail"] = "Beim Löschen konnten die letzten {0} des Datenträgers nicht geschrieben werden, der Vorgang erreichte also nicht das Ende. Dort kann ein defekter Bereich liegen: Nicht als gelöscht betrachten. ({1})",
+			["MbEjectNone"] = "Es wurde nichts ausgeworfen: Der Datenträger hat kein Volume mit Laufwerkbuchstaben, oder Windows hat abgelehnt. Nutze vor dem Abziehen das Symbol „Hardware sicher entfernen“.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

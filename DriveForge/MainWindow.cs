@@ -1740,7 +1740,8 @@ public partial class MainWindow : Window, IComponentConnector
 			shown += psize; idx++;
 		}
 		long free = diskSize - shown;
-		if (free > diskSize * 0.01)
+		// When the partition query returned nothing, "the rest is unallocated" would paint a full disk as empty.
+		if (!string.IsNullOrWhiteSpace(outp) && free > diskSize * 0.01)
 			AddSegment(free, L("MapUnallocated") + "  " + FormatBytes(free), L("MapUnallocated") + "  " + FormatBytes(free), System.Windows.Media.Color.FromRgb(51,65,85), 0);
 		if (PartitionMapGrid.ColumnDefinitions.Count == 0)
 			AddSegment(1, L("MapNoPartitions"), L("MapEmptyDisk"), System.Windows.Media.Color.FromRgb(51,65,85), 0);
@@ -2082,9 +2083,9 @@ public partial class MainWindow : Window, IComponentConnector
 		if (disk.IsSystem) { MessageBox.Show(L("Mb018"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Hand); return; }
 		try
 		{
-			await EjectDiskAsync(disk.Number);
-			MessageBox.Show(L("Mb019"),
-				"DriveForge", MessageBoxButton.OK, MessageBoxImage.Information);
+			bool ejected = await EjectDiskAsync(disk.Number);
+			MessageBox.Show(ejected ? L("Mb019") : L("MbEjectNone"),
+				"DriveForge", MessageBoxButton.OK, ejected ? MessageBoxImage.Information : MessageBoxImage.Warning);
 			await RefreshDisksAsync();
 		}
 		catch (Exception ex)
@@ -2287,7 +2288,8 @@ public partial class MainWindow : Window, IComponentConnector
 	}
 
 	// Flush + eject all volumes of a physical disk via the Explorer "Eject" verb. Best-effort.
-	private async Task EjectDiskAsync(int diskNumber)
+	/// <summary>True when at least one volume with a drive letter was asked to eject; false when the disk had none.</summary>
+	private async Task<bool> EjectDiskAsync(int diskNumber)
 	{
 		string script =
 			"$n=" + diskNumber + ";" +
@@ -2297,6 +2299,7 @@ public partial class MainWindow : Window, IComponentConnector
 			"Start-Sleep -Milliseconds 600; 'OK:'+($v -join ',')";
 		string outp = await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(script));
 		Log("Eject requested for Disk " + diskNumber + ": " + outp.Trim());
+		return outp.Contains("OK:") && outp.Substring(outp.IndexOf("OK:", StringComparison.Ordinal) + 3).Trim().Length > 0;
 	}
 
 	// Logs and reports are written to the Desktop. Open it in Explorer.

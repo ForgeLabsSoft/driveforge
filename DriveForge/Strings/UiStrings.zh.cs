@@ -464,6 +464,8 @@ public partial class MainWindow
 			["CapLeftoverAsk"] = "被中断的容量测试在此留下了测试文件:\n\n{0}\n\n{1} 个文件，{2}。它们占满了驱动器，且只有此测试创建过。要删除并继续吗？",
 			["ErrCopyIntoLink"] = "目标中的一个文件夹是指向别处的链接，因此未复制任何内容。请选择其他目标。",
 			["ErrCopyFromLink"] = "此回收站项目现在是指向别处的链接，不是扫描到的项目，因此未复制。",
+			["ErrWipeTail"] = "擦除无法写入磁盘最后的 {0}，因此没有到达末尾。那里可能有故障区域：请勿视为已擦除。({1})",
+			["MbEjectNone"] = "未弹出任何内容：此磁盘没有带盘符的卷，或 Windows 拒绝了。拔出前请使用“安全删除硬件”图标。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

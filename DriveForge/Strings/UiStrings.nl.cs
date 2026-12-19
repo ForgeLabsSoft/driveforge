@@ -463,6 +463,8 @@ public partial class MainWindow
 			["CapLeftoverAsk"] = "Een onderbroken capaciteitstest heeft hier zijn testbestanden achtergelaten:\n\n{0}\n\n{1} bestand(en), {2}. Ze vullen de schijf en alleen deze test heeft ze gemaakt. Verwijderen en doorgaan?",
 			["ErrCopyIntoLink"] = "Een map in de bestemming is een koppeling naar een andere plek, dus er is niets naartoe gekopieerd. Kies een andere bestemming.",
 			["ErrCopyFromLink"] = "Dit item uit de Prullenbak is nu een koppeling naar een andere plek, niet het gescande item, en is dus niet gekopieerd.",
+			["ErrWipeTail"] = "Het wissen kon de laatste {0} van de schijf niet schrijven en bereikte het einde dus niet. Daar kan een defect gebied zijn: beschouw hem niet als gewist. ({1})",
+			["MbEjectNone"] = "Er is niets uitgeworpen: deze schijf heeft geen volume met een stationsletter, of Windows weigerde. Gebruik het pictogram Hardware veilig verwijderen voordat je hem loskoppelt.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

@@ -464,6 +464,8 @@ public partial class MainWindow
 			["CapLeftoverAsk"] = "Uji kapasitas yang terhenti meninggalkan berkas ujinya di sini:\n\n{0}\n\n{1} berkas, {2}. Berkas itu memenuhi drive dan hanya dibuat oleh uji ini. Hapus dan lanjutkan?",
 			["ErrCopyIntoLink"] = "Folder di tujuan adalah tautan ke tempat lain, jadi tidak ada yang disalin ke dalamnya. Pilih tujuan lain.",
 			["ErrCopyFromLink"] = "Item Recycle Bin ini sekarang adalah tautan ke tempat lain, bukan item yang dipindai, jadi tidak disalin.",
+			["ErrWipeTail"] = "Penghapusan tidak dapat menulis {0} terakhir dari disk sehingga tidak sampai ke akhir. Mungkin ada area rusak di sana: jangan anggap sudah terhapus. ({1})",
+			["MbEjectNone"] = "Tidak ada yang dikeluarkan: disk ini tidak punya volume dengan huruf drive, atau Windows menolak. Gunakan ikon Safely Remove Hardware sebelum mencabutnya.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

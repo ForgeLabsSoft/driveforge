@@ -464,6 +464,8 @@ public partial class MainWindow
 			["CapLeftoverAsk"] = "Una prueba de capacidad interrumpida dejó aquí sus archivos de prueba:\n\n{0}\n\n{1} archivo(s), {2}. Llenan la unidad y solo esta prueba los creó. ¿Eliminarlos y continuar?",
 			["ErrCopyIntoLink"] = "Una carpeta del destino es un vínculo a otro lugar, así que no se copió nada en ella. Elige otro destino.",
 			["ErrCopyFromLink"] = "Este elemento de la Papelera ahora es un vínculo a otro lugar, no el elemento analizado, así que no se copió.",
+			["ErrWipeTail"] = "El borrado no pudo escribir los últimos {0} del disco, así que no llegó al final. Puede haber una zona defectuosa: no lo consideres borrado. ({1})",
+			["MbEjectNone"] = "No se expulsó nada: el disco no tiene ningún volumen con letra de unidad o Windows lo rechazó. Usa el icono Quitar hardware de forma segura antes de desconectarlo.",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

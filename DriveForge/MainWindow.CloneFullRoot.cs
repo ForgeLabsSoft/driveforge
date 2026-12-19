@@ -91,6 +91,10 @@ public partial class MainWindow
 		public string WimlibPath = "";
 		public RawCloneStats? RawStats;
 		public int DataCloneFailures;
+		/// <summary>The permission pass of the raw engine failed part-way: some files keep default owners and ACLs.</summary>
+		public bool SecurityPassFailed;
+		/// <summary>Data partitions the confirmation promised but the layout could not hold were left off.</summary>
+		public bool PartitionsCapped;
 		public bool BitLockerRequestedButFailed;
 	}
 
@@ -242,6 +246,7 @@ public partial class MainWindow
 						// (portable). Neither is what happens when the layout runs out of primaries, and the completion
 						// dialog counted only the partitions that were ATTEMPTED - so the ones left behind appeared nowhere.
 						NotePromiseWithheld(string.Format(L("MbExtraPartsCapped"), MaxExtraDataPartitions, sized.Count));
+						st.PartitionsCapped = true;
 						sized = sized.GetRange(0, MaxExtraDataPartitions);
 					}
 					long need = winBytesPlan + bootSlack;
@@ -546,7 +551,7 @@ public partial class MainWindow
 			{
 				SetStage(L("StgApplyPerms"), 92.0);
 				try { await RawNtfsApplySecurityAsync(st.ShadowLetter, st.RealRoot); }
-				catch (Exception secEx) { Log("WARNING: raw-engine permission pass failed: " + secEx.Message + " (clone is usable; permissions may be default)."); }
+				catch (Exception secEx) { st.SecurityPassFailed = true; Log("WARNING: raw-engine permission pass failed: " + secEx.Message + " (clone is usable; permissions may be default).") ; }
 			}
 
 			st.BitLockerRequestedButFailed = false;
@@ -579,7 +584,7 @@ public partial class MainWindow
 			// were filled with zeros to keep the file length correct. The clone is complete in size but those bytes are
 			// LOST — that is not a byte-faithful clone, so treat it as review-needed like a dropped-file error.
 			long rawZeroFilled = st.RawStats != null ? st.RawStats.RunShortfalls + st.RawStats.ReadShortfalls : 0;
-			bool ok = st.DiskpartOk && st.CopyOk && st.RegistryOk && st.BcdbootOk && st.BcdStoreOk && st.Bootx64Ok && st.LoaderPathOk && st.DataCloneFailures == 0 && !st.BitLockerRequestedButFailed && !rawIncomplete && rawZeroFilled == 0 && !stopRequested && !internalOperationStopped && (!st.VerifyRan || st.VerifyMismatches == 0);
+			bool ok = st.DiskpartOk && st.CopyOk && st.RegistryOk && st.BcdbootOk && st.BcdStoreOk && st.Bootx64Ok && st.LoaderPathOk && st.DataCloneFailures == 0 && !st.SecurityPassFailed && !st.PartitionsCapped && !st.BitLockerRequestedButFailed && !rawIncomplete && rawZeroFilled == 0 && !stopRequested && !internalOperationStopped && (!st.VerifyRan || st.VerifyMismatches == 0);
 			// A report is only SAVED TO DISK (Desktop folder + .txt) when the clone needs review — a clean success is
 			// shown in-app below and leaves nothing behind on the Desktop.
 			string? reportPath = null;

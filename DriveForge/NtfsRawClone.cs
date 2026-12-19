@@ -1048,7 +1048,7 @@ public partial class MainWindow
 		// If the unnamed $DATA lived in an $ATTRIBUTE_LIST extension record we couldn't read (or a $DATA header was
 		// malformed), `main` is null because we LOST the data, not because the file is empty — writing now would produce
 		// a silent 0-byte clone counted as success. Fail loudly so the caller records it as an error, not a phantom file.
-		if (main == null && node.ExtIncomplete) throw new IOException($"$DATA unreadable (dropped/malformed $ATTRIBUTE_LIST extension) — refusing a silent 0-byte clone of {path}");
+		if ((main == null && node.ExtIncomplete) || (main != null && !main.Resident && main.RealSize < 0)) throw new IOException($"$DATA unreadable (dropped/malformed $ATTRIBUTE_LIST extension) — refusing a silent 0-byte clone of {path}");
 		bool ok = false, opened = false;   // opened: this call really created or truncated the file, so only then is it ours to remove
 		try
 		{

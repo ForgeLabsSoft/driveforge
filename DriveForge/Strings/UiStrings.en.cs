@@ -461,6 +461,8 @@ public partial class MainWindow
 			["CapLeftoverAsk"] = "A capacity test that was cut short left its test files here:\n\n{0}\n\n{1} file(s), {2}. They fill the drive and only this test created them. Delete them and continue?",
 			["ErrCopyIntoLink"] = "A folder in the destination is a link to somewhere else, so nothing was copied into it. Choose another destination.",
 			["ErrCopyFromLink"] = "This Recycle Bin item is now a link to another place, not the item that was scanned, so it was not copied.",
+			["ErrWipeTail"] = "The wipe could not write the last {0} of the disk, so it did not reach the end. The drive may have a failing area there: do not treat it as erased. ({1})",
+			["MbEjectNone"] = "Nothing was ejected: this disk has no volume with a drive letter, or Windows refused. Use the Safely Remove Hardware icon before unplugging it.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",
