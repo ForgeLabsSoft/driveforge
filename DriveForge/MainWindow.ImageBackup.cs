@@ -259,7 +259,9 @@ public partial class MainWindow
 		// Empty the disk first, and check it: a clean refused inside the script below would abort
 		// everything after it and leave the drive blank. See CleanDiskAsync.
 		ThrowIfStoppedBeforeErase();
+		await RequireSameDiskAsync(disk);   // the check made before the confirmation is old by now
 		await CleanDiskAsync(disk.Number);
+		await RequireSameDiskAsync(disk);
 		await RunDiskpartAsync(DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(disk.Number, bootLetter, windowsLetter));   // deletes its temp script even if diskpart throws
 
 		SetStage(L("StgRestoreToDrive"), 20.0);
@@ -447,7 +449,9 @@ public partial class MainWindow
 			// Empty the disk first, and check it: a clean refused inside the script below would abort
 			// everything after it and leave the drive blank. See CleanDiskAsync.
 			ThrowIfStoppedBeforeErase();
+			await RequireSameDiskAsync(disk);   // the check made before the confirmation is old by now
 			await CleanDiskAsync(disk.Number);
+			await RequireSameDiskAsync(disk);
 			await RunDiskpartAsync(DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(disk.Number, bootLetter, windowsLetter));
 			if (!Directory.Exists(realRoot))
 				throw new InvalidOperationException("The target Windows partition (" + windowsLetter + ":) did not mount after formatting.");
@@ -589,6 +593,7 @@ public partial class MainWindow
 		// mode, so the error dialog appeared beside a completely empty label.
 		ProgressBar.IsIndeterminate = true;
 		ThrowIfStoppedBeforeErase();
+		await RequireSameDiskAsync(disk);   // DISM addresses the disk by number and erases it whole: prove it is still the one that was confirmed
 		try { await RunProcessAsync("dism.exe", $"/Apply-FFU /ImageFile:\"{path}\" /ApplyDrive:\\\\.\\PhysicalDrive{disk.Number}"); }
 		finally { ProgressBar.IsIndeterminate = false; }
 

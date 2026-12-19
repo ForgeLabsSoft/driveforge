@@ -79,8 +79,10 @@ public partial class MainWindow
 			string style = disk.Size > 2L * 1024 * 1024 * 1024 * 1024
 				|| disk.PartitionStyle?.Equals("GPT", StringComparison.OrdinalIgnoreCase) == true ? "gpt" : "mbr";
 			string outp = await CleanDiskAsync(disk.Number);
+			await RequireSameDiskAsync(disk);
 			if (!await EnsureDiskPartitionStyleAsync(disk.Number, style))
 				throw new InvalidOperationException(string.Format(L("ErrInitStyle"), disk.Number, style.ToUpperInvariant()));
+			await RequireSameDiskAsync(disk);
 			outp += await CreateAndFormatAsync(disk.Number, fs, "DriveForge");
 			SetToolOutput("diskpart format\r\n\r\n" + outp);
 			await RefreshDisksAsync();
@@ -292,8 +294,10 @@ public partial class MainWindow
 			// fails on a disk with no partition table, and diskpart abandons the rest of the script at the first
 			// error - leaving the disk wiped with nothing on it.
 			string outp = await CleanDiskAsync(disk.Number);
+			await RequireSameDiskAsync(disk);
 			if (!await EnsureDiskPartitionStyleAsync(disk.Number, style))
 				throw new InvalidOperationException(string.Format(L("ErrInitStyle"), disk.Number, style.ToUpperInvariant()));
+			await RequireSameDiskAsync(disk);
 			outp += await RunDiskpartAsync(sb.ToString());
 			SetToolOutput("diskpart quick partition\r\n\r\n" + outp);
 			await RefreshDisksAsync();
@@ -1291,8 +1295,10 @@ public partial class MainWindow
 			// uninitialised disk, and then CHECKED. Note this is the tool people are sent to in order to RECOVER a
 			// disk left in that state, so it is the last place that may carry the fault.
 			string outp = await CleanDiskAsync(disk.Number);
+			await RequireSameDiskAsync(disk);
 			if (!await EnsureDiskPartitionStyleAsync(disk.Number, style))
 				throw new InvalidOperationException(string.Format(L("ErrInitStyle"), disk.Number, style.ToUpperInvariant()));
+			await RequireSameDiskAsync(disk);
 			outp += await CreateAndFormatAsync(disk.Number, "ntfs", "DriveForge");
 			SetToolOutput("diskpart initialize\r\n\r\n" + outp);
 			await RefreshDisksAsync();
@@ -1329,6 +1335,7 @@ public partial class MainWindow
 			// `clean` removes the partition table, so there is nothing left for `convert` to convert and it refuses
 			// on some builds. The new style is written with the call meant for an uninitialised disk, and verified.
 			string outp = await CleanDiskAsync(disk.Number);
+			await RequireSameDiskAsync(disk);
 			if (!await EnsureDiskPartitionStyleAsync(disk.Number, target))
 				throw new InvalidOperationException(string.Format(L("ErrInitStyle"), disk.Number, target.ToUpperInvariant()));
 			SetToolOutput("diskpart convert\r\n\r\n" + outp);

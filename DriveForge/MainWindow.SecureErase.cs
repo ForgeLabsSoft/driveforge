@@ -49,8 +49,10 @@ public partial class MainWindow
 			// Three steps rather than one script, so the partition style is OBTAINED and CHECKED instead of being
 			// asked of `convert`, which refuses a just-cleaned disk on some builds and aborts everything after it.
 			await CleanDiskAsync(disk.Number);
+			await RequireSameDiskAsync(disk);
 			if (!await EnsureDiskPartitionStyleAsync(disk.Number, "GPT"))
 				throw new InvalidOperationException(string.Format(L("ErrSsdInit"), disk.Number));
+			await RequireSameDiskAsync(disk);
 			await CreateAndFormatAsync(disk.Number, "ntfs", "DriveForge");
 			await RefreshDisksAsync();
 			var d2 = disks.FirstOrDefault(x => x.Number == disk.Number);
@@ -579,6 +581,7 @@ public partial class MainWindow
 		SetStage(L("StgPrepDiskRemove"), 2.0);
 		ThrowIfStoppedBeforeErase();
 		await CleanDiskAsync(disk.Number);
+		await RequireSameDiskAsync(disk);
 
 		if (fills == null || fills.Length == 0) { Volatile.Write(ref _progressDoneBytes, (long)(progressTotalGiB * 1073741824.0)); return; } // Quick
 

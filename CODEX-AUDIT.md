@@ -368,3 +368,30 @@ Left, with reasons:
 |---|---|---|
 | b11 #12 | A second process overwrites `activeProcess`, so Stop kills only the newer one | Not changed: operations run one process at a time; no path starts two at once |
 | b12 #14 | Pause enumerates a process tree asynchronously and may suspend a reused process ID | Open: needs the start time of each process to be compared |
+
+### Round 7, group "disk or letter reused between confirmation and write"
+
+Fixed (this commit): the app confirms a drive once, but several flows then address it by NUMBER through a clean, a style change, a partition script and a raw write, and Windows gives a number to whatever disk arrives next. A new `RequireSameDiskAsync` repeats the identity check (size, device path, serial or name) and ends the flow if it fails.
+
+| Report | Flow | State |
+|---|---|---|
+| b03 #3, b07 #2, b09 #2, b12 #2 | Format, Initialize, Quick partition, Convert, SSD erase, Windows To Go, image write and backup restore: the stages after the clean | Fixed: re-checked after every clean and between the style stage and the partition/format stage |
+| b09 #1 | The check was made before a long download, then the clean ran | Fixed: re-checked immediately before the clean (Windows To Go, full clone, image restore, image write) |
+| b06 #1, #2 | Raw wipe and SSD erase on a replacement disk | Fixed: re-checked after the clean, before the raw handle is opened |
+| b07 #1 | FFU restore never re-checks | Fixed: re-checked immediately before DISM |
+| b05 #6, b08 #7, b10 #7 | Re-onlining a disk by number after test boot or an image write | Fixed: only while the number is shown to still be that disk; otherwise it is logged and the recovery marker stays |
+| b09 #6, b13 #3 | Automatic eject after a dialog | Fixed: ejected only when the disk is still the same |
+
+Elevated tests were not run for this commit (no engine change); the re-checks need a real disk swap to be exercised and that was not done.
+
+Left, with reasons:
+
+| Report | Finding | State |
+|---|---|---|
+| b03 #2 | Raw move uses a layout read before a dialog | Open: the move journal already refuses a changed table at resume; the window between the dialog and the first write is still unchecked |
+| b05 #2, #4, b10 #3, b06 #7 | Drive LETTER reassigned during a capacity test, export, clone or speed test | Open: the letter is pinned to a volume at the start (speed test) but not re-pinned for each file |
+| b05 #3 | Test boot offlines by number once the check passes | Not changed: the gap is the PowerShell start-up |
+| b08 #4 | Ventoy is run right after the check | Not changed: nothing runs between them |
+| b08 #2 | Duplicator re-matches by key and substitutes a record | Open |
+| b11 #1 | Two identical drives with no serial and no device path pass every check | Not fixable by comparison; the device path is used first when Windows exposes one |
+| b12 #3 | The generated WinPE script asks for the disk number | Not changed: the person types the number in WinPE, where the listing is on screen |

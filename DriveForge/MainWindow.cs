@@ -769,6 +769,18 @@ public partial class MainWindow : Window, IComponentConnector
 		}
 	}
 
+	/// <summary>
+	/// The same check as VerifyTargetDiskUnchangedAsync, for the middle of a flow: a disk is addressed by its NUMBER from the clean to the
+	/// last write, and Windows hands a number to whatever disk arrives next. Verifying once at the start proves nothing about the stages after
+	/// a clean that can take a minute. Throws, so the caller's own catch ends the flow and reports it; the dialog is not shown twice.
+	/// </summary>
+	private async Task RequireSameDiskAsync(DiskItem disk)
+	{
+		if (await VerifyTargetDiskUnchangedAsync(disk, silent: true)) return;
+		if (stopRequested) throw new StoppedException(L("OpStoppedPartial"));
+		throw new UserFacingIoException(L("MbDiskChanged"));
+	}
+
 	private bool FailTargetDiskChanged(bool silent = false)
 	{
 		// A Stop pressed WHILE this check is running kills the powershell it is waiting on, and the failure then

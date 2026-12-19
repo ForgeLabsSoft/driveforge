@@ -157,7 +157,8 @@ public partial class MainWindow
 			// RawWriteImageToDiskAsync took the disk OFFLINE so Windows would not auto-mount the ISO's own ESP mid-
 			// write/verify (corrupts the image + false-fails the read-back). Bring it back online (best-effort: a
 			// diskpart hiccup here must not turn a good, flushed write into a failure - the finally net retries).
-			try { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); onlined = true; } catch { }
+			// By number, so only once the number is shown to still be this disk: onlining whichever disk holds it now would override an offline state somebody chose.
+			try { if (await VerifyTargetDiskUnchangedAsync(disk, silent: true)) { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); onlined = true; } } catch { }
 			// Eject only once it is online; mark it so the finally net does NOT re-online (silently undo) the eject.
 			// A drive that failed its read-back stays plugged in: ejected, it would look exactly like the good ones.
 			if (onlined && ejectWhenDone && !stopRequested && result.Outcome != DriveWriteOutcome.VerifyFailed) { await EjectDiskAsync(disk.Number); ejected = true; }
@@ -175,7 +176,7 @@ public partial class MainWindow
 			// do NOT re-online a disk we deliberately ejected on the success path (that would silently undo the eject).
 			if (!ejected && tookOffline)
 			{
-				try { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); }
+				try { if (await VerifyTargetDiskUnchangedAsync(disk, silent: true)) await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); else throw new IOException(); }   // not this disk any more: it is not ours to online
 				// Both attempts failed, so this disk really is still offline. The old code swallowed that and showed a
 				// green dialog over a drive Windows had hidden; record it instead so the run can say which one.
 				catch { leftOffline = !onlined; }
@@ -772,7 +773,9 @@ public partial class MainWindow
 			// driver would write dirty-bit/FSINFO back over our bytes -> corrupt image + false verify FAIL). Back online in the caller.
 			// The clean is its own step now, and a checked one: when it was the first line of this script a
 			// refusal took `offline disk` down with it, so the stick was left emptied and the write never ran.
+			await RequireSameDiskAsync(disk);   // the check made before the confirmation is old by now
 			await CleanDiskAsync(disk.Number);
+			await RequireSameDiskAsync(disk);
 			// RunDiskpartAsync writes the script to a temp file and deletes it even if diskpart throws.
 			await RunDiskpartAsync(DiskpartScript.OfflineDisk(disk.Number));
 		}

@@ -849,3 +849,35 @@ public sealed class StopAndPauseTests
 		Assert.Contains("if (stopRequested) doneCats--;", c);
 	}
 }
+
+public sealed class DiskReuseBetweenStagesTests
+{
+	private static string Src(string f) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", f)).Replace("\r\n", "\n");
+
+	[Fact]
+	public void EveryCleanThatAddressesADiskByNumberIsFollowedByARecheckOfWhichDiskItIs()
+	{
+		var plain = new System.Text.RegularExpressions.Regex(@"await CleanDiskAsync\((\w+)\.Number\);\n(\s*)await RequireSameDiskAsync\(\1\);");
+		var bad = new System.Collections.Generic.List<string>();
+		foreach (string f in Directory.GetFiles(Path.Combine(Mw.RepoRoot, "DriveForge"), "MainWindow*.cs"))
+		{
+			string s = File.ReadAllText(f).Replace("\r\n", "\n");
+			int calls = System.Text.RegularExpressions.Regex.Matches(s, @"await CleanDiskAsync\(\w+\.Number\);").Count;
+			int checks = plain.Matches(s).Count;
+			if (calls != checks) bad.Add(Path.GetFileName(f) + ": " + calls + " cleans, " + checks + " re-checks");
+		}
+		Assert.True(bad.Count == 0, string.Join("; ", bad));
+	}
+
+	[Fact]
+	public void TheStagesAfterAStyleChangeAndTheFfuApplyAndTheEjectsAndTheOnlinesAskWhichDiskItIsFirst()
+	{
+		string p = Src("MainWindow.Partitions.cs") + Src("MainWindow.SecureErase.cs");
+		Assert.True(System.Text.RegularExpressions.Regex.Matches(p, @"\n\t+await RequireSameDiskAsync\(disk\);\n\t+(outp \+= )?await (CreateAndFormatAsync|RunDiskpartAsync)").Count >= 4);
+		Assert.Contains("await RequireSameDiskAsync(disk);   // DISM addresses the disk by number", Src("MainWindow.ImageBackup.cs"));
+		Assert.Contains("await VerifyTargetDiskUnchangedAsync(targetDisk, silent: true)) await EjectDiskAsync", Src("MainWindow.CloneFullRoot.cs"));
+		Assert.Contains("await VerifyTargetDiskUnchangedAsync(diskItem, silent: true)) await EjectDiskAsync", Src("MainWindow.StartFlows.cs"));
+		Assert.Contains("if (await VerifyTargetDiskUnchangedAsync(disk, silent: true)) { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); onlined = true; }", Src("MainWindow.ImageWrite.cs"));
+		Assert.Contains("stillSame ? \"Set-Disk -Number \"", Src("MainWindow.DriveTools.cs"));
+	}
+}

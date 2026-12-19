@@ -208,7 +208,7 @@ public partial class MainWindow
 				// "USB creation finished."
 				string doneHead = ModeBox.SelectedIndex == ModeRestoreSavedClone ? L("MbRestoreDone") : L("MbUsbDone");
 				MessageBox.Show(doneHead + bootHelp + (bitLockerEncrypting ? L("MbBitLockerNote") : "") + (bitLockerFailedThisRun ? "\n\n" + L("MbUsbBitlockerFailed") : "") + BuildDriverDebloatSummary() + BuildWithheldPromiseSummary() + BuildSkippedHiveSummary() + avNote, "DriveForge", MessageBoxButton.OK, bitLockerFailedThisRun ? MessageBoxImage.Exclamation : MessageBoxImage.Asterisk);
-				if (EjectWhenDoneCheck.IsChecked == true && !bitLockerEncrypting) await EjectDiskAsync(diskItem.Number);
+				if (EjectWhenDoneCheck.IsChecked == true && !bitLockerEncrypting && await VerifyTargetDiskUnchangedAsync(diskItem, silent: true)) await EjectDiskAsync(diskItem.Number);
 			}
 		}
 		catch (Exception ex)

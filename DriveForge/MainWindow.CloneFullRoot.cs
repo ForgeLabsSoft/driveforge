@@ -302,7 +302,9 @@ public partial class MainWindow
 			// with no network, would leave a blank drive and a clone that never started.
 			st.WimlibPath = await EnsureWimlibAsync();
 			ThrowIfStoppedBeforeErase();
+			await RequireSameDiskAsync(targetDisk);   // the check made before the confirmation is old by now
 			await CleanDiskAsync(targetDisk.Number);
+			await RequireSameDiskAsync(targetDisk);
 			await File.WriteAllTextAsync(st.DiskpartPath, DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(targetDisk.Number, st.BootLetter, st.WindowsLetter, st.WindowsSizeMb, st.ExtraPartitions), Encoding.ASCII);
 			st.DiskpartOutput = await RunProcessCaptureAsync("diskpart.exe", "/s " + QuoteArgument(st.DiskpartPath));
 			st.DiskpartOk = true;
@@ -634,6 +636,6 @@ public partial class MainWindow
 			// No MaybeOfferDonation() here any more: NotifyOperationDone above already armed it, and the offer
 			// now waits for this dialog to close by itself. Asking twice is what advanced the saved counter
 			// two per run.
-			if (st.OptEjectWhenDone && !bitLockerEncrypting) await EjectDiskAsync(targetDisk.Number);
+			if (st.OptEjectWhenDone && !bitLockerEncrypting && await VerifyTargetDiskUnchangedAsync(targetDisk, silent: true)) await EjectDiskAsync(targetDisk.Number);   // a dialog may have been open for any length of time: never eject whichever disk holds the number now
 	}
 }

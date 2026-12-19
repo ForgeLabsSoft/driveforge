@@ -614,9 +614,11 @@ public partial class MainWindow
 			finally
 			{
 				// Always tear down: stop + delete the VM and bring the disk back online, whether it started or not.
+				bool stillSame = false;   // the disk is brought back online BY NUMBER, so only while the number is shown to be this disk's
 				try
 				{
 					SetBusy(busy: true, L("BzCleanVm"));
+					stillSame = await VerifyTargetDiskUnchangedAsync(disk, silent: true);
 					var cleanup = await RunPowerShellScriptAsync(
 						// $ErrorActionPreference='Stop' so a FAILED Set-Disk -IsOffline $false (disk held by a stuck VM, a
 						// CIM error) is TERMINATING -> non-zero exit -> the warning below fires. Without it the re-online
@@ -624,9 +626,10 @@ public partial class MainWindow
 						"$ErrorActionPreference='Stop'\r\n" +
 						"$vm='" + TestBootVmName + "'\r\n" +
 						"Get-VM -Name $vm -ErrorAction SilentlyContinue | ForEach-Object { Stop-VM -VM $_ -TurnOff -Force -ErrorAction SilentlyContinue; Remove-VM -VM $_ -Force -ErrorAction SilentlyContinue }\r\n" +
-						"Set-Disk -Number " + disk.Number + " -IsOffline $false\r\n");
+						(stillSame ? "Set-Disk -Number " + disk.Number + " -IsOffline $false\r\n" : ""));
 					// If bringing the disk back online failed, the user must know — otherwise it silently vanishes from Explorer.
-					if (cleanup.ExitCode != 0)
+					if (!stillSame) Log("Test-boot cleanup: Disk " + disk.Number + " is not the disk that was test-booted any more, so it was not brought online; the recovery marker is kept.");
+					else if (cleanup.ExitCode != 0)
 					{
 						Log("Test-boot cleanup returned " + cleanup.ExitCode + ": " + cleanup.Output);
 						MessageBox.Show(string.Format(L("MbBootTestOfflineWarn"), disk.Number),
@@ -642,7 +645,7 @@ public partial class MainWindow
 					// The cleanup script itself threw (powershell launch / temp write / await fault) — the disk is still
 					// offline. Try once more to re-online it, and warn the user so it doesn't silently vanish.
 					Log("Test-boot cleanup error: " + cex.Message);
-					try { await RunPowerShellScriptAsync("$ErrorActionPreference='SilentlyContinue'\r\nSet-Disk -Number " + disk.Number + " -IsOffline $false\r\n"); } catch { }
+					if (stillSame) { try { await RunPowerShellScriptAsync("$ErrorActionPreference='SilentlyContinue'\r\nSet-Disk -Number " + disk.Number + " -IsOffline $false\r\n"); } catch { } }
 					MessageBox.Show(string.Format(L("MbBootTestOfflineWarn"), disk.Number),
 						L("MbTestBootTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
 				}
