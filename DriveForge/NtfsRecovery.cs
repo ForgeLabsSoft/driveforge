@@ -225,7 +225,7 @@ public partial class MainWindow
 				ModifiedText = d.ModifiedText, StatusKey = d.StatusKey ?? "", StatusText = d.Status ?? "", Recoverable = d.Recoverable, Resident = d.Resident,
 				ResidentData = string.IsNullOrEmpty(d.ResidentData) ? null : Convert.FromBase64String(d.ResidentData),
 				ExFat = d.ExFat, FirstCluster = d.FirstCluster, Contiguous = d.Contiguous, Carved = d.Carved, ByteOffset = d.ByteOffset,
-				SourcePath = d.SourcePath ?? "", StatusKind = string.IsNullOrEmpty(d.StatusKind) ? "info" : d.StatusKind,
+				SourcePath = IsRecycleBinPath(d.SourcePath) ? d.SourcePath! : "", StatusKind = string.IsNullOrEmpty(d.StatusKind) ? "info" : d.StatusKind,
 				RecoverPercent = d.RecoverPercent,
 			};
 			if (d.Runs != null) foreach (var r in d.Runs.Take(MaxSessionRunsPerFile)) if (r.Length >= 2 && r[1] > 0 && r[0] >= -1) f.Runs.Add((r[0], r[1]));
@@ -1132,6 +1132,8 @@ public partial class MainWindow
 			{
 				try
 				{
+					// A real $I record is a few hundred bytes (24 + a path of at most 32 767 characters). Anything bigger is not one, and reading it whole could take gigabytes.
+					if (new FileInfo(iPath).Length > 70_000) continue;
 					byte[] b = File.ReadAllBytes(iPath);
 					if (b.Length < 24) continue;
 					long ver = BitConverter.ToInt64(b, 0);
@@ -1141,8 +1143,8 @@ public partial class MainWindow
 					if (ver == 2 && b.Length >= 28)
 					{
 						int nch = BitConverter.ToInt32(b, 24);
-						int nb = Math.Max(0, (nch - 1)) * 2;
-						if (28 + nb > b.Length) nb = Math.Max(0, b.Length - 28);
+						long wanted = Math.Max(0L, (long)nch - 1) * 2;   // long: 0x7FFFFFFF characters must not wrap to a negative count
+						int nb = (int)Math.Min(wanted, Math.Max(0, b.Length - 28));
 						orig = Encoding.Unicode.GetString(b, 28, nb);
 					}
 					else
@@ -1199,7 +1201,7 @@ public partial class MainWindow
 		new Sig { Name = "GIF image", Ext = ".gif", Header = new byte[]{0x47,0x49,0x46,0x38}, Footer = new byte[]{0x00,0x3B}, MaxLen = 32L<<20 },
 		new Sig { Name = "BMP image", Ext = ".bmp", Header = new byte[]{0x42,0x4D}, SizeAt = 2, SizeBytes = 4, MaxLen = 64L<<20 },
 		new Sig { Name = "PDF document", Ext = ".pdf", Header = new byte[]{0x25,0x50,0x44,0x46}, Footer = new byte[]{0x25,0x25,0x45,0x4F,0x46}, MaxLen = 256L<<20, FooterTail = 2 },
-		new Sig { Name = "ZIP / Office", Ext = ".zip", Header = new byte[]{0x50,0x4B,0x03,0x04}, Footer = new byte[]{0x50,0x4B,0x05,0x06}, MaxLen = 512L<<20, FooterTail = 22 },
+		new Sig { Name = "ZIP / Office", Ext = ".zip", Header = new byte[]{0x50,0x4B,0x03,0x04}, Footer = new byte[]{0x50,0x4B,0x05,0x06}, MaxLen = 512L<<20, FooterTail = 18 },
 		new Sig { Name = "RIFF (WAV/AVI/WEBP)", Ext = ".riff", Header = new byte[]{0x52,0x49,0x46,0x46}, Riff = true, MaxLen = 1024L<<20 },
 		new Sig { Name = "ISO-BMFF (MP4/MOV/HEIC)", Ext = ".mp4", Header = new byte[]{0x66,0x74,0x79,0x70}, Mp4 = true, HeadBack = 4, MaxLen = 4096L<<20 },
 		new Sig { Name = "SQLite database", Ext = ".sqlite", Header = new byte[]{0x53,0x51,0x4C,0x69,0x74,0x65,0x20,0x66,0x6F,0x72,0x6D,0x61,0x74,0x20,0x33,0x00}, Sqlite = true, MaxLen = 2048L<<20 },
@@ -1264,10 +1266,10 @@ public partial class MainWindow
 					else if (hit.Riff || hit.SizeAt >= 0) { len = HeaderDerivedLen(hit, chunk, i, ref ext); }
 					else
 					{
-						long end = FindFooter(vr, fileStart + hit.Header.Length, hit.Footer, hit.MaxLen, hit.FooterTail);
+						long end = CarveByFooter(vr, fileStart, hit, total);
 						if (end > fileStart) len = end - fileStart;
 					}
-					if (len >= hit.Header.Length && len <= hit.MaxLen)
+					if (len >= hit.Header.Length && len <= hit.MaxLen && fileStart + len <= total)
 					{
 						count++;
 						lock (result.Files) { if (result.Files.Count < MaxRecoverEntries) result.Files.Add(new DeletedFile
@@ -1361,10 +1363,10 @@ public partial class MainWindow
 					else if (hit.Riff || hit.SizeAt >= 0) { len = HeaderDerivedLen(hit, chunk, i, ref ext); }
 					else
 					{
-						long end = FindFooter(vr, fileStart + hit.Header.Length, hit.Footer, hit.MaxLen, hit.FooterTail);
+						long end = CarveByFooter(vr, fileStart, hit, total);
 						if (end > fileStart) len = end - fileStart;
 					}
-					if (len >= hit.Header.Length && len <= hit.MaxLen)
+					if (len >= hit.Header.Length && len <= hit.MaxLen && fileStart + len <= total)
 					{
 						count++;
 						lock (result.Files) { if (result.Files.Count < MaxRecoverEntries) result.Files.Add(new DeletedFile
@@ -1548,6 +1550,20 @@ public partial class MainWindow
 
 	// Scans forward from `start` for the footer pattern; returns the absolute offset just past the footer
 	// (plus FooterTail bytes), or -1/0 if not found within maxLen.
+	/// <summary>End of a footer-delimited file, or 0. Never reaches past the end of the source, and a ZIP also takes its trailing comment (the 22-byte end record ends with the comment length), so the file is neither cut short nor padded with the next four bytes.</summary>
+	private long CarveByFooter(VolumeReader vr, long fileStart, Sig hit, long sourceLength)
+	{
+		long room = sourceLength - fileStart;
+		if (room <= hit.Header.Length) return 0;
+		long end = FindFooter(vr, fileStart + hit.Header.Length, hit.Footer, Math.Min(hit.MaxLen, room), hit.FooterTail);
+		if (end <= fileStart) return 0;
+		if (hit.Ext == ".zip")
+		{
+			try { byte[] c = vr.Read(end - 2, 2); end += c[0] | (c[1] << 8); } catch (IOException) { return 0; }
+		}
+		return end <= sourceLength ? end : 0;
+	}
+
 	private long FindFooter(VolumeReader vr, long start, byte[] footer, long maxLen, int footerTail)
 	{
 		const int step = 4 << 20;
@@ -1613,6 +1629,8 @@ public partial class MainWindow
 				size = ((long)h[8] << 56) | ((long)h[9] << 48) | ((long)h[10] << 40) | ((long)h[11] << 32)
 				     | ((long)h[12] << 24) | ((long)h[13] << 16) | ((long)h[14] << 8) | h[15];
 			if (size < 8) break;                                // size 0 (to-EOF) or malformed → can't bound it
+			if (h[0] == 0 && h[1] == 0 && h[2] == 0 && h[3] == 1 && size < 16) break;   // an extended-size box carries a 16-byte header
+			if (size > limit - pos) return 0;                  // would run past the file: also keeps pos + size from wrapping
 			pos += size;
 			boxes++;
 			if (boxes > 200000) break;
@@ -1819,14 +1837,32 @@ public partial class MainWindow
 	}
 
 	// Rebuilds one deleted file onto disk by reading its clusters off the raw volume.
-	private static void CopyDirectory(string src, string destDir)
+	/// <summary>A saved session is a file someone could have edited: its source path is only believed when it is a local drive path that lies inside a Recycle Bin folder. A UNC path, a relative path or an ordinary folder is dropped, so recovery copies nothing from it.</summary>
+	internal static bool IsRecycleBinPath(string? path)
+	{
+		if (string.IsNullOrWhiteSpace(path)) return false;
+		try
+		{
+			if (!Path.IsPathFullyQualified(path) || path.StartsWith("\\\\", StringComparison.Ordinal)) return false;
+			string full = Path.GetFullPath(path);
+			return full.Length > 3 && char.IsLetter(full[0]) && full[1] == ':'
+				&& full.IndexOf("\\$Recycle.Bin\\", 2, StringComparison.OrdinalIgnoreCase) == 2;
+		}
+		catch { return false; }
+	}
+
+	internal static void CopyDirectory(string src, string destDir, string? outputRoot = null)
 	{
 		Directory.CreateDirectory(destDir);
+		outputRoot ??= Path.TrimEndingDirectorySeparator(Path.GetFullPath(destDir));   // the folder the whole copy writes into, fixed at the top
 		foreach (var file in Directory.GetFiles(src)) File.Copy(file, Path.Combine(destDir, Path.GetFileName(file)), true);
 		foreach (var sub in Directory.GetDirectories(src))
 		{
+			// Recovering a folder into itself would find the output folder while walking the source and copy it into itself forever.
+			string subFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sub));
+			if (string.Equals(subFull, outputRoot, StringComparison.OrdinalIgnoreCase) || subFull.StartsWith(outputRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
 			// A junction would pull in whatever it points at - possibly a whole drive, or itself.
-			if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) == 0) CopyDirectory(sub, Path.Combine(destDir, Path.GetFileName(sub)));
+			if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) == 0) CopyDirectory(sub, Path.Combine(destDir, Path.GetFileName(sub)), outputRoot);
 		}
 	}
 
@@ -1861,6 +1897,7 @@ public partial class MainWindow
 			long remaining = f.Size, off = f.ByteOffset, wrote = 0;
 			while (remaining > 0)
 			{
+				if (stopRequested) break;   // Stop is honoured between pieces, not only between files: one file can be hundreds of GB
 				int chunk = (int)Math.Min(4L << 20, remaining);
 				byte[] data = vr.Read(off, chunk, out int got);
 				if (got <= 0) break;
@@ -1886,6 +1923,7 @@ public partial class MainWindow
 			var seen = new HashSet<long>();
 			while (remaining > 0 && cl >= 2 && guard++ < 10_000_000 && seen.Add(cl))
 			{
+				if (stopRequested) break;
 				int chunk = (int)Math.Min(clusterSize, remaining);
 				// Use the checked read: the old unchecked one wrote `chunk` bytes regardless, so an unreadable or
 				// out-of-range cluster was silently ZERO-FILLED and still counted toward a "full size" success.
@@ -1906,7 +1944,7 @@ public partial class MainWindow
 		long left = f.Size, written = 0;
 		foreach (var (lcn, count) in f.Runs)
 		{
-			if (left <= 0) break;
+			if (left <= 0 || stopRequested) break;
 			// A corrupt run count times the cluster size can wrap negative or past long; saturate instead of reading from nonsense.
 			long runBytes = count > long.MaxValue / clusterSize ? long.MaxValue : count * clusterSize;
 			if (lcn < 0)
@@ -1921,6 +1959,7 @@ public partial class MainWindow
 			if (off > long.MaxValue - take) { left = 0; break; }
 			while (take > 0)
 			{
+				if (stopRequested) { left = 0; break; }
 				int chunk = (int)Math.Min(4L << 20, take);
 				byte[] data = vr.Read(off + pos, chunk, out int got);
 				if (got <= 0) { left = 0; break; }          // unreadable cluster — stop rather than zero-pad

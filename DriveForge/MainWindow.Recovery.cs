@@ -463,7 +463,7 @@ public partial class MainWindow
 			ProgressBar.Value = 0.0;
 			long badSectors = await Task.Run(() => CreateDiskImage(letter, dest, total, p => Dispatcher.Invoke(() => ProgressBar.Value = p)));
 			operationTimer.Stop(); operationStopwatch.Stop();
-			ProgressBar.Value = 100.0; if (ProgressPercentText != null) ProgressPercentText.Text = "100%";
+			if (!stopRequested) { ProgressBar.Value = 100.0; if (ProgressPercentText != null) ProgressPercentText.Text = "100%"; }   // a stopped copy is not a complete one
 			UpdateProgressStats();   // refresh the stats LINE too — the timer has stopped, so nothing else will
 			SetBusy(busy: false); NotifyOperationDone(true);   // a Stop is sorted out inside, for every caller
 			// Unreadable sectors are now skipped rather than aborting the image, but the user must be told how much
@@ -557,7 +557,7 @@ public partial class MainWindow
 			ProgressBar.Value = 0.0;
 			long badSectors = await Task.Run(() => CreateWholeDiskImage(diskNumber, dest, total, p => Dispatcher.Invoke(() => ProgressBar.Value = p)));
 			operationTimer.Stop(); operationStopwatch.Stop();
-			ProgressBar.Value = 100.0; if (ProgressPercentText != null) ProgressPercentText.Text = "100%";
+			if (!stopRequested) { ProgressBar.Value = 100.0; if (ProgressPercentText != null) ProgressPercentText.Text = "100%"; }
 			UpdateProgressStats();
 			SetBusy(busy: false); NotifyOperationDone(true);   // a Stop is sorted out inside, for every caller
 			if (badSectors > 0)
@@ -1048,7 +1048,7 @@ public partial class MainWindow
 			bool stopped = stopRequested;
 			int skipped = Math.Max(0, picked.Count - (rr.Ok + rr.Partial + rr.Fail));
 
-			ProgressBar.Value = 100.0;
+			if (!stopRequested) ProgressBar.Value = 100.0;
 			SetBusy(busy: false);
 			NotifyOperationDone(ok > 0);
 			if (MessageBox.Show(string.Format(L("RfRecDoneHead"), ok, picked.Count, outDir)

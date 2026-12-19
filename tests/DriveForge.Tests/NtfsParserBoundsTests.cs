@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading;
@@ -245,5 +247,117 @@ public sealed class FatParserBoundsTests
 			add.Invoke(null, args); chk = (int)args[1];
 		}
 		Assert.Single(lfn);
+	}
+}
+
+/// <summary>Carving from a raw image: a header that claims more than the image holds must not hide what is really there.</summary>
+[Collection("Wpf window")]
+public sealed class CarveBoundsTests
+{
+	private static List<(string Ext, long Size)> Carve(byte[] image)
+	{
+		List<(string Ext, long Size)>? result = null; Exception? failure = null;
+		var thread = new Thread(() => { try { result = CarveOnThisThread(image); } catch (Exception ex) { failure = ex; } });
+		thread.SetApartmentState(ApartmentState.STA);
+		thread.Start(); thread.Join();
+		if (failure != null) throw new InvalidOperationException("carve failed", failure);
+		return result!;
+	}
+	private static List<(string Ext, long Size)> CarveOnThisThread(byte[] image)
+	{
+		string p = Path.Combine(Path.GetTempPath(), "df-carve-" + Guid.NewGuid().ToString("N") + ".img");
+		File.WriteAllBytes(p, image);
+		try
+		{
+			var w = new MainWindow();
+			var m = typeof(MainWindow).GetMethod("DeepScanImage", BindingFlags.NonPublic | BindingFlags.Instance)!;
+			object res = m.Invoke(w, new object?[] { p, CancellationToken.None, (Action<int>)(_ => { }), 0L, 0 })!;
+			var files = (System.Collections.IEnumerable)res.GetType().GetField("Files")!.GetValue(res)!;
+			var list = new List<(string, long)>();
+			foreach (object f in files)
+			{
+				string name = (string)f.GetType().GetProperty("Name")!.GetValue(f)!;
+				list.Add((Path.GetExtension(name), (long)f.GetType().GetProperty("Size")!.GetValue(f)!));
+			}
+			return list;
+		}
+		finally { File.Delete(p); }
+	}
+
+	private static byte[] Zip(int commentLength)
+	{
+		var b = new List<byte> { 0x50, 0x4B, 0x03, 0x04 };
+		b.AddRange(new byte[100]);
+		b.AddRange(new byte[] { 0x50, 0x4B, 0x05, 0x06 });
+		b.AddRange(new byte[16]);
+		b.Add((byte)(commentLength & 0xFF)); b.Add((byte)(commentLength >> 8));
+		b.AddRange(Enumerable.Repeat((byte)'c', commentLength));
+		return b.ToArray();
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(9)]
+	public void AZipEndsAtItsEndRecordAndKeepsItsComment(int comment)
+	{
+		byte[] zip = Zip(comment);
+		var image = new byte[64 * 1024];
+		zip.CopyTo(image, 0);
+		var found = Carve(image);
+		Assert.Contains(found, f => f.Size == zip.Length);   // 4 + 100 + 22 + comment, not 4 bytes more and not less
+	}
+
+	[Fact]
+	public void ARiffHeaderClaimingMoreThanTheImageDoesNotHideTheJpegBehindIt()
+	{
+		var image = new byte[64 * 1024];
+		Encoding.ASCII.GetBytes("RIFF").CopyTo(image, 0);
+		BitConverter.GetBytes(0x3FFFFF00).CopyTo(image, 4);   // ~1 GiB
+		Encoding.ASCII.GetBytes("WAVE").CopyTo(image, 8);
+		int at = 4096;
+		new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }.CopyTo(image, at);
+		new byte[] { 0xFF, 0xD9 }.CopyTo(image, at + 300);
+		var found = Carve(image);
+		Assert.DoesNotContain(found, f => f.Size > image.Length);
+		Assert.Contains(found, f => f.Ext.Equals(".jpg", StringComparison.OrdinalIgnoreCase));
+	}
+}
+
+public sealed class SessionSourceAndCopyTests
+{
+	[Theory]
+	[InlineData(@"E:\$Recycle.Bin\S-1-5-21\$R123456.txt", true)]
+	[InlineData(@"e:\$recycle.bin\S-1\$RABC", true)]
+	[InlineData(@"\\server\share\accounts.xlsx", false)]
+	[InlineData(@"C:\Users\x\accounts.xlsx", false)]
+	[InlineData(@"relative\$Recycle.Bin\x", false)]
+	[InlineData(@"E:\Stuff\$Recycle.Bin.bak\x", false)]
+	[InlineData("", false)]
+	[InlineData(null, false)]
+	public void OnlyALocalRecycleBinPathIsBelievedFromASavedSession(string? path, bool expected) =>
+		Assert.Equal(expected, MainWindow.IsRecycleBinPath(path));
+
+	[Fact]
+	public void RecoveringAFolderIntoItsOwnChildCopiesItOnce()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "df-copy-" + Guid.NewGuid().ToString("N"));
+		string src = Path.Combine(root, "src");
+		Directory.CreateDirectory(Path.Combine(src, "a"));
+		File.WriteAllText(Path.Combine(src, "top.txt"), "t");
+		File.WriteAllText(Path.Combine(src, "a", "deep.txt"), "d");
+		try
+		{
+			string dest = Path.Combine(src, "Recovered");        // output INSIDE the folder being copied
+			MainWindow.CopyDirectory(src, dest);
+			Assert.True(File.Exists(Path.Combine(dest, "top.txt")));
+			Assert.True(File.Exists(Path.Combine(dest, "a", "deep.txt")));
+			Assert.False(Directory.Exists(Path.Combine(dest, "Recovered")));
+
+			string dest2 = Path.Combine(src, "a", "out");        // output deeper down
+			MainWindow.CopyDirectory(src, dest2);
+			Assert.True(File.Exists(Path.Combine(dest2, "a", "deep.txt")));
+			Assert.False(Directory.Exists(Path.Combine(dest2, "a", "out")));
+		}
+		finally { Directory.Delete(root, true); }
 	}
 }

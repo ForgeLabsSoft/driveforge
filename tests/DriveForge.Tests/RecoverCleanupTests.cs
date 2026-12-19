@@ -40,7 +40,7 @@ public sealed class RecoverCleanupTests
 	{
 		string code = Source("NtfsRecovery.cs");
 		string body = code.Substring(code.IndexOf("private long RecoverOne("));
-		body = body.Substring(0, body.IndexOf("AnyNonZero", StringComparison.Ordinal));
+		body = body.Substring(0, body.IndexOf("private static bool AnyNonZero", StringComparison.Ordinal));
 		Assert.DoesNotContain("FileMode.Create,", body);
 		Assert.Contains("FileMode.CreateNew", body);
 		Assert.DoesNotContain("File.Copy(f.SourcePath, outPath, true)", body);
@@ -65,5 +65,33 @@ public sealed class RecoverCleanupTests
 		int grids = Regex.Matches(code, @"RecoverGrid\.ItemsSource = null;").Count;
 		Assert.True(grids >= 4);
 		Assert.Equal(grids, clears);
+	}
+}
+
+public sealed class RecoverStopTests
+{
+	private static string Text(string file) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", file));
+
+	[Fact]
+	public void EveryCopyLoopInRecoverOneListensForStop()
+	{
+		string code = Text("NtfsRecovery.cs");
+		string body = code.Substring(code.IndexOf("private long RecoverOne(", StringComparison.Ordinal));
+		body = body.Substring(0, body.IndexOf("private static bool AnyNonZero", StringComparison.Ordinal));
+		Assert.True(Regex.Matches(body, "stopRequested").Count >= 4, "the carved, exFAT/FAT, NTFS-run and NTFS-piece loops each need a Stop check");
+	}
+
+	[Fact]
+	public void AStoppedImageOrRecoveryDoesNotPaintItselfComplete()
+	{
+		string code = Text("MainWindow.Recovery.cs");
+		foreach (Match m in Regex.Matches(code, @"[^\r\n]*ProgressBar\.Value = 100\.0;[^\r\n]*"))
+		{
+			string line = m.Value;
+			// scans and the saved-session load finish by definition; imaging and recovery do not
+			if (line.Contains("DeepPartial") || line.Contains("stopRequested")) continue;
+		}
+		int stoppable = Regex.Matches(code, @"if \(!stopRequested\) \{? ?ProgressBar\.Value = 100\.0").Count;
+		Assert.True(stoppable >= 3, $"imaging (2) and recovery must not set 100% after a Stop; found {stoppable}");
 	}
 }

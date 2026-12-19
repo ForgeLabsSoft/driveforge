@@ -40,30 +40,30 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 22 | Image preview leaves decoded height unrestricted | **Open**: only `DecodePixelWidth` is set |
 | 23 | Stop cannot cancel ZIP compression | **Open**: one `CreateFromDirectory` call |
 | 24 | Closing the gallery does not cancel a running disk read | **Open**: the token only stops queued work |
-| 25 | Preview generation guard fails on deselection/exceptions | Not checked |
-| 26 | Recovery cancellation only checked between files | Not checked |
-| 27 | Resuming a scan discards results | Not checked |
+| 25 | Preview generation guard fails on deselection/exceptions | Fixed (checked): deselection bumps the generation and each catch compares it |
+| 26 | Recovery cancellation only checked between files | Fixed (this stretch): every copy loop in `RecoverOne` checks Stop between pieces |
+| 27 | Resuming a scan discards results | Fixed (checked): `Truncated` is set and the grid says so |
 | 28 | Zero-filled recovery counted as success | Fixed (checked): `allZero` becomes "bad" |
-| 29 | ZIP completion offered when no ZIP was created | Not checked |
+| 29 | ZIP completion offered when no ZIP was created | Fixed (checked): `ZipNothingMade` returns before the Explorer offer |
 | 30 | Imaging reports success despite unreadable sectors | Fixed (recorded) |
 | 31 | Loading a session hides partial/truncated warnings | Fixed (checked): both suffixes are rebuilt on load |
 | 32 | CHKDSK classifies every system-disk failure as an offline lock | Open (tests pin the current wording) |
 | 33 | CHKDSK English substring matching | Open (same) |
-| 34 | Stop sets progress to 100% | Not checked (several sites set 100%) |
+| 34 | Stop sets progress to 100% | Fixed (this stretch): imaging and recovery set 100% only when not stopped |
 
 ## r2 - recovery sources and untrusted structures
 
 | # | Finding | Status |
 |---|---|---|
 | 1.1 / 1.2 | Imaging resolves a reusable disk number / drive letter at execution | Fixed (this stretch), as r1 #2 |
-| 1.3 - 1.5 | Boot fingerprints missing/identical; image sessions not verified | Not checked |
-| 1.6 | Recycle Bin source path resolved again | Not checked |
-| 1.7 | Session data can redirect recovery to arbitrary paths | Not checked (geometry now validated; paths are not) |
+| 1.3 - 1.5 | Boot fingerprints missing/identical; image sessions not verified | Open: a session without a fingerprint is still trusted; needs a design choice for older sessions |
+| 1.6 | Recycle Bin source path resolved again | Open: no check that the `$R` is the file scanned |
+| 1.7 | Session data can redirect recovery to arbitrary paths | Fixed (this stretch): only a local drive path inside a Recycle Bin folder is kept from a session |
 | 2.1 / 2.2 | Recovery or imaging onto the source | Fixed (checked), as r1 #1, #9 |
-| 2.3 | Existing destinations destroyed before readability is known | Not checked |
+| 2.3 | Existing destinations destroyed before readability is known | Fixed (earlier): output created with CreateNew; directory copy still overwrites files inside an existing folder (open, low) |
 | 2.4 / 2.5 | Imaging truncates an existing backup / leaves partial image without result | Fixed (recorded): image opened before erase, empty refused |
 | 2.6 | Session save overwrites data | Fixed (checked), as r1 #10 |
-| 2.7 | Recycle Bin directory copied into itself | Not checked |
+| 2.7 | Recycle Bin directory copied into itself | Fixed (this stretch): the output folder is skipped while walking the source |
 | 2.8 | Destination junctions | Fixed (checked), as r1 #5 |
 | 2.9 | No point-in-time copy of a live volume | Design: documented limit |
 | 3.1 | MFT runs allow unbounded scanning | Fixed (d98486d), tested |
@@ -78,9 +78,11 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 3.16 | Chain walks trust out-of-volume cluster numbers | Fixed (72e4962) for scans |
 | 3.17 | Directory walk memory | Fixed in part: 500,000 directory cap (72e4962) |
 | 3.18 | LFN slot limit | Fixed (72e4962), tested |
-| 3.19 | Recycle Bin metadata read without size bound | Not checked |
+| 3.19 | Recycle Bin metadata read without size bound | Fixed (this stretch): a $I over 70 000 bytes is skipped; length arithmetic in long |
 | 3.20 | Loaded sessions bypass limits | Fixed (72e4962), tested |
-| 3.21 - 3.24 | Carving: lengths past source, footer search past EOF, ZIP end, MP4 boxes | Not checked |
+| 3.21, 3.22 | Carved length and footer search past the source | Fixed (this stretch): both bounded by the source length; tested on a synthetic image |
+| 3.23 | ZIP end wrong, comment ignored | Fixed (this stretch): end record is 22 bytes plus the comment; tested |
+| 3.24 | MP4 extended box overflow | Fixed (this stretch): box over the remaining length rejected before advancing; 16-byte minimum for extended size |
 | 3.25 / 3.26 | Bitmap on a fragmented MFT; resume loses a carved file's skip range | Not checked |
 | 5.1 - 5.6 | Cancellation, snapshot of mutable scan state | Not checked |
 | 6.1 - 6.11 | Optimistic verdicts (short reads, bad sectors, Recycle Bin, FAT dedup) | Not checked |
