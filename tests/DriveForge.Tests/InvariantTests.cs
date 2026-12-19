@@ -146,10 +146,12 @@ public class InvariantTests
 		};
 
 		var violations = new List<string>();
+		var scanned = new HashSet<string>();
 
 		foreach (var (file, method, name) in SourceModel.Methods())
 		{
 			if (!destructiveMethods.Contains(name)) continue;
+			scanned.Add(name);
 
 			foreach (InvocationExpressionSyntax call in SourceModel.Calls(method, "Show"))
 			{
@@ -176,6 +178,12 @@ public class InvariantTests
 					violations.Add($"{SourceModel.Where(file, call)}  {name}: destructive confirm without an explicit safe default button");
 			}
 		}
+
+		// A name in the list that no method carries any more is a guard that scans nothing: rename the flow and the rule
+		// would keep passing while checking nobody. Make the list say so instead.
+		foreach (string listed in destructiveMethods)
+			if (!scanned.Contains(listed))
+				violations.Add($"{listed}: listed as destructive but no such method exists - it was renamed or removed; update the list so the rule still covers the flow");
 
 		Assert.True(violations.Count == 0,
 			"Destructive confirm dialogs where Enter triggers the destructive action:\n  " + string.Join("\n  ", violations));

@@ -74,7 +74,7 @@ The output is `bin/Release/net10.0-windows/win-x64/publish/DriveForge.exe`
 | `DiskpartScript.cs` | Every diskpart script, as a named builder |
 | `DiskQuery.cs`, `Cli.cs` | The disk listing, and the read-only command line |
 
-Tests live in `tests/DriveForge.Tests` and run with `dotnet test tests/DriveForge.Tests/DriveForge.Tests.csproj -c Release`. Give the project path: a bare `dotnet test` at the repository root has no solution to find, runs zero tests and still exits 0, which looks like a pass. The source-scanning tests read every
+Tests live in `tests/DriveForge.Tests` and run with `.\tools\verify.ps1`, the same command CI uses. Do not run a bare `dotnet test` at the repository root: it has no solution to find, runs zero tests and still exits 0, which looks like a pass. The script names the test project and fails if no test ran. The source-scanning tests read every
 `MainWindow*.cs`, so moving code between those files needs no test change. A diskpart script is never typed
 inline: add a builder to `DiskpartScript.cs` and a test with its exact text. Do not parse text that a Windows tool
 translates (diskpart, chkdsk, DISM); use an API or an exit code.

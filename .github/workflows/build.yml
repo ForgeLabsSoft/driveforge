@@ -84,14 +84,12 @@ jobs:
       # failing step, so a red test blocks Restore, Publish, Attest AND the release step below. A broken build can
       # therefore no longer be tagged into a release.
       #
-      # The explicit project path is required. `dotnet test` at the repo root (there is no .sln) picks up
-      # DriveForge.csproj, runs ZERO tests and exits 0 — a silent false green that looks like passing CI.
+      # tools/verify.ps1 is the same command a contributor runs locally. It names the test project explicitly (a bare
+      # `dotnet test` at the repo root has no .sln, runs ZERO tests and exits 0 - a silent false green) and then fails
+      # if the result file shows that no test actually ran.
       - name: Run tests (unit + localization + code invariants)
-        run: >
-          dotnet test tests/DriveForge.Tests/DriveForge.Tests.csproj
-          -c Release
-          --logger "trx;LogFileName=test-results.trx"
-          --results-directory TestResults
+        shell: pwsh
+        run: ./tools/verify.ps1
 
       # always() so the .trx is available precisely when tests FAILED. This is the only step that may ignore the
       # job status — never put continue-on-error on the test step itself, that reintroduces the false green.
