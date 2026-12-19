@@ -169,8 +169,10 @@ public partial class InvariantTests
 		// A COMPARISON, not a co-occurrence. The first version of this rule matched verifiedOk and
 		// disk.Size appearing on one line - which the CapGenuinePartial format call does, so replacing the
 		// coverage test with `verifiedOk >= 0` left it green while every drive got the full verdict again.
-		Assert.True(Regex.IsMatch(code, @"verifiedOk\s*[<>]=?[^;\r\n]*disk\.Size"),
-			"What was verified is never compared against what the drive claims, so the choice between the "
+		// The decision itself is tested by its inputs and outputs (CapacityAssessmentTests); this only keeps the window asking it with
+		// what was verified AND what the drive claims, not with the read-back alone.
+		Assert.True(Regex.IsMatch(code, @"CapacityAssessment\.Evaluate\([^;]*verifiedOk[^;]*disk\.Size"),
+			"The verdict is not decided from what was verified against what the drive claims, so the choice between the "
 			+ "two verdicts cannot be about coverage at all.");
 	}
 
