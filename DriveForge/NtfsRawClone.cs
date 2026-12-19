@@ -234,8 +234,10 @@ public partial class MainWindow
 				}
 				case 0x80:  // $DATA — unnamed = main file bytes; named = alternate data stream
 				{
-					string sname = aNameLen > 0 && attrOff + aNameOff + aNameLen * 2 <= attrOff + attrLen
-						? Encoding.Unicode.GetString(buf, attrOff + aNameOff, aNameLen * 2) : "";
+					// A stream name that does not fit inside its own attribute is damage, not an unnamed stream: reading it as one would let a broken
+					// attribute overwrite the file's real contents.
+					if (aNameLen > 0 && attrOff + aNameOff + aNameLen * 2 > attrOff + attrLen) { node.ExtIncomplete = true; break; }
+					string sname = aNameLen > 0 ? Encoding.Unicode.GetString(buf, attrOff + aNameOff, aNameLen * 2) : "";
 					if (!node.Streams.TryGetValue(sname, out var st)) { st = new RawStream { Name = sname }; node.Streams[sname] = st; }
 					if ((af & 0x0001) != 0) st.Compressed = true;
 					if ((af & 0x4000) != 0) st.Encrypted = true;
@@ -293,7 +295,7 @@ public partial class MainWindow
 				case 0x20:  // $ATTRIBUTE_LIST — attributes spread across other MFT records
 				{
 					node.HasAttrList = true;
-					if (attrListTargets != null) CollectAttrListTargets(buf, attrOff, attrLen, nonRes, vr, clusterSize, node.RecNo, attrListTargets);
+					if (attrListTargets != null && !CollectAttrListTargets(buf, attrOff, attrLen, nonRes, vr, clusterSize, node.RecNo, attrListTargets)) node.ExtIncomplete = true;   // an unreadable list names no extension records: the data may be in one
 					break;
 				}
 			}
@@ -303,19 +305,21 @@ public partial class MainWindow
 
 	// Reads an $ATTRIBUTE_LIST (resident or non-resident) and appends every referenced extension
 	// record number (other than the base record itself) to `targets`.
-	private void CollectAttrListTargets(byte[] buf, int attrOff, int attrLen, bool nonRes,
+	/// <summary>False when the list could not be read: the extension records it names are then unknown, and the file may be missing its data.</summary>
+	private bool CollectAttrListTargets(byte[] buf, int attrOff, int attrLen, bool nonRes,
 		VolumeReader vr, int clusterSize, long selfRec, List<long> targets)
 	{
 		if (!nonRes)
 		{
 			int vlen = BitConverter.ToInt32(buf, attrOff + 0x10);
 			int cpos = attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14);
-			if (vlen <= 0 || cpos < attrOff || vlen > attrOff + attrLen - cpos) return;   // bound to THIS attribute's value, not the whole record (else foreign list entries leak in)
+			if (vlen <= 0 || cpos < attrOff || vlen > attrOff + attrLen - cpos) return false;   // bound to THIS attribute's value, not the whole record (else foreign list entries leak in)
 			ParseAttrListEntries(buf, cpos, cpos + vlen, selfRec, targets);
+			return true;
 		}
 		else
 		{
-			if (attrLen < 0x40 || attrOff + 0x40 > buf.Length) return;   // malformed non-resident header — don't read runOff/RealSize past the attribute
+			if (attrLen < 0x40 || attrOff + 0x40 > buf.Length) return false;   // malformed non-resident header — don't read runOff/RealSize past the attribute
 			int runOff = BitConverter.ToUInt16(buf, attrOff + 0x20);
 			long realSize = BitConverter.ToInt64(buf, attrOff + 0x30);
 			var runs = DecodeRuns(buf, attrOff + runOff, attrOff + attrLen);
@@ -329,6 +333,7 @@ public partial class MainWindow
 			byte[] la = ms.ToArray();
 			int cap = realSize > 0 ? (int)Math.Min(la.Length, realSize) : la.Length;
 			ParseAttrListEntries(la, 0, cap, selfRec, targets);
+			return true;
 		}
 	}
 
@@ -360,6 +365,9 @@ public partial class MainWindow
 			{
 				if (tg++ > 4096) { node.ExtIncomplete = true; break; }   // too many extension records to follow — can't guarantee completeness
 				byte[]? ext = ReadMftRecordByNumber(vr, mftRuns, trec, recSize, clusterSize, bytesPerSector);
+				// The record has to be an in-use extension of THIS file: a stale or damaged list entry can name any record, and merging an unrelated
+				// file's name and data into this one gives a path somebody else's contents.
+				if (ext != null && (ext.Length < 0x28 || (ext[0x16] & 1) == 0 || (BitConverter.ToInt64(ext, 0x20) & 0xFFFFFFFFFFFF) != recNo)) { node.ExtIncomplete = true; continue; }
 				if (ext != null) MergeRecordAttributes(ext, 0, recSize, node, vr, clusterSize, null);
 				else node.ExtIncomplete = true;   // an extension record was unreadable — a $DATA fragment may be missing; don't write a silent truncated/0-byte file
 			}
@@ -440,6 +448,36 @@ public partial class MainWindow
 	// Recreates a reparse point (symlink / junction / WOF) on the target by replaying its raw REPARSE_DATA_BUFFER —
 	// exactly what Bitdefender's service-config symlinks need so its services start on the clone. For a directory
 	// junction the empty dir already exists (dir pass); for a file symlink we create the empty file here first.
+	/// <summary>Is <paramref name="dir"/> - or a folder above it, down from <paramref name="root"/> - a reparse point?</summary>
+	/// <summary>
+	/// Makes the folder a file is about to go into, unless that folder is - or lies below - a junction or symlink, which would carry the write to wherever
+	/// it points. A real volume gives such a folder no children, so a record that has one is damaged: it is counted, not followed.
+	/// </summary>
+	private bool PrepareParentDir(string full, string root, RawCloneStats stats)
+	{
+		string dir = Path.GetDirectoryName(full)!;
+		if (IsBehindReparse(dir, root)) { NoteCopyError(stats, full, "a parent directory is a link; not followed"); return false; }
+		try { Directory.CreateDirectory(Ext(dir)); } catch { }
+		return true;
+	}
+
+	private readonly Dictionary<string, bool> _linkDirCache = new(StringComparer.OrdinalIgnoreCase);
+
+	private bool IsBehindReparse(string dir, string root)
+	{
+		string r = root.TrimEnd('\\');
+		string d = dir.TrimEnd('\\');
+		if (d.Length <= r.Length || !d.StartsWith(r, StringComparison.OrdinalIgnoreCase)) return false;
+		if (_linkDirCache.TryGetValue(d, out bool known)) return known;
+		bool link = false;
+		try { link = (File.GetAttributes(Ext(d)) & FileAttributes.ReparsePoint) != 0; }
+		catch (FileNotFoundException) { }
+		catch (DirectoryNotFoundException) { }
+		if (!link) link = IsBehindReparse(Path.GetDirectoryName(d) ?? r, root);
+		_linkDirCache[d] = link;
+		return link;
+	}
+
 	private void CreateReparse(RawNode node, string fullPath, bool isDir, RawCloneStats stats)
 	{
 		if (node.ReparseBuffer == null || node.ReparseBuffer.Length < 8) { stats.Reparse++; return; }   // non-resident/absent — can't replay
@@ -653,7 +691,7 @@ public partial class MainWindow
 	// bounds the wait to the one file in hand.
 	private RawCloneStats RawNtfsWriteClone(char sourceLetter, string targetRoot)
 	{
-		var stats = new RawCloneStats();
+		var stats = new RawCloneStats(); _linkDirCache.Clear();
 		using var vr = OpenVolume(sourceLetter);
 		byte[] boot = vr.Read(0, 512);
 		if (boot.Length < 0x50 || boot[3] != (byte)'N' || boot[4] != (byte)'T' || boot[5] != (byte)'F' || boot[6] != (byte)'S')
@@ -821,7 +859,7 @@ public partial class MainWindow
 				string sourceFull = sourceLetter + ":\\" + d + nm;
 				try
 				{
-					try { Directory.CreateDirectory(Ext(Path.GetDirectoryName(full)!)); } catch { }
+					if (!PrepareParentDir(full, root, stats)) continue;   // never through a link: see PrepareParentDir
 					if (writtenPath == null) { WriteFileWithMeta(vr, node, main, full, sourceFull, clusterSize, zeroBuf, stats); writtenPath = full; writtenSourceFull = sourceFull; stats.Files++; }
 					else if (CreateHardLink(Ext(full), Ext(writtenPath), IntPtr.Zero)) stats.Links++;
 					else { WriteFileWithMeta(vr, node, main, full, sourceFull, clusterSize, zeroBuf, stats); stats.LinkCopies++; }  // >1024 links / cross-dir: full copy so the path still exists

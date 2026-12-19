@@ -74,7 +74,7 @@ public partial class MainWindow
 		unverifiable = 0;
 		var pending = new Stack<(string Target, string Source)>();
 		pending.Push((targetRoot, sourceRoot));
-		var options = new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = false, ReturnSpecialDirectories = false, AttributesToSkip = 0 };
+		var options = new EnumerationOptions { IgnoreInaccessible = false, RecurseSubdirectories = false, ReturnSpecialDirectories = false, AttributesToSkip = 0 };
 		long sinceLog = 0;
 		long processed = 0; // drives the UI progress bar/ETA during verification (read by the dispatcher timer)
 		long contentSampleIndex = 0; // rotates so 1-in-N non-critical files get a full content byte-compare
@@ -87,8 +87,24 @@ public partial class MainWindow
 				foreach (FileSystemInfo entry in new DirectoryInfo(currentTarget).EnumerateFileSystemInfos("*", options))
 				{
 					if (stopRequested || internalOperationStopped) break;
-					if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) continue;
 					bool isDir = (entry.Attributes & FileAttributes.Directory) != 0;
+					if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
+					{
+						// A link on the target is not followed. But where the source holds an ORDINARY folder or file under that name, the link stands in for
+						// something that was not copied (it hides a whole subtree behind one existing name), and that is a difference, not a skip.
+						try
+						{
+							string sp = Path.Combine(currentSource, entry.Name);
+							string rp = GetRelativeNtfsPath(targetRoot, entry.FullName);
+							if ((shouldExclude == null || !shouldExclude(rp, isDir)) && (Directory.Exists(sp) || File.Exists(sp)) && (File.GetAttributes(sp) & FileAttributes.ReparsePoint) == 0)
+							{
+								mismatches++;
+								AddSampleError(sampleMismatches, entry.FullName + " -> is a link on the target but an ordinary item on the source");
+							}
+						}
+						catch { }
+						continue;
+					}
 					string relativePath = GetRelativeNtfsPath(targetRoot, entry.FullName);
 					if (shouldExclude != null && shouldExclude(relativePath, isDir)) continue;
 					string sourcePath = Path.Combine(currentSource, entry.Name);
@@ -162,6 +178,12 @@ public partial class MainWindow
 					}
 				}
 			}
+			catch (UnauthorizedAccessException ex)
+			{
+				// A folder this account may not list was skipped without a word before: whatever is missing inside it could not be seen either.
+				unverifiable++;
+				AddSampleError(sampleUnverifiable, currentTarget + " -> not allowed to list the folder (" + ex.GetType().Name + ")");
+			}
 			catch (Exception ex)
 			{
 				// A subtree that fails to enumerate (bad sector on the target, dir removed mid-run) is NOT verified —
@@ -193,6 +215,7 @@ public partial class MainWindow
 					}
 				}
 			}
+			catch (UnauthorizedAccessException ex) { unverifiable++; AddSampleError(sampleUnverifiable, currentSource + " -> not allowed to list the source folder (" + ex.GetType().Name + ")"); }
 			catch (Exception ex) { mismatches++; AddSampleError(sampleMismatches, currentSource + " verify-source-enumerate -> " + ex.Message); }
 		}
 	}

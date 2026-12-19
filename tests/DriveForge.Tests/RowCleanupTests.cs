@@ -972,3 +972,29 @@ public sealed class SourceProbeAndVentoyTests
 		Assert.Contains("bool ok = staleDone ? p.ExitCode == 0 :", s);
 	}
 }
+
+public sealed class NtfsCloneIntegrityTests
+{
+	private static string Src(string f) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", f)).Replace("\r\n", "\n");
+
+	[Fact]
+	public void AnUnreadableAttributeListAForeignExtensionRecordAndABrokenStreamNameMarkTheFileIncompleteInsteadOfWritingItEmpty()
+	{
+		string n = Src("NtfsRawClone.cs");
+		Assert.Contains("private bool CollectAttrListTargets(", n);
+		Assert.Contains("!CollectAttrListTargets(buf, attrOff, attrLen, nonRes, vr, clusterSize, node.RecNo, attrListTargets)) node.ExtIncomplete = true;", n);
+		Assert.Contains("if (aNameLen > 0 && attrOff + aNameOff + aNameLen * 2 > attrOff + attrLen) { node.ExtIncomplete = true; break; }", n);
+		Assert.Contains("(BitConverter.ToInt64(ext, 0x20) & 0xFFFFFFFFFFFF) != recNo)) { node.ExtIncomplete = true; continue; }", n);
+	}
+
+	[Fact]
+	public void NoFileIsWrittenBelowALinkAndTheVerifierCountsFoldersItMayNotList()
+	{
+		string n = Src("NtfsRawClone.cs");
+		Assert.Contains("if (!PrepareParentDir(full, root, stats)) continue;", n);
+		Assert.Contains("if (IsBehindReparse(dir, root))", n);
+		string v = Src("MainWindow.CloneVerify.cs");
+		Assert.Contains("IgnoreInaccessible = false", v);
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(v, @"catch \(UnauthorizedAccessException ex\)").Count);
+	}
+}

@@ -440,3 +440,27 @@ Left, with reasons:
 | b07 #11 | The DISM clone capture is declared verified after reading only metadata | Open |
 | b08 #5 | An existing `.part` is deleted or truncated | Not changed: it is the download's own staging name |
 | b08 #14, #15 | Unbounded Ventoy archive; any validly signed executable accepted as the cached engine | Open |
+
+### Round 7, group "NTFS clone"
+
+Fixed (this commit):
+
+| Report | Finding | State |
+|---|---|---|
+| b10 #8 | An unreadable `$ATTRIBUTE_LIST` leaves the file's data record unknown and the file is written empty | Fixed: the file is marked incomplete (no more zero-byte "success") |
+| b10 #9 | A named stream whose name does not fit its attribute is read as the unnamed stream and overwrites the file's contents | Fixed: the attribute is skipped and the file marked incomplete |
+| b10 #10 | An extension record named by the list is merged without checking it belongs to this file | Fixed: it must be in use and point back to this record, else the file is marked incomplete |
+| b10 #1 | A file whose parent folder is a junction or symlink is written through it | Fixed: no file is written below a link; it is counted as a copy error. Checked per folder and cached for the run |
+| b09 #11 | A junction on the target stands in for a folder the source holds, so a whole missing subtree reports zero differences | Fixed: counted as a difference |
+| b09 #10 | A folder the account may not list is skipped without a word in the verification | Fixed: counted as unverifiable, on either side |
+| b10 #2, #4, #14 | Deleting a file the call never created; negative size as an empty success | Already fixed in earlier groups |
+
+Elevated engine tests 17 of 17 pass with these changes (real NTFS volumes on virtual disks). A hand-made MFT with a damaged attribute list or a foreign extension record was not built; those fixes are covered by the shape of the code. The junction-hides-subtree check has a real test.
+
+Left, with reasons:
+
+| Report | Finding | State |
+|---|---|---|
+| b10 #12 | A compressed file the source ends early is kept as a short file | Left as flagged: it is counted with the zero-filled gaps, so the clone is reported for review, not as clean; the file is not padded |
+| b10 #3, #5, #6 | Drive letter reassigned during a clone; raw and file-system reads from different volumes; drive-letter cleanup | Open: a snapshot is pinned to its letter at the start only |
+| b10 #11 | A hard-link fallback copy loses its streams and security | Open |

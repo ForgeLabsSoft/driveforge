@@ -68,6 +68,23 @@ public sealed class CloneVerifyTests
 		finally { Directory.Delete(source, true); Directory.Delete(target, true); }
 	}
 
+	[Fact]
+	public void AJunctionOnTheTargetCannotStandInForAFolderTheSourceHolds()
+	{
+		string source = Temp(), target = Temp(), elsewhere = Temp();
+		try
+		{
+			for (int i = 0; i < 5; i++) Write(source, @"Projects\f" + i + ".txt");
+			Run("cmd.exe", "/c", "mklink", "/J", Path.Combine(target, "Projects"), elsewhere);   // the name exists on the target, the files do not
+
+			(long _, long mismatches, List<string> samples) = Verify(target, source, wimlib: false);
+
+			Assert.True(mismatches >= 1, "five files hidden behind a junction were not seen");
+			Assert.Contains(samples, s => s.Contains("is a link on the target"));
+		}
+		finally { try { Directory.Delete(Path.Combine(target, "Projects")); } catch { } Directory.Delete(source, true); Directory.Delete(target, true); Directory.Delete(elsewhere, true); }
+	}
+
 	/// <summary>The real engine, the real exclusion list: capture, apply, verify. Nothing it skipped on purpose may be called missing.</summary>
 	[Fact]
 	public void ARealWimlibCloneVerifiesCleanAndALossIsStillSeen()
