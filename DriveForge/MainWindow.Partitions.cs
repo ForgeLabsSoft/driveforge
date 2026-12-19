@@ -660,7 +660,7 @@ public partial class MainWindow
 	// A moved partition keeps its old start sector in its own boot sector ("hidden sectors", offset 0x1C). The Windows
 	// boot code on an MBR disk adds that number to every read, so a moved boot partition no longer starts. NTFS and FAT
 	// only; returns how many boot sectors (primary and backup copy) were rewritten.
-	private static int SetHiddenSectors(Stream disk, long partStartBytes, long partBytes, long startSector, int sectorSize)
+	internal static int SetHiddenSectors(Stream disk, long partStartBytes, long partBytes, long startSector, int sectorSize)
 	{
 		if (startSector < 0 || startSector > uint.MaxValue) return 0;
 		byte[] boot = new byte[sectorSize];
@@ -668,6 +668,7 @@ public partial class MainWindow
 		bool Is(byte[] b, int at, string text) => Encoding.ASCII.GetString(b, at, text.Length) == text;
 		bool ntfs = Is(boot, 3, "NTFS    "), fat32 = Is(boot, 0x52, "FAT32   "), fat = Is(boot, 0x36, "FAT1");
 		if (!ntfs && !fat32 && !fat) return 0;
+		if (boot.Length < 512 || boot[510] != 0x55 || boot[511] != 0xAA) return 0;   // not a boot sector at all: leave it alone
 		long bytesPerSector = BitConverter.ToUInt16(boot, 0x0B);
 		long backupAt = ntfs ? BitConverter.ToInt64(boot, 0x28) * bytesPerSector : fat32 ? BitConverter.ToUInt16(boot, 0x32) * bytesPerSector : 0;
 		int written = 0;
@@ -678,6 +679,20 @@ public partial class MainWindow
 			byte[] sector = new byte[sectorSize];
 			disk.Seek(partStartBytes + at, SeekOrigin.Begin); disk.ReadExactly(sector);
 			if (ntfs ? !Is(sector, 3, "NTFS    ") : fat32 ? !Is(sector, 0x52, "FAT32   ") : !Is(sector, 0x36, "FAT1")) continue;
+			if (at != 0)
+			{
+				// A second copy is believed only when it AGREES with the first: the same signature and geometry, and (FAT32) a place
+				// inside the reserved area. A sector that merely says "FAT32" at the right offset can be ordinary file data.
+				if (sector[510] != 0x55 || sector[511] != 0xAA) continue;
+				if (!sector.AsSpan(0x0B, 3).SequenceEqual(boot.AsSpan(0x0B, 3))) continue;
+				if (fat32)
+				{
+					int reserved = BitConverter.ToUInt16(boot, 0x0E);
+					long backupSector = at / bytesPerSector;
+					if (backupSector <= 0 || backupSector >= reserved) continue;
+					if (!sector.AsSpan(0x0E, 2).SequenceEqual(boot.AsSpan(0x0E, 2)) || !sector.AsSpan(0x24, 4).SequenceEqual(boot.AsSpan(0x24, 4))) continue;
+				}
+			}
 			WriteUInt32(sector, 0x1C, (uint)startSector);
 			disk.Seek(partStartBytes + at, SeekOrigin.Begin); disk.Write(sector, 0, sector.Length);
 			written++;
@@ -1399,6 +1414,8 @@ public partial class MainWindow
 			// partition) vs one that is NOT (genuinely possibly-lost). The old code left this detection DEAD (an unused
 			// HashSet) and labelled every found partition by offset==0 alone, so healthy mounted partitions were all
 			// shown as "possibly lost". Match by start offset (within 1 MiB, the scan's step).
+			// The disk that was scanned must still be the one the table is read from: a stick swapped in the meantime keeps its number.
+			if (!await VerifyTargetDiskUnchangedAsync(disk)) { SetBusy(busy: false); return; }
 			var liveOffsets = await LivePartitionOffsetsAsync(disk.Number);
 			foreach (var p in found) p.Mounted = liveOffsets.Any(o => Math.Abs(o - p.Offset) < 1048576);
 			SetBusy(busy: false);

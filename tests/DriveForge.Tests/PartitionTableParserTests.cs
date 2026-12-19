@@ -125,3 +125,69 @@ public sealed class PartitionTableParserTests
 		Assert.Contains("fp.Bytes <= total - pos", code);
 	}
 }
+
+public sealed class BootSectorBackupTests
+{
+	private static byte[] Fat32Boot(ushort reserved = 32, ushort backupAt = 6)
+	{
+		var b = new byte[512];
+		Encoding.ASCII.GetBytes("FAT32   ").CopyTo(b, 0x52);
+		BitConverter.GetBytes((ushort)512).CopyTo(b, 0x0B);
+		b[0x0D] = 8;
+		BitConverter.GetBytes(reserved).CopyTo(b, 0x0E);
+		BitConverter.GetBytes(1000u).CopyTo(b, 0x24);
+		BitConverter.GetBytes(backupAt).CopyTo(b, 0x32);
+		b[510] = 0x55; b[511] = 0xAA;
+		return b;
+	}
+
+	private static int Set(MemoryStream disk, long partBytes) =>
+		(int)typeof(MainWindow).GetMethod("SetHiddenSectors", BindingFlags.NonPublic | BindingFlags.Static)!
+			.Invoke(null, new object[] { disk, 0L, partBytes, 4096L, 512 })!;
+
+	[Fact]
+	public void ARealBackupBootSectorIsRewrittenAlongsideThePrimary()
+	{
+		var image = new byte[512 * 64];
+		Fat32Boot().CopyTo(image, 0);
+		Fat32Boot().CopyTo(image, 6 * 512);
+		var ms = new MemoryStream(image);
+		Assert.Equal(2, Set(ms, image.Length));
+		Assert.Equal(4096u, BitConverter.ToUInt32(image, 0x1C));
+		Assert.Equal(4096u, BitConverter.ToUInt32(image, 6 * 512 + 0x1C));
+	}
+
+	[Fact]
+	public void FileDataThatOnlySaysFat32AtTheRightOffsetIsLeftAlone()
+	{
+		var image = new byte[512 * 4096];
+		Fat32Boot(32, 2048).CopyTo(image, 0);          // claims a backup far outside the reserved area...
+		var junk = new byte[512];
+		Encoding.ASCII.GetBytes("FAT32   ").CopyTo(junk, 0x52);   // ...where file data happens to say FAT32
+		junk.CopyTo(image, 2048 * 512);
+		var ms = new MemoryStream(image);
+		Assert.Equal(1, Set(ms, image.Length));          // only the primary
+		Assert.Equal(0u, BitConverter.ToUInt32(image, 2048 * 512 + 0x1C));
+	}
+
+	[Fact]
+	public void ABackupThatDisagreesWithThePrimaryGeometryIsLeftAlone()
+	{
+		var image = new byte[512 * 64];
+		Fat32Boot().CopyTo(image, 0);
+		var other = Fat32Boot();
+		other[0x0D] = 4;                                // different sectors per cluster
+		other.CopyTo(image, 6 * 512);
+		Assert.Equal(1, Set(new MemoryStream(image), image.Length));
+		Assert.Equal(0u, BitConverter.ToUInt32(image, 6 * 512 + 0x1C));
+	}
+
+	[Fact]
+	public void SomethingWithoutTheBootSignatureIsNotTouchedAtAll()
+	{
+		var image = new byte[512 * 64];
+		var b = Fat32Boot(); b[510] = 0; b[511] = 0;
+		b.CopyTo(image, 0);
+		Assert.Equal(0, Set(new MemoryStream(image), image.Length));
+	}
+}

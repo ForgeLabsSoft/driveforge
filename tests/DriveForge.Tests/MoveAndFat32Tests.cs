@@ -16,6 +16,8 @@ public class MoveAndFat32Tests
 		Encoding.ASCII.GetBytes(signature).CopyTo(boot, signatureAt);
 		BitConverter.GetBytes((ushort)512).CopyTo(boot, 0x0B);
 		BitConverter.GetBytes(2048u).CopyTo(boot, 0x1C);
+		boot[510] = 0x55; boot[511] = 0xAA;                                   // a real boot sector ends with its signature
+		if (signatureAt == 0x52) BitConverter.GetBytes((ushort)32).CopyTo(boot, 0x0E);   // FAT32 reserved sectors: the backup lies inside them
 		if (signatureAt == 3) BitConverter.GetBytes((long)backupSector).CopyTo(boot, 0x28);
 		if (signatureAt == 0x52) BitConverter.GetBytes((ushort)backupSector).CopyTo(boot, 0x32);
 		boot.CopyTo(disk, Start);

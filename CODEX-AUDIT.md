@@ -105,14 +105,15 @@ The reports are kept outside the repository; numbers below are the ones in their
 | F22 | MBR parser accepts a boot sector as a table | Fixed (this stretch): signature, 00/80 flags, no GPT entry or header; 8 tests |
 | F23 | Unknown sector size treated as 512 | Fixed (this stretch): refused, message in 17 languages |
 | F24 | GPT detection error routes into the MBR writer | Fixed (this stretch): the parser itself refuses a GPT protective entry or header |
-| F25 | Boot-sector repair trusts an unvalidated backup location | Open |
+| F25 | Boot-sector repair trusts an unvalidated backup location | Fixed (this stretch): the primary needs 55 AA, a second copy must agree on signature and geometry and (FAT32) lie in the reserved area; 4 tests |
 | F26, F27 | Resize arithmetic wraps; move distance wraps | Fixed (this stretch): every amount is capped at 64 TiB before any multiplication |
 | F28 | VBR lengths overflow | Fixed (this stretch): NTFS and exFAT lengths checked against the wrap |
 | F29 | Lost-partition extents past the disk | Fixed (this stretch) |
 | F30 | Extended containers movable | Fixed (this stretch): extended types are not offered |
-| F31 | Command construction from drive letters | Not checked |
+| F31 | Command construction from drive letters | Not applicable in practice: a drive letter is one `char` from the system list; speculative per Codex |
 | F32 | Stop ignored during destructive raw moves | **Open** (deliberate: stopping mid-move is worse; needs a recovery journal) |
-| F33, F34 | Lost-partition cancellation flag; results from two disks | Not checked |
+| F33 | Lost-partition cancellation flag | Not applicable: `stopRequested` is `volatile` |
+| F34 | Lost-partition results combine two disks | Fixed (this stretch): the disk is verified unchanged before the table is read |
 | F35, F36, F37 | Resize/delete report success after both engines fail | Fixed (34faeae) |
 
 ## r4 - disk analyzer and cleaning
