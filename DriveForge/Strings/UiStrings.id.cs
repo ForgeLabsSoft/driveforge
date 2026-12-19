@@ -458,6 +458,8 @@ public partial class MainWindow
 			["RfNoFingerprintAsk"] = "Sesi tersimpan ini tidak mencatat dari drive mana asalnya (sesi lama). {0}: sekarang adalah drive {1}. Membaca dengan posisi tersimpan dari drive yang SALAH menghasilkan data sampah yang tampak berhasil. Apakah {0}: drive yang sama dengan saat pemindaian dilakukan?",
 			["ErrNoFingerprint"] = "Sesi tersimpan ini belum dikonfirmasi untuk drive {0}:, jadi tidak ada yang akan dibaca darinya. Buka sesi lagi dan konfirmasi drive, atau pindai ulang.",
 			["MbExportPermsWarn"] = "\n\n⚠ Pemilik dan izin berkas tidak dapat disalin — image dapat boot, tetapi hak akses mungkin berbeda dari sumbernya.",
+			["ErrExportDiskMoved"] = "Disk virtual yang sedang dibuat tidak lagi terpasang di tempatnya. Ekspor dihentikan sebelum menulis ke tempat lain. Mulai lagi.",
+			["ErrExportWorkPath"] = "Folder tujuan adalah titik pemasangan dengan nama non-ASCII dan berkas kerja tidak dapat ditempatkan di sana. Pilih tujuan dengan jalur huruf biasa atau folder pada volume berhuruf drive.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

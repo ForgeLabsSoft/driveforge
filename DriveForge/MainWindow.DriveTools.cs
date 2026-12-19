@@ -217,6 +217,9 @@ public partial class MainWindow
 				// throw, which would otherwise invent bad blocks forever against the fake huge total. Bail after a run of
 				// consecutive failures so it stops instead of reporting endless bad regions.
 				if (disk.Size <= 0 && ++readFail >= 8) break;
+				// A KNOWN size is not proof the device can answer: a controller that reports an absurd size and fails every read would otherwise run
+				// billions of failing blocks. Thousands in a row (tens of GiB) is a dead drive, not a bad area; the failures already counted stand.
+				if (disk.Size > 0 && ++readFail >= 4096) break;
 			}
 			pos += want;
 			Volatile.Write(ref _progressDoneBytes, pos);
@@ -228,7 +231,11 @@ public partial class MainWindow
 	// it back — detects counterfeit USB drives that report a larger size than they physically have.
 	private async void CapacityTest_Click(object sender, RoutedEventArgs e)
 	{
-		if (isBusy) { MessageBox.Show(L("MsgBusyWait"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		if (isBusy || _toolOpStarting) { MessageBox.Show(L("MsgBusyWait"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		// The identity checks below await, and the busy state is only raised after them: arm the guard for that whole window so a second click cannot start another run on the same disk.
+		_toolOpStarting = true;
+		try
+		{
 		if (!(DiskBox.SelectedItem is DiskItem disk)) { MessageBox.Show(L("Mb027"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		if (disk.IsSystem) { MessageBox.Show(L("Mb028"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Hand); return; }
 		char letter = disk.DriveLetters.Select(char.ToUpperInvariant).FirstOrDefault(l => l >= 'A' && l <= 'Z');
@@ -326,6 +333,25 @@ public partial class MainWindow
 			await CleanUpAsync();
 			if (busyOn) SetBusy(busy: false);
 		}
+		}
+		finally { _toolOpStarting = false; }
+	}
+
+	// One page of the capacity test: 512 words from a xorshift sequence seeded by the page's own index, so no two pages are equal and every
+	// byte of a page is checked on the way back.
+	internal static void CapacityPageFill(byte[] buffer, int offset, long pageIndex)
+	{
+		var w = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(buffer.AsSpan(offset, 4096));
+		ulong x = (((ulong)pageIndex * 0x9E3779B97F4A7C15UL) ^ 0xD1B54A32D192ED03UL) | 1UL;
+		for (int i = 0; i < w.Length; i++) { x ^= x << 13; x ^= x >> 7; x ^= x << 17; w[i] = x; }
+	}
+
+	internal static bool CapacityPageIsIntact(byte[] buffer, int offset, long pageIndex)
+	{
+		var w = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(buffer.AsSpan(offset, 4096));
+		ulong x = (((ulong)pageIndex * 0x9E3779B97F4A7C15UL) ^ 0xD1B54A32D192ED03UL) | 1UL;
+		for (int i = 0; i < w.Length; i++) { x ^= x << 13; x ^= x >> 7; x ^= x << 17; if (w[i] != x) return false; }
+		return true;
 	}
 
 	// Writes self-identifying pages (each 4 KiB page stamped with its page number) to fill the free space,
@@ -341,7 +367,9 @@ public partial class MainWindow
 		// number of sectors — the NO_BUFFERING read-back below reads whole pages only.
 		target = target / page * page;
 
-		void Stamp(long baseOff, int len) { for (int o = 0; o < len; o += page) BitConverter.GetBytes((baseOff + o) / page).CopyTo(b, o); }
+		// Every byte of the page is derived from its index, not just its first eight: a device that keeps the start of each page and garbles the
+		// rest would otherwise pass with about 0.2% of what was written actually compared.
+		void Stamp(long baseOff, int len) { for (int o = 0; o < len; o += page) CapacityPageFill(b, o, (baseOff + o) / page); }
 
 		long globalOffset = 0;
 		int fileIdx = 0;
@@ -392,7 +420,8 @@ public partial class MainWindow
 			long rbAligned = (rbBase + page - 1) & ~((long)page - 1);
 			int rbOff = (int)(rbAligned - rbBase);
 			IntPtr rbPtr = new IntPtr(rbAligned);
-			foreach (var f in Directory.GetFiles(dir, "cap*.bin").OrderBy(x => x))
+			// The files THIS run wrote, by name: no directory listing to hold in memory or sort, and a leftover cap file from an earlier run is not mistaken for one.
+			foreach (var f in Enumerable.Range(0, fileIdx + 1).Select(i => Path.Combine(dir, $"cap{i:D5}.bin")).Where(File.Exists))
 			{
 				if (stopRequested) break;
 				// The global offset where THIS file's data begins — derived from its index in the name (cap{N:D5}) times the
@@ -416,7 +445,7 @@ public partial class MainWindow
 					if (!ReadFile(fh, rbPtr, (uint)readLen, out got, IntPtr.Zero)) got = 0;
 					int usable = (int)Math.Min((long)got, (long)readLen);
 					for (int o = 0; o + page <= usable; o += page)
-						if (BitConverter.ToInt64(rbRaw, rbOff + o) != (fileStart + fpos + o) / page)
+						if (!CapacityPageIsIntact(rbRaw, rbOff + o, (fileStart + fpos + o) / page))
 							return (written, fileStart + fpos + o, true); // stamp mismatch → fake/faulty
 					if (usable < readLen)   // the device could not read complete pages the file holds -> past a counterfeit's real capacity / faulty
 						return (written, fileStart + fpos + (usable / page) * page, true);
@@ -661,10 +690,10 @@ public partial class MainWindow
 			var parts = content.Split('|');
 			string num = parts.Length > 0 ? parts[0].Trim() : "";
 			string devicePath = parts.Length > 1 ? parts[1].Trim() : "";
-			string match = devicePath.Length > 0
-				? "Get-Disk | Where-Object { $_.Path -eq '" + devicePath.Replace("'", "''") + "' }"
-				: int.TryParse(num, out _) ? "Get-Disk -Number " + num : "";
-			if (match.Length == 0) return;
+			// A bare disk NUMBER is not an identity: after a reboot it can name a different drive, one that is offline or read-only on purpose
+			// (like a clone kept hidden to avoid a signature clash). With no device path recorded nothing is touched; the person is told.
+			if (devicePath.Length == 0) { Log("A disk was left offline by an interrupted image write, but the drive could not be identified (only the number #" + num + " was recorded), so nothing was changed. Check Disk Management."); return; }
+			string match = "Get-Disk | Where-Object { $_.Path -eq '" + devicePath.Replace("'", "''") + "' }";
 			// Read-only as well as offline: the write clears both on the way out, so a run that died mid-way can have
 			// left either set.
 			var res = await RunPowerShellScriptAsync("$ErrorActionPreference='SilentlyContinue'\r\n" + OnlineAndVerifyScript(match, readOnlyToo: true));
@@ -738,7 +767,7 @@ public partial class MainWindow
 		if (dlg.ShowDialog() != true) { SetBusy(false); return; }
 		string vhdPath = dlg.FileName;
 		string chosenExt = Path.GetExtension(vhdPath).ToLowerInvariant();
-		if (chosenExt != ".vhdx" && chosenExt != ".vhd" && chosenExt != ".vmdk") { vhdPath += ".vhdx"; chosenExt = ".vhdx"; }
+		if (chosenExt != ".vhdx" && chosenExt != ".vhd" && chosenExt != ".vmdk") { vhdPath = NextFreeName(vhdPath + ".vhdx"); chosenExt = ".vhdx"; }   // the overwrite prompt covered the name typed, not this one
 		// Network / UNC destinations can't be built by diskpart's create vdisk — reject up front with a clear message.
 		if (vhdPath.StartsWith(@"\\", StringComparison.Ordinal))
 		{ MessageBox.Show(L("MbExportVhdxNoUnc"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); SetBusy(false); return; }
@@ -839,21 +868,41 @@ public partial class MainWindow
 	// is a mount point for a different physical disk (e.g. a 2 TB HDD mounted at C:\Storage), which would put the work
 	// file on the system SSD. GetVolumePathName resolves the true volume mount root; we use it when it is ASCII and fall
 	// back to the drive-letter root (always ASCII) otherwise.
+	// The VHD is attached as a disk NUMBER and reached through drive LETTERS, both of which Windows can hand to something else if the VHD is detached
+	// during a copy that lasts hours. Before each step that writes through a letter, check the VHD is still the disk it was.
+	private static void EnsureExportDiskStillAttached(string vhdPath, int expectedDisk)
+	{
+		int now;
+		try { now = VirtDisk.GetAttachedDiskNumber(vhdPath); } catch { now = -1; }
+		if (now != expectedDisk) throw new UserFacingIoException(L("ErrExportDiskMoved"));
+	}
+
+	// "name.ext" if free, else "name (2).ext", "name (3).ext" ...
+	private static string NextFreeName(string path)
+	{
+		if (!File.Exists(path)) return path;
+		string dir = Path.GetDirectoryName(path) ?? "", stem = Path.GetFileNameWithoutExtension(path), ext = Path.GetExtension(path);
+		for (int n = 2; ; n++) { string p = Path.Combine(dir, stem + " (" + n + ")" + ext); if (!File.Exists(p)) return p; }
+	}
+
+	private static string? VolumeMountOf(string path)
+	{
+		try { var sb = new System.Text.StringBuilder(1024); return GetVolumePathName(path, sb, 1024) && sb.Length > 0 ? sb.ToString() : null; }
+		catch { return null; }
+	}
+
 	private static string BuildAsciiWorkVhdPath(string finalPath, string workExt)
 	{
 		string full = Path.GetFullPath(finalPath);
-		string dir = Path.GetPathRoot(full) ?? @"C:\";
-		try
+		string root = Path.GetPathRoot(full) ?? @"C:\";
+		string dir = VolumeMountOf(full) ?? root;   // the real volume root (handles folder mount points)
+		// diskpart needs an ASCII path. A non-ASCII mount point is no reason to put the work file on the OTHER volume the drive letter
+		// names (typically the system disk): refuse, so a large export cannot fill the wrong disk.
+		if (!IsPureAscii(dir))
 		{
-			var sb = new System.Text.StringBuilder(1024);
-			if (GetVolumePathName(full, sb, 1024) && sb.Length > 0)
-			{
-				string mount = sb.ToString();
-				if (IsPureAscii(mount)) dir = mount;   // real volume root (handles folder mount points); keep ASCII for diskpart
-			}
+			if (!string.Equals(dir, VolumeMountOf(root) ?? root, StringComparison.OrdinalIgnoreCase)) throw new UserFacingIoException(L("ErrExportWorkPath"));
+			dir = root;
 		}
-		catch { /* fall back to the lexical drive-letter root */ }
-		if (!IsPureAscii(dir)) dir = Path.GetPathRoot(full) ?? @"C:\";
 		return Path.Combine(dir, "DriveForge-export-" + Guid.NewGuid().ToString("N") + workExt);
 	}
 
@@ -984,6 +1033,7 @@ public partial class MainWindow
 			//    (incl. the Hyper-V synthetic vmbus/storvsc) to boot-start, so the guest boots on the VM's virtual
 			//    controller instead of bugchecking INACCESSIBLE_BOOT_DEVICE (0x7B). Same pass the portable USB clone uses.
 			SetBusy(true, L("BzExportVhdx"));
+			EnsureExportDiskStillAttached(vhdPath, vhdDiskNumber);   // a letter is only a name: if the VHD went away, it may now be another volume
 			string regOut = await ApplyPortableRegistrySettingsToRealCloneAsync(realWindowsFolder,
 				// This panel collapses the whole left column, so neither option is on screen here.
 				BypassRequirementsWanted, BypassAccountWanted,
@@ -997,6 +1047,7 @@ public partial class MainWindow
 			// 6. Make the VHDX self-bootable: write the UEFI boot files + BCD into the VHDX's OWN ESP.
 			ProgressBar.Value = 95.0;
 			Log("Making the VHDX bootable (UEFI). bcdboot -> ESP " + espLetter + ":");
+			EnsureExportDiskStillAttached(vhdPath, vhdDiskNumber);
 			string bcdOut = await RunBcdbootAsync(realWindowsFolder, espLetter, "UEFI");
 			EnsureUefiRemovableFallback(espLetter);
 			if (!File.Exists(espLetter + ":\\EFI\\Microsoft\\Boot\\bootmgfw.efi"))
@@ -1007,6 +1058,7 @@ public partial class MainWindow
 			SetBusy(true, L("BzExportVhdx"));
 			if (stopRequested || internalOperationStopped)
 				throw new StoppedException(L("OpStoppedPartial"));   // Stop is honoured through the finishing steps too, not only the copy
+			EnsureExportDiskStillAttached(vhdPath, vhdDiskNumber);
 			try { await RawNtfsApplySecurityAsync(shadowLetter, realRoot); }
 			catch (Exception secEx)
 			{
@@ -1193,7 +1245,7 @@ public partial class MainWindow
 		if (qemu == null) { Log("qemu-img not found (PATH or C:\\Program Files\\qemu) — cannot produce a .vmdk."); return false; }
 		// Convert to an ASCII temp path on the same volume, then move onto the destination ONLY after a verified
 		// convert — so a missing qemu-img / failed convert can never destroy an existing .vmdk at vmdkPath.
-		string tmpVmdk = Path.Combine(Path.GetPathRoot(vmdkPath) ?? @"C:\", "DriveForge-convert-" + Guid.NewGuid().ToString("N") + ".vmdk");
+		string tmpVmdk = BuildAsciiWorkVhdPath(vmdkPath, ".vmdk");   // on the destination's own volume, not the lexical drive root
 		try
 		{
 			// monolithicSparse = a single growable .vmdk that VMware Workstation/Player opens directly.

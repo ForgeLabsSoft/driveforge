@@ -458,6 +458,8 @@ public partial class MainWindow
 			["RfNoFingerprintAsk"] = "Diese gespeicherte Sitzung enthält keine Angabe, von welchem Laufwerk sie stammt (ältere Sitzung). {0}: ist jetzt ein Laufwerk {1}. Mit den gespeicherten Positionen vom FALSCHEN Laufwerk zu lesen ergibt Datenmüll, der wie Erfolg aussieht. Ist {0}: dasselbe Laufwerk, auf dem der Scan gemacht wurde?",
 			["ErrNoFingerprint"] = "Diese gespeicherte Sitzung wurde für Laufwerk {0}: nicht bestätigt, daher wird nichts davon gelesen. Öffnen Sie die Sitzung erneut und bestätigen Sie das Laufwerk, oder scannen Sie neu.",
 			["MbExportPermsWarn"] = "\n\n⚠ Besitzer und Berechtigungen der Dateien konnten nicht übernommen werden — das Abbild startet, die Zugriffsrechte können aber von der Quelle abweichen.",
+			["ErrExportDiskMoved"] = "Die zu erstellende virtuelle Festplatte ist nicht mehr dort eingebunden, wo sie war. Der Export wurde angehalten, bevor er woanders schreiben konnte. Starten Sie ihn erneut.",
+			["ErrExportWorkPath"] = "Der Zielordner ist ein Bereitstellungspunkt mit Nicht-ASCII-Namen, die Arbeitsdatei kann dort nicht angelegt werden. Wählen Sie ein Ziel mit einfachem Pfad oder einen Ordner auf einem Laufwerk mit Buchstaben.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

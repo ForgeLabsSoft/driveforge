@@ -457,6 +457,8 @@ public partial class MainWindow
 			["RfNoFingerprintAsk"] = "Deze opgeslagen sessie legt niet vast van welke schijf ze komt (oudere sessie). {0}: is nu een schijf {1}. Lezen met de opgeslagen posities van de VERKEERDE schijf geeft rommel die op succes lijkt. Is {0}: dezelfde schijf als waarop de scan is gemaakt?",
 			["ErrNoFingerprint"] = "Deze opgeslagen sessie is niet bevestigd voor schijf {0}:, dus er wordt niets uit gelezen. Open de sessie opnieuw en bevestig de schijf, of scan opnieuw.",
 			["MbExportPermsWarn"] = "\n\n⚠ De eigenaars en machtigingen van de bestanden konden niet worden gekopieerd — de image start, maar de toegangsrechten kunnen van de bron afwijken.",
+			["ErrExportDiskMoved"] = "De virtuele schijf die werd gebouwd is niet meer gekoppeld waar hij was. De export is gestopt voordat er ergens anders werd geschreven. Start hem opnieuw.",
+			["ErrExportWorkPath"] = "De doelmap is een koppelpunt met een niet-ASCII-naam en het werkbestand kan daar niet worden geplaatst. Kies een doel met een eenvoudig pad of een map op een volume met stationsletter.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

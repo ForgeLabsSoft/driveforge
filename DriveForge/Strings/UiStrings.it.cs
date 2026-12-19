@@ -458,6 +458,8 @@ public partial class MainWindow
 			["RfNoFingerprintAsk"] = "Questa sessione salvata non registra da quale unità proviene (è una sessione precedente). {0}: è ora un'unità {1}. Leggere con le posizioni salvate dall'unità SBAGLIATA produce dati senza senso che sembrano un successo. {0}: è la stessa unità su cui è stata fatta la scansione?",
 			["ErrNoFingerprint"] = "Questa sessione salvata non è stata confermata per l'unità {0}:, quindi non verrà letto nulla. Riapri la sessione e conferma l'unità, oppure scansiona di nuovo.",
 			["MbExportPermsWarn"] = "\n\n⚠ Proprietari e autorizzazioni dei file non si sono potuti copiare: l'immagine si avvia, ma i diritti di accesso possono differire dall'origine.",
+			["ErrExportDiskMoved"] = "Il disco virtuale in costruzione non è più collegato dove era. L'esportazione è stata fermata prima di scrivere altrove. Riavviala.",
+			["ErrExportWorkPath"] = "La cartella di destinazione è un punto di montaggio con nome non ASCII e il file di lavoro non può essere messo lì. Scegli una destinazione con percorso semplice o una cartella su un volume con lettera di unità.",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

@@ -458,6 +458,8 @@ public partial class MainWindow
 			["RfNoFingerprintAsk"] = "Cette session enregistrée n'indique pas de quel lecteur elle provient (session ancienne). {0}: est maintenant un lecteur {1}. Lire avec les positions enregistrées depuis le MAUVAIS lecteur donne des données absurdes qui ressemblent à une réussite. {0}: est-il le même lecteur que celui de l'analyse ?",
 			["ErrNoFingerprint"] = "Cette session enregistrée n'a pas été confirmée pour le lecteur {0}:, rien ne sera lu. Rouvrez la session et confirmez le lecteur, ou refaites une analyse.",
 			["MbExportPermsWarn"] = "\n\n⚠ Les propriétaires et autorisations des fichiers n'ont pas pu être copiés : l'image démarre, mais les droits d'accès peuvent différer de la source.",
+			["ErrExportDiskMoved"] = "Le disque virtuel en cours de création n'est plus attaché là où il était. L'exportation a été arrêtée avant d'écrire ailleurs. Relancez-la.",
+			["ErrExportWorkPath"] = "Le dossier de destination est un point de montage au nom non ASCII, le fichier de travail ne peut pas y être placé. Choisissez une destination au chemin simple ou un dossier d'un volume à lettre de lecteur.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

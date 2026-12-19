@@ -244,3 +244,85 @@ public sealed class ExportHonestyTests
 		finally { File.Delete(good); File.Delete(bad); }
 	}
 }
+
+public sealed class ExportAndCapacityHardeningTests
+{
+	private static string Src() => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.DriveTools.cs"));
+	private static object Static(string name, params object[] args) =>
+		typeof(MainWindow).GetMethod(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!.Invoke(null, args)!;
+
+	[Fact]
+	public void EveryByteOfACapacityPageIsCheckedNotJustTheFirstEight()
+	{
+		for (long idx = 0; idx < 3; idx++)
+		{
+			var page = new byte[4096];
+			Static("CapacityPageFill", page, 0, idx);
+			Assert.True((bool)Static("CapacityPageIsIntact", page, 0, idx));
+			Assert.False((bool)Static("CapacityPageIsIntact", page, 0, idx + 1), "a page is tied to its own index");
+			foreach (int at in new[] { 8, 100, 2047, 4095 })   // anywhere but the first eight bytes
+			{
+				var bad = (byte[])page.Clone(); bad[at] ^= 0x01;
+				Assert.False((bool)Static("CapacityPageIsIntact", bad, 0, idx), $"a flipped bit at byte {at} is noticed");
+			}
+		}
+		var a = new byte[4096]; var b = new byte[4096];
+		Static("CapacityPageFill", a, 0, 7L); Static("CapacityPageFill", b, 0, 8L);
+		Assert.NotEqual(a, b);
+	}
+
+	[Fact]
+	public void TheCapacityReadBackNamesItsOwnFilesInsteadOfListingTheDirectory()
+	{
+		string s = Src();
+		Assert.DoesNotContain("Directory.GetFiles(dir, \"cap*.bin\")", s);
+		Assert.Contains("Enumerable.Range(0, fileIdx + 1)", s);
+	}
+
+	[Fact]
+	public void ThePartitionedVhdAndTheDriveLettersAreRecheckedBeforeEachWriteThroughThem()
+	{
+		string s = Src();
+		Assert.True(System.Text.RegularExpressions.Regex.Matches(s, "EnsureExportDiskStillAttached\\(vhdPath, vhdDiskNumber\\)").Count >= 3);
+		Assert.Contains("NextFreeName(vhdPath + \".vhdx\")", s);
+		Assert.Contains("L(\"ErrExportWorkPath\")", s);
+		Assert.DoesNotContain("Path.GetPathRoot(vmdkPath) ?? @\"C:\\\"", s);
+	}
+
+	[Fact]
+	public void NextFreeNameSkipsExistingFilesAndKeepsTheExtension()
+	{
+		string dir = Path.Combine(Path.GetTempPath(), "df-nfn-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(dir);
+		try
+		{
+			string p = Path.Combine(dir, "B.vhdx");
+			Assert.Equal(p, (string)Static("NextFreeName", p));
+			File.WriteAllText(p, "x");
+			Assert.Equal(Path.Combine(dir, "B (2).vhdx"), (string)Static("NextFreeName", p));
+			File.WriteAllText(Path.Combine(dir, "B (2).vhdx"), "x");
+			Assert.Equal(Path.Combine(dir, "B (3).vhdx"), (string)Static("NextFreeName", p));
+		}
+		finally { Directory.Delete(dir, true); }
+	}
+
+	[Fact]
+	public void AnImageWriteLeftOfflineIsNeverRecoveredByDiskNumberAlone()
+	{
+		string s = Src();
+		int at = s.IndexOf("if (devicePath.Length == 0)", StringComparison.Ordinal);
+		Assert.True(at > 0);
+		Assert.Contains("return;", s.Substring(at, 400));
+		Assert.DoesNotContain("\"Get-Disk -Number \" + num : \"\";\r\n\t\t\tif (match.Length == 0)", s);
+	}
+
+	[Fact]
+	public void TheCapacityHandlerArmsTheToolGuardAndASurfaceScanOfAnAbsurdSizeGivesUp()
+	{
+		string s = Src();
+		int h = s.IndexOf("private async void CapacityTest_Click", StringComparison.Ordinal);
+		Assert.Contains("if (isBusy || _toolOpStarting)", s.Substring(h, 400));
+		Assert.Contains("_toolOpStarting = true;", s.Substring(h, 900));
+		Assert.Contains("++readFail >= 4096", s);
+	}
+}
