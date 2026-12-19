@@ -195,7 +195,7 @@ public sealed class AnalyzerLimitsTests
 		string c = Code;
 		int h = c.IndexOf("private static ulong? ComputeDHash", StringComparison.Ordinal);
 		string body = c.Substring(h, 700);
-		Assert.True(body.IndexOf("MaxDecodedPixels", StringComparison.Ordinal) < body.IndexOf("new System.Drawing.Bitmap(path)", StringComparison.Ordinal));
+		Assert.True(body.IndexOf("MaxDecodedPixels", StringComparison.Ordinal) < body.IndexOf("new System.Drawing.Bitmap(header)", StringComparison.Ordinal));   // the decode reads the SAME open stream the size was read from
 	}
 
 	[Fact]

@@ -73,7 +73,9 @@ public partial class MainWindow
 				return string.Equals(wanted.ToString(), actual.ToString(), StringComparison.OrdinalIgnoreCase);
 		}
 		catch { /* falls through to the letter comparison */ }
-		return char.ToUpperInvariant(Path.GetPathRoot(path)?.FirstOrDefault() ?? '\0') == char.ToUpperInvariant(letter);
+		// The volumes could not be told apart. A network share is plainly not the scanned volume; anything else is refused, as the summary above says -
+		// a folder of this volume mounted under another letter looks exactly like another volume to a comparison of letters.
+		return !path.StartsWith("\\\\", StringComparison.Ordinal);
 	}
 
 	/// <summary>True if any folder between <paramref name="root"/> and <paramref name="folder"/> is a junction or

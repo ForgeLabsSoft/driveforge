@@ -752,6 +752,24 @@ public partial class MainWindow
 	}
 
 	// 64-bit difference hash: downscale to 9x8 grayscale, set a bit where a pixel is brighter than its right neighbour.
+	/// <summary>
+	/// The copy that was to survive was chosen BEFORE the confirmation. If it has gone, or changed, since, the copies still listed may be the last
+	/// ones: for each set whose every remaining copy is about to be deleted, the newest of them is taken off the list.
+	/// </summary>
+	private List<(string Path, long Size)> KeepALastCopyThatIsStillThere(List<(string Path, long Size)> paths, Func<string, bool> unchanged)
+	{
+		if (DupesGrid?.ItemsSource is not IEnumerable<DupRow> rows) return paths;
+		var del = new HashSet<string>(paths.Select(p => p.Path), StringComparer.OrdinalIgnoreCase);
+		foreach (var grp in rows.GroupBy(x => x.Group))
+		{
+			var ms = grp.Where(m => !string.IsNullOrEmpty(m.FullPath)).ToList();
+			if (ms.Count < 2 || !ms.Any(m => del.Contains(m.FullPath))) continue;
+			if (ms.Any(m => !del.Contains(m.FullPath) && unchanged(m.FullPath))) continue;   // a copy that stays is still there
+			del.Remove(ms.Where(m => del.Contains(m.FullPath)).OrderByDescending(m => m.Modified).First().FullPath);
+		}
+		return paths.Where(p => del.Contains(p.Path)).ToList();
+	}
+
 	private const long MaxDecodedPixels = 120_000_000;   // a 30 000 x 4 000 picture; more is a decompression bomb or not a photo
 
 	private static ulong? ComputeDHash(string path)
@@ -759,10 +777,12 @@ public partial class MainWindow
 		try
 		{
 			// The header says how big the picture is BEFORE it is decoded; a small file can declare a gigapixel canvas.
-			using (var header = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+			// ONE open of the file for both the size check and the decode: opening the path a second time would decode whatever is there by then.
+			using var header = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
 			using (var probe = System.Drawing.Image.FromStream(header, false, false))
 				if ((long)probe.Width * probe.Height > MaxDecodedPixels) return null;
-			using var bmp = new System.Drawing.Bitmap(path);
+			header.Position = 0;
+			using var bmp = new System.Drawing.Bitmap(header);
 			using var small = new System.Drawing.Bitmap(9, 8, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
 			using (var g = System.Drawing.Graphics.FromImage(small))
 			{
@@ -1099,6 +1119,7 @@ public partial class MainWindow
 			// with everything in it. Only ordinary files still standing there are handed over.
 			int listed = paths.Count;
 			paths = paths.Where(p => Unchanged(p.Path)).ToList();   // ordinary AND the file that was scanned: not replaced, not another disk's file under a reused letter
+			paths = KeepALastCopyThatIsStillThere(paths, Unchanged);
 			string[] guarded = new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.CommonApplicationData }
 				.Select(Environment.GetFolderPath).Where(s => s.Length > 0).Append(amMasterFull).Where(s => s.Length > 0).ToArray();
 			// A junction between the scan and now (or one the scan walked through) can put a listed file inside a protected folder.

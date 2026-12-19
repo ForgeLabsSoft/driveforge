@@ -464,3 +464,26 @@ Left, with reasons:
 | b10 #12 | A compressed file the source ends early is kept as a short file | Left as flagged: it is counted with the zero-filled gaps, so the clone is reported for review, not as clean; the file is not padded |
 | b10 #3, #5, #6 | Drive letter reassigned during a clone; raw and file-system reads from different volumes; drive-letter cleanup | Open: a snapshot is pinned to its letter at the start only |
 | b10 #11 | A hard-link fallback copy loses its streams and security | Open |
+
+### Round 7, group "recovery and analysis"
+
+Fixed (this commit):
+
+| Report | Finding | State |
+|---|---|---|
+| b01 #10 | Stopping an image written over an existing file leaves a short image under the complete one's name | Fixed: staged as `name.dfnew` and swapped in only when whole; Stop or a failure leaves the previous file untouched. With no file there, it is written straight to the name as before. A real test covers both |
+| b01 #2 | Imaging over a hard-linked name truncates the other name too | Fixed by the same step: the swap replaces the name, not the data the other name holds |
+| b01 #3 | The same-volume check answers "no" when the volume queries fail | Fixed: when the volumes cannot be told apart it answers "same" (as its own summary says), except for a network share |
+| b04 #5 | The copy kept as survivor can vanish after the confirmation, so the ticked ones are the last | Fixed: after the confirmation, a set whose every remaining copy would go keeps its newest one |
+| b04 #15 | The picture's pixel limit is read from one open of the file and the decode opens the path again | Fixed: one open for both |
+| b02 #3, b01 #7, b01 #11 | ZIP staging name, Recycle Bin link, session save | Already fixed in earlier groups |
+
+Elevated engine tests 17 of 17 pass with these changes.
+
+Left, with reasons:
+
+| Report | Finding | State |
+|---|---|---|
+| b02 #15 | Two scans can enter while the first is still looking up the volume's identity (a quick scan, then the Recycle Bin button) | Open: the Recycle Bin button is not disabled by the other scans and is re-enabled only by its own; changing that needs care in all three flows |
+| b02 #4, #6, b04 #6, #12 | Cleanup deleting a file another process created at the same path; source re-opened after the destination dialog; shell delete resolving names again; Undo restoring a different file with the same size | Open: each needs a held handle or file identity across the step |
+| b04 #7, #8 | Clean categories (history, browser, recent) act on the elevated user's profile when that is not the person at the keyboard | Open: needs the interactive user's profile resolved for the file categories as it already is for the registry ones |

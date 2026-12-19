@@ -998,3 +998,60 @@ public sealed class NtfsCloneIntegrityTests
 		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(v, @"catch \(UnauthorizedAccessException ex\)").Count);
 	}
 }
+
+public sealed class RecoveryAndAnalysisHardeningTests
+{
+	private static string Src(string f) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", f)).Replace("\r\n", "\n");
+
+	[Fact]
+	public void AnImageOverAnExistingFileIsStagedAndSwappedInOnlyWhenWholeAndAVolumeThatCannotBeToldApartIsRefused()
+	{
+		string n = Src("NtfsRecovery.cs");
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(n, @"return ImageKeepingThePreviousOne\(vr, destPath, totalSize, progress\);").Count);
+		Assert.Contains("if (whole) File.Move(staging, destPath, true);", n);
+		Assert.Contains("return !path.StartsWith(\"\\\\\\\\\", StringComparison.Ordinal);", Src("MainWindow.RecoverSafety.cs"));
+	}
+
+	[Fact]
+	public void ThePictureIsDecodedFromTheSameOpenStreamItsSizeWasReadFromAndALastCopyThatIsStillThereIsKept()
+	{
+		string a = Src("MainWindow.Analyze.cs");
+		Assert.Contains("using var bmp = new System.Drawing.Bitmap(header);", a);
+		Assert.DoesNotContain("new System.Drawing.Bitmap(path)", a);
+		Assert.Contains("paths = KeepALastCopyThatIsStillThere(paths, Unchanged);", a);
+	}
+}
+
+public sealed class ImageStagingRealTests
+{
+	[Fact]
+	public void AStoppedImageNeverReplacesTheCompleteOneAndAFinishedImageDoes()
+	{
+		string dir = Path.Combine(Path.GetTempPath(), "df-img-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(dir);
+		try
+		{
+			string source = Path.Combine(dir, "disk.raw"), dest = Path.Combine(dir, "backup.img");
+			var data = new byte[3 << 20]; new Random(5).NextBytes(data); File.WriteAllBytes(source, data);
+			File.WriteAllText(dest, "the previous, complete image");
+			var mw = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
+			var vrType = typeof(MainWindow).GetNestedType("VolumeReader", System.Reflection.BindingFlags.NonPublic)!;
+			using var vr = (IDisposable)Activator.CreateInstance(vrType, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic, null, new object[] { source }, null)!;
+			var run = typeof(MainWindow).GetMethod("ImageKeepingThePreviousOne", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+			var stop = typeof(MainWindow).GetField("stopRequested", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+				?? throw new InvalidOperationException("stopRequested");
+			Action<int> progress = _ => { };
+
+			stop.SetValue(stop.IsStatic ? null : mw, true);
+			run.Invoke(mw, new object[] { vr, dest, (long)data.Length, progress });
+			Assert.Equal("the previous, complete image", File.ReadAllText(dest));
+			Assert.False(File.Exists(dest + ".dfnew"));
+
+			stop.SetValue(stop.IsStatic ? null : mw, false);
+			run.Invoke(mw, new object[] { vr, dest, (long)data.Length, progress });
+			Assert.Equal(data, File.ReadAllBytes(dest));
+			Assert.False(File.Exists(dest + ".dfnew"));
+		}
+		finally { Directory.Delete(dir, true); }
+	}
+}

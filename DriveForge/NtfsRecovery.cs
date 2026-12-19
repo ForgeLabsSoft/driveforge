@@ -1514,7 +1514,7 @@ public partial class MainWindow
 	private long CreateDiskImage(char letter, string destPath, long totalSize, Action<int> progress)
 	{
 		using var vr = OpenVolume(letter);
-		return CreateImageFromReader(vr, destPath, totalSize, progress);
+		return ImageKeepingThePreviousOne(vr, destPath, totalSize, progress);
 	}
 
 	/// <summary>
@@ -1532,7 +1532,26 @@ public partial class MainWindow
 	private long CreateWholeDiskImage(int diskNumber, string destPath, long totalSize, Action<int> progress)
 	{
 		using var vr = OpenPhysicalDisk(diskNumber);
-		return CreateImageFromReader(vr, destPath, totalSize, progress);
+		return ImageKeepingThePreviousOne(vr, destPath, totalSize, progress);
+	}
+
+	/// <summary>
+	/// An image written over an existing file is staged beside it and swapped in only when it is whole: a Stop or a failure half way used to leave
+	/// a short image under the name of the complete one it had replaced. With nothing to protect it is written straight to the name.
+	/// </summary>
+	private long ImageKeepingThePreviousOne(VolumeReader vr, string destPath, long totalSize, Action<int> progress)
+	{
+		if (!File.Exists(destPath)) return CreateImageFromReader(vr, destPath, totalSize, progress);
+		string staging = destPath + ".dfnew";
+		bool whole = false;
+		try
+		{
+			long bad = CreateImageFromReader(vr, staging, totalSize, progress);
+			whole = !stopRequested && new FileInfo(staging).Length >= totalSize;
+			if (whole) File.Move(staging, destPath, true);
+			return bad;
+		}
+		finally { if (!whole) { try { File.Delete(staging); } catch { } } }
 	}
 
 	private long CreateImageFromReader(VolumeReader vr, string destPath, long totalSize, Action<int> progress)
