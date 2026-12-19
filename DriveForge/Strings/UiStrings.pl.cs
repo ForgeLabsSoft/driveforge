@@ -443,6 +443,7 @@ public partial class MainWindow
 			["PtIdentityChanged"] = "Partycja {0}: nie jest już tą, którą wybrano - zmieniła się jej litera lub miejsce na dysku. Nic nie zmieniono. Odśwież i spróbuj ponownie.",
 			["PtUnconfirmed"] = "Operacja została wykonana, ale DriveForge nie mógł ponownie odczytać dysku, by potwierdzić wynik. Nie polegaj na niej: odśwież listę dysków i sprawdź, zanim przejdziesz dalej.",
 			["AnSkippedChanged"] = "Pozostawiono {0} plik(ów): to już nie jest przeskanowany plik (zmieniony, zastąpiony lub na innym dysku).",
+			["AnProtectedBad"] = "Chroniony folder nie jest pełną ścieżką (na przykład D:\\Zdjęcia), więc nic nie można z nim sprawdzić. Popraw go lub wyczyść i spróbuj ponownie. Nic nie zostało usunięte.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

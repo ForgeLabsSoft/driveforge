@@ -443,6 +443,7 @@ public partial class MainWindow
 			["PtIdentityChanged"] = "La partizione {0}: non è più quella che hai selezionato: la lettera o la posizione sul disco è cambiata. Non è stato modificato nulla. Aggiorna e riprova.",
 			["PtUnconfirmed"] = "L'operazione è stata eseguita, ma DriveForge non è riuscito a rileggere il disco per confermare il risultato. Non fidarti: aggiorna l'elenco dei dischi e controlla prima di proseguire.",
 			["AnSkippedChanged"] = "{0} file sono stati lasciati intatti: non sono più il file analizzato (modificato, sostituito o su un altro disco).",
+			["AnProtectedBad"] = "La cartella protetta non è un percorso completo (ad esempio D:\\Foto), quindi non si può verificare nulla rispetto ad essa. Correggila o svuotala e riprova. Non è stato eliminato nulla.",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

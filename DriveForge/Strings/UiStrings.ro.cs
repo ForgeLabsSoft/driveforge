@@ -443,6 +443,7 @@ public partial class MainWindow
 			["PtIdentityChanged"] = "Partiția {0}: nu mai este cea pe care ai ales-o - litera ei sau locul ei pe disc s-a schimbat. Nu s-a modificat nimic. Reîmprospătează și încearcă din nou.",
 			["PtUnconfirmed"] = "Operația a rulat, dar DriveForge nu a putut citi discul înapoi ca să confirme rezultatul. Nu te baza pe ea: reîmprospătează lista de discuri și verifică înainte să continui.",
 			["AnSkippedChanged"] = "{0} fișier(e) au fost lăsate neatinse: nu mai sunt fișierul care a fost scanat (modificat, înlocuit sau pe alt disc).",
+			["AnProtectedBad"] = "Folderul protejat nu este o cale completă (de exemplu D:\\Poze), deci nu se poate verifica nimic față de el. Corectează-l sau golește-l și încearcă din nou. Nu s-a șters nimic.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

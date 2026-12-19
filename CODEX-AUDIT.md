@@ -112,13 +112,13 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 2 | File replaced by a directory is deleted recursively | Fixed (74cc1be): plain files only |
 | 3 | Junctions bypass protected folders | Fixed (this stretch): protected check repeated with junctions followed, before the shell is called; tested with a real junction |
 | 4 | Protecting a whole drive protects only the current directory | Fixed (this stretch): "C:\" stays "C:\"; tested |
-| 7 | Malformed protected-folder value disables protection silently | **Open** |
+| 7 | Malformed protected-folder value disables protection silently | Fixed (this stretch): delete is refused with a message; tested |
 | 5, 6, 8, 9 | Stale duplicate results; previous selections; thumbnails; double-click opens another file | Not checked |
 | 10 | Last-copy guard accepts a keeper that changed | Fixed (this stretch): a changed copy no longer counts as a surviving one; if none is left the whole set stays; tested |
 | 11, 12, 14 | Green keeper deletable; hash dictionary case; protection lost after a group shrinks | Not checked |
-| 13 | Undo restores an unrelated version | **Open** |
+| 13 | Undo restores an unrelated version | Fixed (this stretch): only the Recycle Bin item deleted by this run, of the deleted size; a path that holds something new is skipped |
 | 15, 16, 17 | Unbounded memory, decoded image size, size sums | Not checked |
-| 18 | Double-click runs scanned files | Not checked |
+| 18 | Double-click runs scanned files | Fixed (this stretch): programs and scripts are shown in Explorer, never run |
 | 19, 20, 21 | Undo not busy-guarded; hash not cancellable; false success on failed deletes | Not checked |
 
 ## r5 - disk tools (speed test, CHKDSK, SMART, health report)

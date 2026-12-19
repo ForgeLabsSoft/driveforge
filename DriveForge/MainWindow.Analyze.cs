@@ -223,11 +223,13 @@ public partial class MainWindow
 	///
 	/// Matched by PATH, not by existence: a master drive that is momentarily unplugged still protects.
 	/// </summary>
-	private string StampProtected(IEnumerable<DupRow>? rows)
+	private string StampProtected(IEnumerable<DupRow>? rows) => StampProtected(rows, out _);
+
+	/// <summary><paramref name="unreadable"/> is true when the box holds something that is not a full path, so no protection could be computed.</summary>
+	private string StampProtected(IEnumerable<DupRow>? rows, out bool unreadable)
 	{
 		string raw = AnalyzeMasterBox?.Text ?? "";
-		string full = "";
-		if (!string.IsNullOrWhiteSpace(raw)) { try { full = TrimSeparator(Path.GetFullPath(raw)); } catch { full = ""; } }
+		unreadable = !TryNormalizeProtectedFolder(raw, out string full);
 		if (rows != null) foreach (var d in rows) d.IsReference = IsSystemFile(d.FullPath) || (full.Length > 0 && UnderFolder(d.FullPath, full));
 		return full;
 	}
@@ -278,6 +280,23 @@ public partial class MainWindow
 		UnderFolder(filePath, folder) || UnderFolder(ResolveLinks(filePath), ResolveLinks(folder));
 
 	/// <summary>Drops a trailing backslash, except on a drive root: "C:\" must stay "C:\", because "C:" means "the current folder of drive C".</summary>
+	/// <summary>Empty means "no protected folder" (fine). Anything else must be a full path; "Documents" or "C:" or a path with illegal characters is refused.</summary>
+	internal static bool TryNormalizeProtectedFolder(string raw, out string full)
+	{
+		full = "";
+		if (string.IsNullOrWhiteSpace(raw)) return true;
+		try
+		{
+			string text = raw.Trim();
+			string afterDrive = text.StartsWith(@"\\?\", StringComparison.Ordinal) ? text.Substring(4) : text;
+			if (afterDrive.IndexOfAny(new[] { '<', '>', '"', '|', '*', '?' }) >= 0) return false;
+			if (!Path.IsPathFullyQualified(text)) return false;
+			full = TrimSeparator(Path.GetFullPath(text));
+			return true;
+		}
+		catch { full = ""; return false; }
+	}
+
 	internal static string TrimSeparator(string full) => full.Length <= 3 && full.EndsWith("\\") ? full : full.TrimEnd('\\');
 
 	// Canonical full path with any 8.3 short components expanded (falls back to GetFullPath when the path
@@ -747,11 +766,32 @@ public partial class MainWindow
 		try { Process.Start(new ProcessStartInfo(ResolveSystemTool("explorer.exe"), "/select,\"" + path + "\"") { UseShellExecute = true }); } catch { }
 	}
 
+	/// <summary>Types Windows would RUN rather than show. A scan lists files from anywhere, this app is usually elevated, and a double-click
+	/// in a list is not consent to execute whatever is in it.</summary>
+	internal static bool WouldRunAsProgram(string path) =>
+		Path.GetExtension(path).ToLowerInvariant() is ".exe" or ".com" or ".bat" or ".cmd" or ".ps1" or ".psm1" or ".vbs" or ".vbe" or ".js" or ".jse"
+			or ".wsf" or ".wsh" or ".msi" or ".msp" or ".scr" or ".pif" or ".lnk" or ".hta" or ".cpl" or ".reg" or ".jar" or ".msc" or ".gadget"
+			or ".appx" or ".msix" or ".appinstaller" or ".application" or ".url" or ".chm" or ".inf" or ".sys" or ".dll";
+
+	/// <summary>Opens a scanned file with its viewer - but only an ordinary file, and a program or script is shown in Explorer instead.</summary>
+	private void OpenScannedFile(string path)
+	{
+		if (!IsPlainFile(path)) return;
+		try
+		{
+			if (WouldRunAsProgram(path))
+				Process.Start(new ProcessStartInfo(ResolveSystemTool("explorer.exe"), "/select,\"" + path + "\"") { UseShellExecute = true });
+			else
+				Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+		}
+		catch { }
+	}
+
 	private void AnalyzeRow_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
 	{
 		string? path = (DupesGrid?.SelectedItem as DupRow)?.FullPath ?? (BigFilesGrid?.SelectedItem as BigFileRow)?.FullPath;
-		if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
-		try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch { }
+		if (string.IsNullOrEmpty(path)) return;
+		OpenScannedFile(path);
 	}
 
 	private void AnalyzeGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -884,7 +924,7 @@ public partial class MainWindow
 				Upd();
 				System.ComponentModel.PropertyChangedEventHandler h = (_, ev) => { if (ev.PropertyName is "Selected" or "Keep" or "IsReference") win.Dispatcher.Invoke(Upd); };
 				rowRef.PropertyChanged += h; handlers.Add((rowRef, h));
-				tile.MouseLeftButtonDown += (_, ev) => { if (ev.ClickCount == 2) { try { Process.Start(new ProcessStartInfo(rowRef.FullPath) { UseShellExecute = true }); } catch { } } };
+				tile.MouseLeftButtonDown += (_, ev) => { if (ev.ClickCount == 2) OpenScannedFile(rowRef.FullPath); };
 				wrap.Children.Add(tile);
 				toLoad.Add((row.FullPath, img));
 			}
@@ -933,7 +973,9 @@ public partial class MainWindow
 		if (isBusy) { MessageBox.Show(L("MsgBusyWait"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		// The master folder as it is RIGHT NOW. This flow always did re-read it; the rule and the gallery did not,
 		// which is how the grid came to show a protected copy ticked red while this code quietly spared it.
-		string amMasterFull = StampProtected(DupesGrid?.ItemsSource as IEnumerable<DupRow>);
+		string amMasterFull = StampProtected(DupesGrid?.ItemsSource as IEnumerable<DupRow>, out bool masterUnreadable);
+		// A protected-folder box that cannot be read as a folder used to mean "no protection" without a word.
+		if (masterUnreadable) { MessageBox.Show(L("AnProtectedBad"), L("AnalyzeDeleteTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 		// Safety: never tick away the last copy of a set — if a whole set is ticked, un-tick its newest (keeper).
 		var protectedGroups = new HashSet<int>(); // distinct dup-groups where a last copy was kept (for the confirm count)
 		if (DupesGrid?.ItemsSource is IEnumerable<DupRow> drAll)
@@ -1022,6 +1064,7 @@ public partial class MainWindow
 			if (left > 0) Log($"Analyzer delete: {left} file(s) left alone - no longer the file that was scanned.");
 			string multi = string.Join("\0", paths.Select(p => p.Path)) + "\0";
 			IntPtr pFrom = System.Runtime.InteropServices.Marshal.StringToHGlobalUni(multi);
+			DateTime deleteStarted = DateTime.Now;
 			try
 			{
 				var op = new SHFILEOPSTRUCT { hwnd = hwnd, wFunc = FO_DELETE, pFrom = pFrom, fFlags = (ushort)(FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING) };
@@ -1046,7 +1089,7 @@ public partial class MainWindow
 				if (!exists) { removed += s; n++; gone.Add(p); }
 			}
 			if (AnalyzeStatusText != null) AnalyzeStatusText.Text = string.Format(L("AnalyzeDeleteDone"), n, FormatBytes(removed)) + (left > 0 ? " " + string.Format(L("AnSkippedChanged"), left) : "");
-			if (n > 0) { _lastDeletedBatch = gone.ToList(); ShowUndoToast(n, removed); }
+			if (n > 0) { _lastDeletedBatch = gone.ToList(); _lastDeletedSince = deleteStarted; _lastDeletedSizes = paths.Where(p => gone.Contains(p.Path)).ToDictionary(p => p.Path, p => p.Size, StringComparer.OrdinalIgnoreCase); ShowUndoToast(n, removed); }
 			// Filter against the deleted set (no per-row File.Exists stat on the UI thread).
 			if (BigFilesGrid?.ItemsSource is IEnumerable<BigFileRow> bf2) BigFilesGrid.ItemsSource = bf2.Where(x => !gone.Contains(x.FullPath)).ToList();
 			if (DupesGrid?.ItemsSource is IEnumerable<DupRow> dr2)
@@ -1061,6 +1104,15 @@ public partial class MainWindow
 
 	// ---------- Undo toast: restore the last deleted batch from the Recycle Bin ----------
 	private List<string> _lastDeletedBatch = new();
+	private DateTime _lastDeletedSince;
+	private Dictionary<string, long> _lastDeletedSizes = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>Is this Recycle Bin entry the one THIS deletion made: deleted after it began, and of the size that was deleted? An older
+	/// item under the same path (another version, deleted last week) is neither.</summary>
+	internal static bool IsThisDeletion(DateTime deletedAt, DateTime since, long itemSize, long expectedSize) =>
+		deletedAt != DateTime.MinValue && itemSize == expectedSize
+			// The shell does not say whether its date is local or UTC, so accept the start time in either reading.
+			&& (deletedAt >= since - TimeSpan.FromSeconds(5) || deletedAt >= since.ToUniversalTime() - TimeSpan.FromSeconds(5));
 
 	private System.Windows.Threading.DispatcherTimer? _undoTimer;
 
@@ -1089,7 +1141,7 @@ public partial class MainWindow
 		var batch = _lastDeletedBatch;
 		if (batch.Count == 0) return;
 		if (AnalyzeStatusText != null) AnalyzeStatusText.Text = L("AnUndoWorking");
-		int restored = await Task.Run(() => RestoreFromRecycleBin(batch));
+		int restored = await Task.Run(() => RestoreFromRecycleBin(batch, _lastDeletedSince, _lastDeletedSizes));
 		if (AnalyzeStatusText != null)
 			AnalyzeStatusText.Text = restored >= batch.Count ? string.Format(L("AnUndoDone"), restored)
 				: restored > 0 ? string.Format(L("AnUndoPartial"), restored, batch.Count)
@@ -1111,7 +1163,7 @@ public partial class MainWindow
 	// Best-effort restore-to-original-location via the Shell Recycle Bin. Matches recycled items to the original
 	// full paths we just deleted, then invokes "undelete", the verb's canonical name, which is the same in every
 	// Windows display language. If nothing comes back we report it and the files are still in the Recycle Bin.
-	private static int RestoreFromRecycleBin(IList<string> originalPaths)
+	private static int RestoreFromRecycleBin(IList<string> originalPaths, DateTime since, IReadOnlyDictionary<string, long> sizes)
 	{
 		int restored = 0;
 		try
@@ -1140,11 +1192,14 @@ public partial class MainWindow
 				if (match == null) continue;
 				DateTime when = DateTime.MinValue;
 				try { if ((object)item.ExtendedProperty("System.Recycle.DateDeleted") is DateTime deleted) when = deleted; } catch { }
+				long itemSize = -1; try { itemSize = (long)item.Size; } catch { }
+				if (!sizes.TryGetValue(match, out long expected) || !IsThisDeletion(when, since, itemSize, expected)) continue;
 				if (!best.TryGetValue(match, out var cur) || when > cur.when) best[match] = (item, when);
 			}
 			foreach (var kv in best)
 			{
 				dynamic item = kv.Value.item;
+				if (File.Exists(kv.Key)) continue;   // something new lives there now: restoring would ask to overwrite it
 				item.InvokeVerb("undelete");
 				bool ok; try { ok = File.Exists(kv.Key); } catch { ok = true; }
 				if (ok) restored++;

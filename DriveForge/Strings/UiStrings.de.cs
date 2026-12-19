@@ -443,6 +443,7 @@ public partial class MainWindow
 			["PtIdentityChanged"] = "Die Partition {0}: ist nicht mehr die, die Sie gewählt haben - Laufwerkbuchstabe oder Position auf dem Datenträger haben sich geändert. Es wurde nichts geändert. Aktualisieren Sie und versuchen Sie es erneut.",
 			["PtUnconfirmed"] = "Der Vorgang lief, aber DriveForge konnte den Datenträger nicht zurücklesen, um das Ergebnis zu bestätigen. Verlassen Sie sich nicht darauf: Aktualisieren Sie die Datenträgerliste und prüfen Sie, bevor Sie fortfahren.",
 			["AnSkippedChanged"] = "{0} Datei(en) wurden nicht angetastet: Es ist nicht mehr die gescannte Datei (geändert, ersetzt oder auf einem anderen Datenträger).",
+			["AnProtectedBad"] = "Der geschützte Ordner ist kein vollständiger Pfad (zum Beispiel D:\\Fotos), daher kann nichts dagegen geprüft werden. Korrigieren oder leeren Sie ihn und versuchen Sie es erneut. Es wurde nichts gelöscht.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

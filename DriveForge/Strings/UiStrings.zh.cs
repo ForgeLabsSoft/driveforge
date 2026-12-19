@@ -443,6 +443,7 @@ public partial class MainWindow
 			["PtIdentityChanged"] = "分区 {0}: 已不是您选择的那个分区——其盘符或在磁盘上的位置已改变。未做任何更改。请刷新后重试。",
 			["PtUnconfirmed"] = "操作已运行，但 DriveForge 无法回读磁盘来确认结果。请不要依赖它：先刷新磁盘列表并检查，再继续。",
 			["AnSkippedChanged"] = "已跳过 {0} 个文件：它们不再是扫描时的文件（已更改、被替换或位于另一个磁盘上）。",
+			["AnProtectedBad"] = "受保护的文件夹不是完整路径（例如 D:\\照片），因此无法据此检查。请修正或清空后重试。未删除任何内容。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

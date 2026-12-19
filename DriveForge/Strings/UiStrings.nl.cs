@@ -442,6 +442,7 @@ public partial class MainWindow
 			["PtIdentityChanged"] = "De partitie {0}: is niet meer degene die u koos - de stationsletter of de plaats op de schijf is veranderd. Er is niets gewijzigd. Vernieuw en probeer opnieuw.",
 			["PtUnconfirmed"] = "De bewerking is uitgevoerd, maar DriveForge kon de schijf niet teruglezen om het resultaat te bevestigen. Vertrouw er niet op: vernieuw de schijflijst en controleer voordat u verdergaat.",
 			["AnSkippedChanged"] = "{0} bestand(en) zijn met rust gelaten: het is niet meer het gescande bestand (gewijzigd, vervangen of op een andere schijf).",
+			["AnProtectedBad"] = "De beschermde map is geen volledig pad (bijvoorbeeld D:\\Foto's), dus er kan niets tegen gecontroleerd worden. Corrigeer of wis het veld en probeer het opnieuw. Er is niets verwijderd.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

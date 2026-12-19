@@ -443,6 +443,7 @@ public partial class MainWindow
 			["PtIdentityChanged"] = "Partisi {0}: bukan lagi yang Anda pilih - huruf drive atau posisinya di disk berubah. Tidak ada yang diubah. Segarkan lalu coba lagi.",
 			["PtUnconfirmed"] = "Operasi berjalan, tetapi DriveForge tidak dapat membaca ulang disk untuk memastikan hasilnya. Jangan mengandalkannya: segarkan daftar disk dan periksa sebelum melanjutkan.",
 			["AnSkippedChanged"] = "{0} berkas dibiarkan: bukan lagi berkas yang dipindai (diubah, diganti, atau di disk lain).",
+			["AnProtectedBad"] = "Folder yang dilindungi bukan jalur lengkap (misalnya D:\\Foto), jadi tidak ada yang dapat diperiksa terhadapnya. Perbaiki atau kosongkan lalu coba lagi. Tidak ada yang dihapus.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",
