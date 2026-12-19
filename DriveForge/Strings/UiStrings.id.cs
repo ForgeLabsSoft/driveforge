@@ -442,6 +442,7 @@ public partial class MainWindow
 			["ErrGptGeometry"] = "Tabel partisi (GPT) pada disk ini tampak rusak atau tidak biasa: area datanya sendiri tumpang tindih dengan partisi atau berada di luar disk. Demi melindungi data Anda, DriveForge tidak akan memindahkan partisi di disk ini. Perbaiki tabelnya dengan alat lain terlebih dahulu.",
 			["PtIdentityChanged"] = "Partisi {0}: bukan lagi yang Anda pilih - huruf drive atau posisinya di disk berubah. Tidak ada yang diubah. Segarkan lalu coba lagi.",
 			["PtUnconfirmed"] = "Operasi berjalan, tetapi DriveForge tidak dapat membaca ulang disk untuk memastikan hasilnya. Jangan mengandalkannya: segarkan daftar disk dan periksa sebelum melanjutkan.",
+			["AnSkippedChanged"] = "{0} berkas dibiarkan: bukan lagi berkas yang dipindai (diubah, diganti, atau di disk lain).",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

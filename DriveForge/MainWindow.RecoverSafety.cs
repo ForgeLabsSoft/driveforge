@@ -32,6 +32,22 @@ public partial class MainWindow
 	internal static bool IsNameAlreadyTaken(Exception ex) =>
 		ex is IOException && ((ex.HResult & 0xFFFF) is 80 or 183);
 
+	/// <summary>
+	/// Is the file at <paramref name="path"/> still the one the scan listed? The scan keeps a path, a size and a modified time. A path
+	/// alone names whatever is there NOW: after a disk is swapped and the letter reused, or a file is replaced, it is a different
+	/// file that the confirmation (which showed the old size) never described. Two seconds of slack cover FAT's timestamp rounding.
+	/// </summary>
+	internal static bool StillTheScannedFile(string path, long size, DateTime modifiedLocal)
+	{
+		try
+		{
+			if (!IsPlainFile(path)) return false;
+			var fi = new FileInfo(path);
+			return fi.Length == size && Math.Abs((fi.LastWriteTime - modifiedLocal).TotalSeconds) <= 2.0;
+		}
+		catch { return false; }
+	}
+
 	private static long SaturatingDouble(long value) => value > long.MaxValue / 2 ? long.MaxValue : value * 2;
 
 	private static bool IsSameFile(string a, string b)

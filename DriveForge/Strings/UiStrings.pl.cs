@@ -442,6 +442,7 @@ public partial class MainWindow
 			["ErrGptGeometry"] = "Tablica partycji (GPT) na tym dysku wygląda na uszkodzoną lub nietypową: jej własne obszary nakładają się na partycje lub leżą poza dyskiem. Aby chronić dane, DriveForge nie przeniesie na nim partycji. Najpierw napraw tablicę innym narzędziem.",
 			["PtIdentityChanged"] = "Partycja {0}: nie jest już tą, którą wybrano - zmieniła się jej litera lub miejsce na dysku. Nic nie zmieniono. Odśwież i spróbuj ponownie.",
 			["PtUnconfirmed"] = "Operacja została wykonana, ale DriveForge nie mógł ponownie odczytać dysku, by potwierdzić wynik. Nie polegaj na niej: odśwież listę dysków i sprawdź, zanim przejdziesz dalej.",
+			["AnSkippedChanged"] = "Pozostawiono {0} plik(ów): to już nie jest przeskanowany plik (zmieniony, zastąpiony lub na innym dysku).",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

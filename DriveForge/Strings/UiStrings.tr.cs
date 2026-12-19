@@ -441,6 +441,7 @@ public partial class MainWindow
 			["ErrGptGeometry"] = "Bu diskteki bölüm tablosu (GPT) hasarlı veya alışılmadık görünüyor: kendi veri alanları bölümlerle çakışıyor veya disk dışında kalıyor. Verilerinizi korumak için DriveForge bu diskte bölüm taşımaz. Önce tabloyu başka bir araçla onarın.",
 			["PtIdentityChanged"] = "{0}: bölümü artık seçtiğiniz bölüm değil - sürücü harfi veya diskteki yeri değişmiş. Hiçbir şey değiştirilmedi. Yenileyin ve tekrar deneyin.",
 			["PtUnconfirmed"] = "İşlem çalıştı, ancak DriveForge sonucu doğrulamak için diski geri okuyamadı. Buna güvenmeyin: devam etmeden önce disk listesini yenileyin ve kontrol edin.",
+			["AnSkippedChanged"] = "{0} dosyaya dokunulmadı: artık taranan dosya değil (değiştirilmiş, yerine başkası konmuş veya başka bir diskte).",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

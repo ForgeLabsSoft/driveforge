@@ -197,14 +197,15 @@ public partial class MainWindow
 	// True when filePath is inside folderFull (or equal to it), case-insensitive.
 	// Both sides are expanded past any 8.3 short-name components (e.g. PROGRA~1) so a short-name path
 	// can't slip past the protected-folder guard by not textually matching the long-name master folder.
-	private static bool UnderFolder(string filePath, string folderFull)
+	internal static bool UnderFolder(string filePath, string folderFull)
 	{
 		try
 		{
 			string p = LongPath(filePath);
 			string f = LongPath(folderFull);
-			return p.Equals(f, StringComparison.OrdinalIgnoreCase)
-				|| p.StartsWith(f + "\\", StringComparison.OrdinalIgnoreCase);
+			string prefix = f.EndsWith("\\") ? f : f + "\\";   // a drive root already ends in one
+			return p.TrimEnd('\\').Equals(f.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)
+				|| p.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
 		}
 		catch { return false; }
 	}
@@ -226,7 +227,7 @@ public partial class MainWindow
 	{
 		string raw = AnalyzeMasterBox?.Text ?? "";
 		string full = "";
-		if (!string.IsNullOrWhiteSpace(raw)) { try { full = Path.GetFullPath(raw).TrimEnd('\\'); } catch { full = ""; } }
+		if (!string.IsNullOrWhiteSpace(raw)) { try { full = TrimSeparator(Path.GetFullPath(raw)); } catch { full = ""; } }
 		if (rows != null) foreach (var d in rows) d.IsReference = IsSystemFile(d.FullPath) || (full.Length > 0 && UnderFolder(d.FullPath, full));
 		return full;
 	}
@@ -245,18 +246,52 @@ public partial class MainWindow
 	[System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
 	private static extern uint GetLongPathName(string lpszShortPath, System.Text.StringBuilder lpszLongPath, uint cchBuffer);
 
+	/// <summary>
+	/// The path with every folder that is a junction or symbolic link replaced by where it really points. "D:\Scan\Documents\a.jpg" is
+	/// inside "D:\Master" when Documents is a junction to it, and no text comparison of the two strings can say so. Walked per path,
+	/// so it is for the few files about to be deleted, not for every row of a scan.
+	/// </summary>
+	internal static string ResolveLinks(string path)
+	{
+		try
+		{
+			string full = Path.GetFullPath(path);
+			string root = Path.GetPathRoot(full) ?? "";
+			string current = root;
+			foreach (string part in full.Substring(root.Length).Split('\\', StringSplitOptions.RemoveEmptyEntries))
+			{
+				current = Path.Combine(current, part);
+				FileSystemInfo info = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
+				if (info.Exists && info.LinkTarget != null)
+				{
+					FileSystemInfo? target = info.ResolveLinkTarget(true);
+					if (target != null) current = target.FullName;
+				}
+			}
+			return TrimSeparator(current);
+		}
+		catch { return path; }
+	}
+
+	/// <summary>Is the file inside the folder, by name OR once junctions are followed on both sides?</summary>
+	internal static bool UnderFolderThroughLinks(string filePath, string folder) =>
+		UnderFolder(filePath, folder) || UnderFolder(ResolveLinks(filePath), ResolveLinks(folder));
+
+	/// <summary>Drops a trailing backslash, except on a drive root: "C:\" must stay "C:\", because "C:" means "the current folder of drive C".</summary>
+	internal static string TrimSeparator(string full) => full.Length <= 3 && full.EndsWith("\\") ? full : full.TrimEnd('\\');
+
 	// Canonical full path with any 8.3 short components expanded (falls back to GetFullPath when the path
 	// doesn't exist or expansion fails). Used so a short-name path can't defeat a folder-prefix comparison.
 	private static string LongPath(string path)
 	{
 		string full;
-		try { full = Path.GetFullPath(path).TrimEnd('\\'); } catch { return path; }
+		try { full = TrimSeparator(Path.GetFullPath(path)); } catch { return path; }
 		if (full.IndexOf('~') < 0) return full; // no 8.3 component -> nothing to expand
 		try
 		{
 			var sb = new System.Text.StringBuilder(1024);
 			uint r = GetLongPathName(full, sb, (uint)sb.Capacity);
-			if (r > 0 && r < sb.Capacity) return sb.ToString().TrimEnd('\\');
+			if (r > 0 && r < sb.Capacity) return TrimSeparator(sb.ToString());
 		}
 		catch { }
 		return full;
@@ -917,6 +952,11 @@ public partial class MainWindow
 			DupesGrid.Items.Refresh();
 		}
 		var paths = new List<(string Path, long Size)>();
+		// What the scan saw, per path: the size and modified time the confirmation is about to describe.
+		var scanned = new Dictionary<string, (long Size, DateTime Modified)>(StringComparer.OrdinalIgnoreCase);
+		if (BigFilesGrid?.ItemsSource is IEnumerable<BigFileRow> bfS) foreach (var b in bfS) scanned[b.FullPath] = (b.Size, b.Modified);
+		if (DupesGrid?.ItemsSource is IEnumerable<DupRow> drS) foreach (var d in drS) scanned[d.FullPath] = (d.Size, d.Modified);
+		bool Unchanged(string path) => scanned.TryGetValue(path, out var s) && StillTheScannedFile(path, s.Size, s.Modified);
 		// Master-folder ("protected") filter for the Largest-files grid: a ticked big file inside the master folder must
 		// NEVER be deleted. BigFileRow has no IsReference flag, so filter by the LIVE master path computed above.
 		if (BigFilesGrid?.ItemsSource is IEnumerable<BigFileRow> bf) paths.AddRange(bf.Where(x => x.Selected && !IsSystemFile(x.FullPath) && (amMasterFull.Length == 0 || !UnderFolder(x.FullPath, amMasterFull))).Select(x => (x.FullPath, x.Size)));
@@ -933,10 +973,12 @@ public partial class MainWindow
 			{
 				var members = grp.ToList();
 				if (members.Count < 2) continue;
-				int going = members.Count(m => !string.IsNullOrEmpty(m.FullPath) && (deleteSet.Contains(m.FullPath) || !File.Exists(m.FullPath)));
+				int going = members.Count(m => !string.IsNullOrEmpty(m.FullPath) && (deleteSet.Contains(m.FullPath) || !Unchanged(m.FullPath)));
 				if (going < members.Count) continue; // at least one copy already survives
-				members = members.Where(m => File.Exists(m.FullPath)).ToList();
-				if (members.Count == 0) continue;
+				// A copy that changed since the scan is not a copy of the others any more. If none is left that still is, the whole set
+				// stays: deleting the ticked ones would leave nothing identical to what was scanned.
+				members = members.Where(m => Unchanged(m.FullPath)).ToList();
+				if (members.Count == 0) { foreach (var m in grp) forceKeep.Add(m.FullPath); protectedGroups.Add(grp.Key); continue; }
 				DupRow survivor = members.Where(m => m.IsReference).OrderByDescending(m => m.Modified).FirstOrDefault()
 					?? members.Where(m => m.Keep).OrderByDescending(m => m.Modified).FirstOrDefault()
 					?? members.OrderByDescending(m => m.Modified).First();
@@ -970,7 +1012,14 @@ public partial class MainWindow
 			try { hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle; } catch { }
 			// The shell deletes whatever a path is NOW: a folder that took the place of a scanned file after the confirmation would go
 			// with everything in it. Only ordinary files still standing there are handed over.
-			paths = paths.Where(p => IsPlainFile(p.Path)).ToList();
+			int listed = paths.Count;
+			paths = paths.Where(p => Unchanged(p.Path)).ToList();   // ordinary AND the file that was scanned: not replaced, not another disk's file under a reused letter
+			string[] guarded = new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.CommonApplicationData }
+				.Select(Environment.GetFolderPath).Where(s => s.Length > 0).Append(amMasterFull).Where(s => s.Length > 0).ToArray();
+			// A junction between the scan and now (or one the scan walked through) can put a listed file inside a protected folder.
+			paths = paths.Where(p => !guarded.Any(g => UnderFolderThroughLinks(p.Path, g))).ToList();
+			int left = listed - paths.Count;
+			if (left > 0) Log($"Analyzer delete: {left} file(s) left alone - no longer the file that was scanned.");
 			string multi = string.Join("\0", paths.Select(p => p.Path)) + "\0";
 			IntPtr pFrom = System.Runtime.InteropServices.Marshal.StringToHGlobalUni(multi);
 			try
@@ -996,7 +1045,7 @@ public partial class MainWindow
 				bool exists; try { exists = File.Exists(p); } catch { exists = true; }
 				if (!exists) { removed += s; n++; gone.Add(p); }
 			}
-			if (AnalyzeStatusText != null) AnalyzeStatusText.Text = string.Format(L("AnalyzeDeleteDone"), n, FormatBytes(removed));
+			if (AnalyzeStatusText != null) AnalyzeStatusText.Text = string.Format(L("AnalyzeDeleteDone"), n, FormatBytes(removed)) + (left > 0 ? " " + string.Format(L("AnSkippedChanged"), left) : "");
 			if (n > 0) { _lastDeletedBatch = gone.ToList(); ShowUndoToast(n, removed); }
 			// Filter against the deleted set (no per-row File.Exists stat on the UI thread).
 			if (BigFilesGrid?.ItemsSource is IEnumerable<BigFileRow> bf2) BigFilesGrid.ItemsSource = bf2.Where(x => !gone.Contains(x.FullPath)).ToList();

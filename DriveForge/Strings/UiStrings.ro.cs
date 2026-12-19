@@ -442,6 +442,7 @@ public partial class MainWindow
 			["ErrGptGeometry"] = "Tabela de partiții (GPT) de pe acest disc pare deteriorată sau neobișnuită: zonele ei proprii se suprapun cu partițiile sau sunt în afara discului. Ca să-ți protejeze datele, DriveForge nu mută partiții pe el. Repară mai întâi tabela cu un alt instrument.",
 			["PtIdentityChanged"] = "Partiția {0}: nu mai este cea pe care ai ales-o - litera ei sau locul ei pe disc s-a schimbat. Nu s-a modificat nimic. Reîmprospătează și încearcă din nou.",
 			["PtUnconfirmed"] = "Operația a rulat, dar DriveForge nu a putut citi discul înapoi ca să confirme rezultatul. Nu te baza pe ea: reîmprospătează lista de discuri și verifică înainte să continui.",
+			["AnSkippedChanged"] = "{0} fișier(e) au fost lăsate neatinse: nu mai sunt fișierul care a fost scanat (modificat, înlocuit sau pe alt disc).",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

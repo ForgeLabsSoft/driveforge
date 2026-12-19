@@ -108,9 +108,11 @@ The reports are kept outside the repository; numbers below are the ones in their
 
 | # | Finding | Status |
 |---|---|---|
-| 1 | Drive letter reused, deletes from a different disk | **Open** |
+| 1 | Drive letter reused, deletes from a different disk | Fixed (this stretch): a file is deleted only if its size and modified time still match the scan; tested |
 | 2 | File replaced by a directory is deleted recursively | Fixed (74cc1be): plain files only |
-| 3, 4, 7 | Junctions bypass protected folders; protecting a drive protects one directory; malformed protected value | **Open** |
+| 3 | Junctions bypass protected folders | Fixed (this stretch): protected check repeated with junctions followed, before the shell is called; tested with a real junction |
+| 4 | Protecting a whole drive protects only the current directory | Fixed (this stretch): "C:\" stays "C:\"; tested |
+| 7 | Malformed protected-folder value disables protection silently | **Open** |
 | 5, 6, 8, 9 | Stale duplicate results; previous selections; thumbnails; double-click opens another file | Not checked |
 | 10 | Last-copy guard accepts a keeper that changed | **Open** |
 | 11, 12, 14 | Green keeper deletable; hash dictionary case; protection lost after a group shrinks | Not checked |
@@ -144,7 +146,6 @@ The "whole application" review failed to start (its sandbox refused to list the 
 ## What to do first
 
 1. r3 F09-F11 and F32 (interrupted overlapping move): recovery journal. Until then, do not move partitions on disks that hold the only copy of anything.
-2. r4 #1 (analyzer deletes through a reused letter) and r3 F04-F08 (move and erase bound to a number or a stale layout): pin the identity as was done for delete, resize, speed test and imaging.
+2. r3 F04-F08 (move and erase bound to a number or a stale layout): pin the identity as was done for delete, resize, speed test and imaging.
 3. The parser leftovers (r2 3.8, 3.12, 3.13, 3.15) and the previews opening by letter (r1 #6).
-4. r2 #3.8, #3.12, #3.13, #3.15 (parser leftovers).
 5. Run item by item the "Not checked" rows of r2 (carving, cancellation, verdicts), r4 and r6.
