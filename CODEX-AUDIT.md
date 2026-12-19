@@ -83,7 +83,8 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 3.21, 3.22 | Carved length and footer search past the source | Fixed (this stretch): both bounded by the source length; tested on a synthetic image |
 | 3.23 | ZIP end wrong, comment ignored | Fixed (this stretch): end record is 22 bytes plus the comment; tested |
 | 3.24 | MP4 extended box overflow | Fixed (this stretch): box over the remaining length rejected before advancing; 16-byte minimum for extended size |
-| 3.25 / 3.26 | Bitmap on a fragmented MFT; resume loses a carved file's skip range | Not checked |
+| 3.25 | Bitmap on a fragmented MFT | Fixed (this stretch): record 6 is found through the MFT extents, and a record without the FILE signature is not believed |
+| 3.26 | Resume loses a carved file's skip range | Fixed (this stretch): the end of files carved before the resume point is carried into the resumed scan |
 | 6.7 | Recycle Bin copy size defaults to the expected one | Fixed (this stretch) |
 | 6.8 | Empty or truncated `$R` shown as 100% | Fixed (this stretch): row shows the real size and percent, empty is not recoverable |
 | 6.9 | Unreadable boot sector becomes a zero fingerprint | Fixed (this stretch): no fingerprint, and a resume refuses |

@@ -1387,8 +1387,8 @@ public partial class MainWindow
 			SetBusy(busy: true, L("RfDeepRunning"));
 			var token = _recoverCts.Token;
 			var more = isImage
-				? await Task.Run(() => DeepScanImage(loaded.ImagePath, token, _ => { }, startOffset, startCount))
-				: await Task.Run(() => DeepScan(loaded.Letter, token, _ => { }, startOffset, startCount, loaded.BootSig));
+				? await Task.Run(() => DeepScanImage(loaded.ImagePath, token, _ => { }, startOffset, startCount, CarvedUntil(loaded.Files, startOffset)))
+				: await Task.Run(() => DeepScan(loaded.Letter, token, _ => { }, startOffset, startCount, loaded.BootSig, CarvedUntil(loaded.Files, startOffset)));
 			operationTimer.Stop(); operationStopwatch.Stop();
 			// The resumed pass runs with its OWN independent MaxRecoverEntries budget, so appending it whole could
 			// take the grid to twice the cap the limit exists to enforce. Only take what still fits.

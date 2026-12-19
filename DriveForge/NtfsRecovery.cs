@@ -435,9 +435,37 @@ public partial class MainWindow
 		return runs;
 	}
 
+	/// <summary>Byte position on the volume of MFT record <paramref name="record"/>, found through the MFT's own extents; -1 when no extent covers it. Without any extent (nothing to go by) it answers -1 and the allocation check is simply skipped, as it is when the bitmap cannot be read.</summary>
+	/// <summary>Where the files carved BEFORE a resume point end. A resumed scan starts with a clean skip range, so a 100 MB file carved up to the stop would be scanned again inside, listing every embedded picture as a separate result and spending the entry limit on them.</summary>
+	internal static long CarvedUntil(IEnumerable<DeletedFile> files, long resumeOffset)
+	{
+		long end = 0;
+		foreach (var f in files)
+			if (f.Carved && f.ByteOffset >= 0 && f.ByteOffset < resumeOffset && f.Size > 0 && f.Size <= long.MaxValue - f.ByteOffset)
+				end = Math.Max(end, f.ByteOffset + f.Size);
+		return end;
+	}
+
+	internal static long MftRecordOffset(List<(long Lcn, long Count)>? mftRuns, int clusterSize, long record, int recSize)
+	{
+		if (clusterSize <= 0 || recSize <= 0 || record < 0) return -1;
+		if (mftRuns == null || mftRuns.Count == 0) return -1;
+		long inMft = record * recSize;
+		foreach (var (lcn, count) in mftRuns)
+		{
+			if (lcn < 0 || count <= 0) continue;
+			long runBytes = count * (long)clusterSize;
+			if (inMft + recSize <= runBytes) return lcn * (long)clusterSize + inMft;
+			if (inMft < runBytes) return -1;   // a record straddling two extents is not one we can read in one piece
+			inMft -= runBytes;
+		}
+		return -1;
+	}
+
 	private static List<(long Lcn, long Count)> ReadMftRuns(VolumeReader vr, long mftByteOffset, int mftRecordSize, int bytesPerSector)
 	{
 		byte[] rec = vr.Read(mftByteOffset, mftRecordSize);
+		if (rec.Length < 4 || rec[0] != (byte)'F' || rec[1] != (byte)'I' || rec[2] != (byte)'L' || rec[3] != (byte)'E') return new List<(long Lcn, long Count)>();   // not an MFT record: no runs to believe
 		ApplyFixup(rec, 0, mftRecordSize, bytesPerSector);
 		int attrOff = BitConverter.ToUInt16(rec, 0x14);
 		int guard = 0;
@@ -547,7 +575,7 @@ public partial class MainWindow
 			f.Path = ResolvePath(parent, dirNames) + f.Name;
 			result.Files.Add(f);
 		}
-		AnnotateNtfsHealth(vr, mftByteOffset, recSize, bytesPerSector, clusterSize, result.Files);
+		AnnotateNtfsHealth(vr, mftByteOffset, recSize, bytesPerSector, clusterSize, result.Files, mftRuns);
 		result.Files = result.Files
 			.GroupBy(f => f.Path + "|" + f.Size)
 			// Pick the BEST record in each duplicate group, not whichever the MFT happened to list first. Repeatedly
@@ -707,12 +735,14 @@ public partial class MainWindow
 
 	// NTFS: read the $Bitmap metafile (MFT entry 6) and check each deleted file's clusters — any now-allocated
 	// cluster means the data was partially reused, so the recoverability score drops honestly.
-	private void AnnotateNtfsHealth(VolumeReader vr, long mftByteOffset, int recSize, int bytesPerSector, int clusterSize, List<DeletedFile> files)
+	private void AnnotateNtfsHealth(VolumeReader vr, long mftByteOffset, int recSize, int bytesPerSector, int clusterSize, List<DeletedFile> files, List<(long Lcn, long Count)>? mftRuns = null)
 	{
 		byte[]? bm = null;
 		try
 		{
-			var runs = ReadMftRuns(vr, mftByteOffset + 6L * recSize, recSize, bytesPerSector); // entry 6 = $Bitmap
+			// Entry 6 is $Bitmap, and it lives wherever the MFT puts record 6: in a fragmented MFT that is not "6 records after the first cluster".
+			long bitmapRecord = MftRecordOffset(mftRuns, clusterSize, 6, recSize);
+			var runs = bitmapRecord >= 0 ? ReadMftRuns(vr, bitmapRecord, recSize, bytesPerSector) : new List<(long Lcn, long Count)>();
 			if (runs.Count > 0)
 			{
 				using var ms = new MemoryStream();
@@ -1220,7 +1250,7 @@ public partial class MainWindow
 		new Sig { Name = "SQLite database", Ext = ".sqlite", Header = new byte[]{0x53,0x51,0x4C,0x69,0x74,0x65,0x20,0x66,0x6F,0x72,0x6D,0x61,0x74,0x20,0x33,0x00}, Sqlite = true, MaxLen = 2048L<<20 },
 	};
 
-	private NtfsScanResult DeepScan(char letter, CancellationToken ct, Action<int> progress, long startOffset = 0, int startCount = 0, byte[]? expectedBootSig = null)
+	private NtfsScanResult DeepScan(char letter, CancellationToken ct, Action<int> progress, long startOffset = 0, int startCount = 0, byte[]? expectedBootSig = null, long carvedUntil = 0)
 	{
 		var result = new NtfsScanResult { Letter = letter };
 		var vr = OpenVolume(letter);
@@ -1239,7 +1269,7 @@ public partial class MainWindow
 			int maxHeader = CarveSigs.Max(s => s.Header.Length);
 			int count = startCount;
 			long lastPush = 0;
-			long skipUntil = 0; // absolute byte offset a prior carved file extends to — skip re-scanning its interior across 32 MB blocks
+			long skipUntil = carvedUntil; // absolute byte offset a prior carved file extends to — skip re-scanning its interior across 32 MB blocks
 			int deadBlocks = 0, badPieces = 0;
 			pos -= pos % block; // resume on a block boundary
 			while (pos < total && !stopRequested)
@@ -1331,7 +1361,7 @@ public partial class MainWindow
 	}
 
 	// Deep scan (carving) over a disk-image file instead of a live volume.
-	private NtfsScanResult DeepScanImage(string imagePath, CancellationToken ct, Action<int> progress, long startOffset = 0, int startCount = 0)
+	private NtfsScanResult DeepScanImage(string imagePath, CancellationToken ct, Action<int> progress, long startOffset = 0, int startCount = 0, long carvedUntil = 0)
 	{
 		var result = new NtfsScanResult { ImagePath = imagePath };
 		var vr = new VolumeReader(imagePath);
@@ -1343,7 +1373,7 @@ public partial class MainWindow
 			const int block = 32 << 20;
 			int maxHeader = CarveSigs.Max(s => s.Header.Length);
 			int count = startCount; long lastPush = 0;
-			long skipUntil = 0; // absolute byte offset a prior carved file extends to — skip re-scanning its interior across 32 MB blocks
+			long skipUntil = carvedUntil; // absolute byte offset a prior carved file extends to — skip re-scanning its interior across 32 MB blocks
 			pos -= pos % block;
 			while (pos < total && !stopRequested)
 			{

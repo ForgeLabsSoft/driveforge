@@ -271,7 +271,7 @@ public sealed class CarveBoundsTests
 		{
 			var w = new MainWindow();
 			var m = typeof(MainWindow).GetMethod("DeepScanImage", BindingFlags.NonPublic | BindingFlags.Instance)!;
-			object res = m.Invoke(w, new object?[] { p, CancellationToken.None, (Action<int>)(_ => { }), 0L, 0 })!;
+			object res = m.Invoke(w, new object?[] { p, CancellationToken.None, (Action<int>)(_ => { }), 0L, 0, 0L })!;
 			var files = (System.Collections.IEnumerable)res.GetType().GetField("Files")!.GetValue(res)!;
 			var list = new List<(string, long)>();
 			foreach (object f in files)
@@ -397,4 +397,47 @@ public sealed class HonestVerdictSourceTests
 		string c = Code;
 		Assert.DoesNotContain("catch { return f.Size; }", c);
 	}
+}
+
+public sealed class FragmentedMftAndResumeTests
+{
+	private static long Offset(System.Collections.Generic.List<(long, long)> runs, int cluster, long record, int rec) =>
+		(long)typeof(MainWindow).GetMethod("MftRecordOffset", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, new object?[] { runs, cluster, record, rec })!;
+
+	[Fact]
+	public void RecordSixInASecondExtentIsFoundThereNotAfterTheFirstCluster()
+	{
+		// one 4096-byte cluster = four 1024-byte records; the next extent is far away
+		var runs = new System.Collections.Generic.List<(long, long)> { (100, 1), (9000, 4) };
+		Assert.Equal(100L * 4096 + 3 * 1024, Offset(runs, 4096, 3, 1024));   // record 3 is the last one of the first extent
+		Assert.Equal(9000L * 4096 + 2 * 1024, Offset(runs, 4096, 6, 1024));  // record 6 is the 3rd record of the second extent (records 0-3 are in the first)
+	}
+
+	[Fact]
+	public void ARecordPastEveryExtentOrAStraddlingOneIsNotGuessedAt()
+	{
+		var runs = new System.Collections.Generic.List<(long, long)> { (100, 1) };
+		Assert.Equal(-1, Offset(runs, 4096, 6, 1024));
+		Assert.Equal(-1, Offset(new System.Collections.Generic.List<(long, long)>(), 4096, 0, 1024));
+		// 2048-byte records, 3 per 6000-byte extent boundary cannot arise on real volumes, but a record that crosses two extents must not be guessed
+		var odd = new System.Collections.Generic.List<(long, long)> { (100, 1), (500, 1) };
+		Assert.Equal(-1, Offset(odd, 4096, 1, 3000));   // bytes 3000..5999 cross the end of the first 4096-byte extent
+	}
+
+	[Fact]
+	public void TheEndOfAnEarlierCarvedFileSurvivesTheResume()
+	{
+		var m = typeof(MainWindow).GetMethod("CarvedUntil", BindingFlags.NonPublic | BindingFlags.Static)!;
+		var list = (System.Collections.IList)Activator.CreateInstance(typeof(System.Collections.Generic.List<>).MakeGenericType((typeof(MainWindow).Assembly.GetType("DriveForge.DeletedFile") ?? typeof(MainWindow).Assembly.GetType("DriveForge.MainWindow+DeletedFile"))!))!;
+		var t = (typeof(MainWindow).Assembly.GetType("DriveForge.DeletedFile") ?? typeof(MainWindow).Assembly.GetType("DriveForge.MainWindow+DeletedFile"))!;
+		void Set(object o, string name, object v) { var p = t.GetProperty(name); if (p != null) p.SetValue(o, v); else t.GetField(name)!.SetValue(o, v); }
+		object Make(bool carved, long at, long size) { object o = Activator.CreateInstance(t)!; Set(o, "Carved", carved); Set(o, "ByteOffset", at); Set(o, "Size", size); return o; }
+		list.Add(Make(true, 0, 100L << 20));            // a 100 MB file starting at zero
+		list.Add(Make(true, 40L << 20, 1L << 20));      // starts before the resume point, ends inside the first
+		list.Add(Make(true, 200L << 20, 5L << 20));     // starts after the resume point: not counted
+		list.Add(Make(false, 0, 999L << 20));           // not carved: not counted
+		Assert.Equal(100L << 20, (long)m.Invoke(null, new object[] { list, 32L << 20 })!);
+		Assert.Equal(0L, (long)m.Invoke(null, new object[] { list, 0L })!);   // resuming from zero: nothing precedes it
+	}
+
 }
