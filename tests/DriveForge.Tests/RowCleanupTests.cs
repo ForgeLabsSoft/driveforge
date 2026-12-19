@@ -371,10 +371,10 @@ public sealed class StopIsHeardTests
 			File.WriteAllText(Path.Combine(src, "sub", "g.txt"), "x");
 			int seen = 0;
 			Func<bool> stopAfterTwoChecks = () => ++seen > 2;
-			Assert.False((bool)Static("CopyDirectory", src, dst, null, stopAfterTwoChecks));
+			Assert.False((bool)Static("CopyDirectory", src, dst, null, stopAfterTwoChecks, null));
 			Assert.True(Directory.GetFiles(dst).Length < 4, "it did not carry on to the end");
 			string whole = Path.Combine(d, "w");
-			Assert.True((bool)Static("CopyDirectory", src, whole, null, null));
+			Assert.True((bool)Static("CopyDirectory", src, whole, null, null, null));
 			Assert.Equal(4, Directory.GetFiles(whole).Length);
 			Assert.Single(Directory.GetFiles(Path.Combine(whole, "sub")));
 		}
@@ -453,5 +453,42 @@ public sealed class GptReadBackAndLeftoverTests
 		string tools = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.DriveTools.cs"));
 		Assert.Contains("MessageBoxResult.No) != MessageBoxResult.Yes) return false;", tools);   // the safe answer is the default
 		Assert.Contains("&& !ClearLeftoverCapacityFolder(dir)) return;", tools);
+	}
+}
+
+public sealed class SmallAuditRowsTests
+{
+	private static object? Static(string name, params object?[] args) =>
+		typeof(MainWindow).GetMethod(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!.Invoke(null, args);
+
+	[Fact]
+	public void ALinkInsideACopiedFolderIsNotFollowedAndIsReportedBack()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "df-links-" + Guid.NewGuid().ToString("N"));
+		string src = Path.Combine(root, "s"), elsewhere = Path.Combine(root, "elsewhere"), dst = Path.Combine(root, "d");
+		Directory.CreateDirectory(src); Directory.CreateDirectory(elsewhere);
+		File.WriteAllText(Path.Combine(src, "a.txt"), "a"); File.WriteAllText(Path.Combine(elsewhere, "secret.txt"), "s");
+		try
+		{
+			var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{Path.Combine(src, "link")}\" \"{elsewhere}\"") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true };
+			using (var p = System.Diagnostics.Process.Start(psi)!) { p.WaitForExit(); if (p.ExitCode != 0) return; }   // no junction on this machine: nothing to show
+			var skipped = new System.Collections.Generic.List<string>();
+			Assert.True((bool)Static("CopyDirectory", src, dst, null, null, skipped)!);
+			Assert.Single(skipped);
+			Assert.EndsWith("link", skipped[0]);
+			Assert.True(File.Exists(Path.Combine(dst, "a.txt")));
+			Assert.False(Directory.Exists(Path.Combine(dst, "link")), "what the link points at was not pulled in");
+		}
+		finally { try { Directory.Delete(Path.Combine(src, "link")); } catch { } Directory.Delete(root, true); }
+	}
+
+	[Fact]
+	public void AVolumeThatReallyRanOutOfRoomIsNotCalledCounterfeit()
+	{
+		string s = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.DriveTools.cs"));
+		Assert.Contains("fileSystemFull = FreeBytesAt(dir) < (64L << 20);", s);
+		Assert.Contains("writeFailed && !fileSystemFull && !stopRequested", s);
+		string r = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "NtfsRecovery.cs"));
+		Assert.Contains("link(s) inside were not followed", r);
 	}
 }

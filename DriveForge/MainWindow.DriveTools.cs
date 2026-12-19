@@ -400,6 +400,7 @@ public partial class MainWindow
 		int fileIdx = 0;
 		bool writeFailed = false;
 		bool flushFailed = false;      // the device would not commit what it was given
+		bool fileSystemFull = false;   // the write stopped because the volume really ran out of room, not because the drive refused data
 		bool unverifiable = false;     // a test file could not be opened or read back: that is a failure of the test, not a pass
 		try
 		{
@@ -426,13 +427,19 @@ public partial class MainWindow
 				fileIdx++;
 			}
 		}
-		catch (IOException) { writeFailed = true; /* the drive refused data before the free space it reported; verify what we wrote */ }
+		catch (IOException)
+		{
+			writeFailed = true;   // the drive refused data before the free space it reported; verify what we wrote
+			// If the FILE SYSTEM itself is now out of room, the space went to something else (another program, a sync client) and the drive
+			// did nothing wrong. A counterfeit refuses data while the file system still believes there is plenty.
+			try { fileSystemFull = FreeBytesAt(dir) < (64L << 20); } catch { }
+		}
 
 		long written = globalOffset;
 		// The file system said `target` bytes were free and the drive refused data well short of that. A genuine drive
 		// takes what it reported (give or take file-system overhead); one that stops at its real size while claiming
 		// far more is the counterfeit this test exists to catch, so the early stop is a verdict, not a "real boundary".
-		bool stoppedShort = writeFailed && !stopRequested && written < target - Math.Max(256L * 1024 * 1024, target / 100);
+		bool stoppedShort = writeFailed && !fileSystemFull && !stopRequested && written < target - Math.Max(256L * 1024 * 1024, target / 100);
 		long verified = 0;
 		// Read the cap files back with FILE_FLAG_NO_BUFFERING so the bytes come from the ACTUAL flash, not the FS cache —
 		// a counterfeit drive that reports more capacity than it has would otherwise serve the just-written data from RAM

@@ -1947,7 +1947,7 @@ public partial class MainWindow
 	}
 
 	// True when the whole folder was copied, false when Stop ended it early.
-	internal static bool CopyDirectory(string src, string destDir, string? outputRoot = null, Func<bool>? stop = null)
+	internal static bool CopyDirectory(string src, string destDir, string? outputRoot = null, Func<bool>? stop = null, List<string>? skippedLinks = null)
 	{
 		Directory.CreateDirectory(destDir);
 		outputRoot ??= Path.TrimEndingDirectorySeparator(Path.GetFullPath(destDir));   // the folder the whole copy writes into, fixed at the top
@@ -1960,7 +1960,8 @@ public partial class MainWindow
 			string subFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sub));
 			if (string.Equals(subFull, outputRoot, StringComparison.OrdinalIgnoreCase) || subFull.StartsWith(outputRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
 			// A junction would pull in whatever it points at - possibly a whole drive, or itself.
-			if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) == 0 && !CopyDirectory(sub, Path.Combine(destDir, Path.GetFileName(sub)), outputRoot, stop)) return false;
+			if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0) { skippedLinks?.Add(sub); continue; }   // not followed (it could lead anywhere), and said so
+			if (!CopyDirectory(sub, Path.Combine(destDir, Path.GetFileName(sub)), outputRoot, stop, skippedLinks)) return false;
 		}
 		return true;
 	}
@@ -1978,7 +1979,13 @@ public partial class MainWindow
 		{
 			// A folder copy is complete or it throws — report the full size so the caller doesn't read 0 as "truncated".
 			// A Stop ends the copy early; the short length that comes back is how the caller sees it (0 for a folder cut short).
-			if (Directory.Exists(f.SourcePath)) return CopyDirectory(f.SourcePath, outPath, null, () => stopRequested) ? f.Size : 0;
+			if (Directory.Exists(f.SourcePath))
+			{
+				var links = new List<string>();
+				bool whole = CopyDirectory(f.SourcePath, outPath, null, () => stopRequested, links);
+				if (links.Count > 0) Log($"Recycle Bin folder copy: {links.Count} link(s) inside were not followed and are not in the copy (first: {links[0]}).");
+				return whole ? f.Size : 0;
+			}
 			CopyFileStoppable(f.SourcePath, outPath, false, () => stopRequested);
 			return new FileInfo(outPath).Length;   // if the copy cannot be measured it cannot be called a success: let the failure show
 		}

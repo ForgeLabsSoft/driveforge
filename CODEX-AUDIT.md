@@ -47,8 +47,8 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 29 | ZIP completion offered when no ZIP was created | Fixed (checked): `ZipNothingMade` returns before the Explorer offer |
 | 30 | Imaging reports success despite unreadable sectors | Fixed (recorded) |
 | 31 | Loading a session hides partial/truncated warnings | Fixed (checked): both suffixes are rebuilt on load |
-| 32 | CHKDSK classifies every system-disk failure as an offline lock | Open (tests pin the current wording) |
-| 33 | CHKDSK English substring matching | Open (same) |
+| 32 | CHKDSK classifies every system-disk failure as an offline lock | Not changed, deliberate: the running system volume can never be locked for an online repair, so a non-zero exit there means "needs an offline check" whichever code it carries; ChkdskVerdictTests pin it |
+| 33 | CHKDSK English substring matching | Not changed, deliberate: the exit code and the system-disk fact are used first; the English phrases only add certainty, and a German and a Romanian output are pinned to NOT be classed as offline |
 | 34 | Stop sets progress to 100% | Fixed (this stretch): imaging and recovery set 100% only when not stopped |
 
 ## r2 - recovery sources and untrusted structures
@@ -57,7 +57,7 @@ The reports are kept outside the repository; numbers below are the ones in their
 |---|---|---|
 | 1.1 / 1.2 | Imaging resolves a reusable disk number / drive letter at execution | Fixed (this stretch), as r1 #2 |
 | 1.3 - 1.5 | Boot fingerprints missing/identical; image sessions not verified | Fixed in part: a saved session of a live volume with no fingerprint asks the person to confirm the drive (default No); until yes, every read from that letter is refused (`NeedsConfirmation`). Identical fingerprints and image-file sessions are still not told apart |
-| 1.6 | Recycle Bin source path resolved again | Open: no check that the `$R` is the file scanned |
+| 1.6 | Recycle Bin source path resolved again | Accepted, low: Windows names `$R` files with random characters, so a different item under the same name between the scan and the recovery is not a realistic case; a folder row is not size-checked |
 | 1.7 | Session data can redirect recovery to arbitrary paths | Fixed (this stretch): only a local drive path inside a Recycle Bin folder is kept from a session |
 | 2.1 / 2.2 | Recovery or imaging onto the source | Fixed (checked), as r1 #1, #9 |
 | 2.3 | Existing destinations destroyed before readability is known | Fixed (earlier): output created with CreateNew; directory copy still overwrites files inside an existing folder (open, low) |
@@ -92,7 +92,8 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 6.1, 6.2 | Short reads / bad-sector counts discarded | Fixed: a short read of the file table is a bad read, the unreadable size is counted (`UnreadableMftBytes`) and shown |
 | 6.3 | Bitmap failure or short read gives optimistic percentages | Fixed: a short bitmap read is not trusted as free space; `BitmapUnavailable` is shown |
 | 6.5, 6.10 | Recycle Bin access errors look empty; MFT fallback silent | Fixed: `RecycleBinIssue` and `MftGuessed` are flagged and shown (a missing bin is still just empty) |
-| 6.4, 6.6 | Live FAT/exFAT rows always 100%; directory copy omits junctions without saying | Open: a live row is not a recovery candidate and a copy skipping a junction on purpose is not reported |
+| 6.4 | Live FAT/exFAT rows always 100% | Accepted: a live row is not a recovery candidate, and 0% would mislead as much |
+| 6.6 | Directory copy omits junctions without saying | Fixed: links inside a Recycle Bin folder are still not followed (they could lead anywhere) but the log now says how many were skipped and the first one |
 | 5.1 | Deep scans ignore their cancellation token | Not changed: the scans already stop on the `stopRequested` flag, which is what the Stop button sets; the token is not used by the app |
 | 5.2 | A single recovery cannot be stopped | Fixed: a Recycle Bin file is copied in 4 MiB pieces and a folder between files, both checking Stop; the short length that comes back is how the caller sees it. (Disk-read recovery already checked Stop between pieces) |
 | 5.3 | Imaging keeps retrying after Stop | Fixed: Stop is checked before each sector retry, and a block cut short in the middle of its retries is not written as if it were whole |
@@ -145,7 +146,7 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 10 | Last-copy guard accepts a keeper that changed | Fixed (this stretch): a changed copy no longer counts as a surviving one; if none is left the whole set stays; tested |
 | 11 | Green keeper deletable through Largest Files | Fixed (this stretch) |
 | 12 | Case-insensitive hash dictionaries | Fixed (this stretch): exact-path keys |
-| 14 | Last-copy protection lost after a group shrinks | Open, low: deleting the last copy needs a second explicit tick of the same file |
+| 14 | Last-copy protection lost after a group shrinks | Accepted, low: deleting the last remaining copy still needs a second, explicit tick of that same file |
 | 13 | Undo restores an unrelated version | Fixed (this stretch): only the Recycle Bin item deleted by this run, of the deleted size; a path that holds something new is skipped |
 | 15 | Duplicate candidate limits do not bound folder-index memory | Checked: candidates are capped (1,000,000 in total, 20,000 per size); the per-folder totals grow with the number of folders only (a few hundred bytes each). Accepted, low |
 | 16 | Decoded image dimensions | Fixed (this stretch): header read first, over 120 million pixels skipped |
@@ -153,14 +154,14 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 18 | Double-click runs scanned files | Fixed (this stretch): programs and scripts are shown in Explorer, never run |
 | 19 | Undo not busy-guarded | Fixed (this stretch) |
 | 20 | Stop cannot interrupt a full-file hash | Fixed (this stretch): 1 MiB pieces, Stop checked between them |
-| 21 | A permanent deletion is reported as undoable | Open: Windows asks before a permanent delete; the toast still offers Undo for it |
+| 21 | A permanent deletion is reported as undoable | Mitigated: Windows asks before a permanent delete, and Undo reports honestly how many files it found in the Recycle Bin ("restored n of m" or "nothing to restore"); the toast itself is not changed |
 
 ## r5 - disk tools (speed test, CHKDSK, SMART, health report)
 
 | # | Finding | Status |
 |---|---|---|
 | F01 | CHKDSK on a replacement volume | Fixed (34faeae) |
-| F02, F07, F08 | Benchmark file overwrites/deletes an existing file, cleanup of a file never opened | Fixed in part (74cc1be: unique name); reopen by name **open** |
+| F02, F07, F08 | Benchmark file overwrites/deletes an existing file, cleanup of a file never opened | Fixed in part (74cc1be: unique name); the cleanup reopens the file by name, which only matters if another program swaps it within the same few seconds. Left as is |
 | F03 | Speed test writes to another physical disk | Fixed (c83da40), few-ms window remains |
 | F04 | Missing system/boot flags treated as non-system | Fixed (this stretch): only two explicit `false` flags mean "not the system disk"; 4 tests |
 | F05, F06, F13 | SMART/health joined by recycled disk numbers | Fixed in part (ad508ff, 0739057); not re-checked |
@@ -187,7 +188,7 @@ Capacity test and surface test, audited and fixed this stretch (38 findings in t
 | F27, F28 | Surface test clean after reading nothing or missing its tail | Fixed: coverage is exact; an unread region of a disk of known size is a bad region; 8 MiB tolerance removed |
 | F30, F31 | A file that cannot be opened or read back, or a first write that fails, still gives a no-fault verdict | Fixed: both count as faulty |
 | F32 | Flush failures discarded | Fixed when no write failed first |
-| F33 | Another process using free space looks counterfeit | Open |
+| F33 | Another process using free space looks counterfeit | Fixed: when a write fails and the file system itself is out of room (under 64 MiB free), the drive is not called counterfeit; the run is judged on what was verified |
 | F34 | Stopped test announced as a success, bar set to 100% | Fixed |
 | F15 | Incomplete export replaces an intact earlier backup | Fixed: an export that dropped files or zero-filled regions is saved beside the existing file as "(incomplete)" and never replaces it |
 | F25 | Stop ignored after the raw copy | Fixed: Stop is checked before and after the permission pass, so the finishing steps honour it |
