@@ -437,6 +437,8 @@ public partial class MainWindow
 			["ImgChanged"] = "Il file immagine è cambiato dopo la selezione. Sull'unità non è stato scritto nulla.",
 			["HardLinkRefused"] = "Questo file ha più di un nome (collegamento fisico): sovrascriverlo qui svuoterebbe anche l'altro. Non è stato modificato nulla.",
 			["FillFolderExists"] = "Su questa unità esiste già una cartella chiamata {0} con file che non provengono da DriveForge. Non è stato scritto nulla. Spostala o rinominala, poi ripeti la cancellazione.",
+			["ZipIsSource"] = "Quel file è l'immagine del disco da cui stai recuperando. Scegli un altro nome, altrimenti l'immagine verrebbe sovrascritta.",
+			["ZipNothingMade"] = "Non è stato creato alcun file ZIP, perché nessun file è stato recuperato.",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

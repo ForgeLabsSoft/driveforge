@@ -434,6 +434,8 @@ public partial class MainWindow
 			["ImgChanged"] = "The image file changed after it was selected. Nothing was written to the drive.",
 			["HardLinkRefused"] = "This file has more than one name (a hard link), so overwriting it here would also empty the other one. Nothing was changed.",
 			["FillFolderExists"] = "A folder named {0} already exists on this drive and holds files that are not from DriveForge. Nothing was written. Move or rename it, then run the wipe again.",
+			["ZipIsSource"] = "That file is the disk image you are recovering from. Choose a different name, or the image would be overwritten.",
+			["ZipNothingMade"] = "No ZIP file was created, because no file could be recovered.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

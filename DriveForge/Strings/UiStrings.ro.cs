@@ -437,6 +437,8 @@ public partial class MainWindow
 			["ImgChanged"] = "Fișierul imagine s-a schimbat după ce a fost ales. Pe unitate nu s-a scris nimic.",
 			["HardLinkRefused"] = "Acest fișier are mai multe nume (legătură fizică), așa că suprascrierea lui aici ar goli și celălalt fișier. Nu s-a modificat nimic.",
 			["FillFolderExists"] = "Pe această unitate există deja un folder numit {0}, cu fișiere care nu sunt de la DriveForge. Nu s-a scris nimic. Mută-l sau redenumește-l, apoi repetă ștergerea.",
+			["ZipIsSource"] = "Acel fișier este imaginea de disc din care recuperezi. Alege alt nume, altfel imaginea ar fi suprascrisă.",
+			["ZipNothingMade"] = "Nu s-a creat niciun fișier ZIP, pentru că niciun fișier nu a putut fi recuperat.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

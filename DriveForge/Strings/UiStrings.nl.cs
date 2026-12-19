@@ -436,6 +436,8 @@ public partial class MainWindow
 			["ImgChanged"] = "Het image-bestand is gewijzigd nadat het was gekozen. Er is niets naar de schijf geschreven.",
 			["HardLinkRefused"] = "Dit bestand heeft meer dan één naam (harde koppeling); overschrijven zou ook het andere bestand legen. Er is niets gewijzigd.",
 			["FillFolderExists"] = "Op deze schijf bestaat al een map met de naam {0} met bestanden die niet van DriveForge zijn. Er is niets geschreven. Verplaats of hernoem de map en herhaal het wissen.",
+			["ZipIsSource"] = "Dat bestand is de schijfkopie waaruit u herstelt. Kies een andere naam, anders wordt de kopie overschreven.",
+			["ZipNothingMade"] = "Er is geen ZIP-bestand gemaakt, omdat er geen bestand kon worden hersteld.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

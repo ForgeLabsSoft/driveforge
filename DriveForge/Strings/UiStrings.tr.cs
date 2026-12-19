@@ -436,6 +436,8 @@ public partial class MainWindow
 			["ImgChanged"] = "Görüntü dosyası seçildikten sonra değişti. Sürücüye hiçbir şey yazılmadı.",
 			["HardLinkRefused"] = "Bu dosyanın birden fazla adı var (sabit bağlantı); burada üzerine yazmak diğerini de boşaltırdı. Hiçbir şey değiştirilmedi.",
 			["FillFolderExists"] = "Bu sürücüde {0} adlı ve DriveForge'a ait olmayan dosyalar içeren bir klasör zaten var. Hiçbir şey yazılmadı. Taşıyın veya yeniden adlandırın, sonra silmeyi yineleyin.",
+			["ZipIsSource"] = "Bu dosya, geri yüklediğiniz disk görüntüsüdür. Başka bir ad seçin, aksi halde görüntünün üzerine yazılır.",
+			["ZipNothingMade"] = "Hiçbir dosya kurtarılamadığı için ZIP dosyası oluşturulmadı.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

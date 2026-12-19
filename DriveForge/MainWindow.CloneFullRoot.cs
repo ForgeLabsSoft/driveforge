@@ -481,7 +481,8 @@ public partial class MainWindow
 				progressTotalGiB = Math.Max(0.5, verifyTotalBytes / 1073741824.0);
 				progressSpeedMb = 0.0; _speedWindow.Clear();   // verify is a new phase: its first ETA must not come from the copy speed
 				_progressBand = (74.0, 82.0); _checkingBytes = true;
-				await Task.Run(() => VerifyCloneContent(st.RealRoot, st.SourceRoot, IsNtfsCloneExcluded, out st.VerifyVerifiedFiles, out st.VerifyVerifiedBytes, out st.VerifyMismatches, out st.VerifyUnverifiable, st.VerifySamples, st.VerifyUnverifiableSamples, st.UseRawEngine));
+				await Task.Run(() => VerifyCloneContent(st.RealRoot, st.SourceRoot, IsNtfsCloneExcluded, out st.VerifyVerifiedFiles, out st.VerifyVerifiedBytes, out st.VerifyMismatches, out st.VerifyUnverifiable, st.VerifySamples, st.VerifyUnverifiableSamples, detectMissing: true,
+					sourceExclude: st.UseRawEngine ? null : WimlibCaptureExclusion()));
 				st.VerifyRan = !stopRequested && !internalOperationStopped;
 				Log(st.VerifyRan
 					? $"Content verification finished: {st.VerifyVerifiedFiles:N0} files OK ({FormatBytes(st.VerifyVerifiedBytes)}), {st.VerifyMismatches:N0} mismatches, {st.VerifyUnverifiable:N0} unverifiable (protected source files)."

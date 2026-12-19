@@ -437,6 +437,8 @@ public partial class MainWindow
 			["ImgChanged"] = "映像文件在选定后已更改。未向驱动器写入任何内容。",
 			["HardLinkRefused"] = "此文件有多个名称（硬链接），在此覆盖会同时清空另一个文件。未做任何更改。",
 			["FillFolderExists"] = "此驱动器上已存在名为 {0} 的文件夹，其中的文件不是 DriveForge 的。未写入任何内容。请移动或重命名后再重新擦除。",
+			["ZipIsSource"] = "该文件就是您正在恢复的磁盘映像。请选择其他名称，否则映像会被覆盖。",
+			["ZipNothingMade"] = "没有恢复出任何文件，因此未创建 ZIP 文件。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

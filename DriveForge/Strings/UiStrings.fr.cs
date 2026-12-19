@@ -437,6 +437,8 @@ public partial class MainWindow
 			["ImgChanged"] = "Le fichier image a changé après sa sélection. Rien n'a été écrit sur le lecteur.",
 			["HardLinkRefused"] = "Ce fichier a plusieurs noms (lien physique) : l'écraser ici viderait aussi l'autre. Rien n'a été modifié.",
 			["FillFolderExists"] = "Un dossier nommé {0} existe déjà sur ce lecteur et contient des fichiers qui ne viennent pas de DriveForge. Rien n'a été écrit. Déplacez-le ou renommez-le, puis relancez l'effacement.",
+			["ZipIsSource"] = "Ce fichier est l'image disque dont vous récupérez les données. Choisissez un autre nom, sinon l'image serait écrasée.",
+			["ZipNothingMade"] = "Aucun fichier ZIP n'a été créé, car aucun fichier n'a pu être récupéré.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

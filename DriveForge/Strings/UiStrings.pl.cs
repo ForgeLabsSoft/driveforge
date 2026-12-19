@@ -437,6 +437,8 @@ public partial class MainWindow
 			["ImgChanged"] = "Plik obrazu zmienił się po wybraniu. Na dysk nic nie zapisano.",
 			["HardLinkRefused"] = "Ten plik ma więcej niż jedną nazwę (twarde dowiązanie), więc nadpisanie go tutaj opróżniłoby też drugi. Nic nie zmieniono.",
 			["FillFolderExists"] = "Na tym dysku istnieje już folder o nazwie {0} z plikami, które nie pochodzą z DriveForge. Nic nie zapisano. Przenieś go lub zmień nazwę i powtórz czyszczenie.",
+			["ZipIsSource"] = "Ten plik jest obrazem dysku, z którego odzyskujesz dane. Wybierz inną nazwę, inaczej obraz zostałby nadpisany.",
+			["ZipNothingMade"] = "Nie utworzono pliku ZIP, ponieważ nie udało się odzyskać żadnego pliku.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

@@ -437,6 +437,8 @@ public partial class MainWindow
 			["ImgChanged"] = "File image berubah setelah dipilih. Tidak ada yang ditulis ke drive.",
 			["HardLinkRefused"] = "File ini memiliki lebih dari satu nama (hard link), sehingga menimpanya di sini juga akan mengosongkan yang lain. Tidak ada yang diubah.",
 			["FillFolderExists"] = "Sudah ada folder bernama {0} di drive ini yang berisi file bukan dari DriveForge. Tidak ada yang ditulis. Pindahkan atau ganti namanya, lalu ulangi penghapusan.",
+			["ZipIsSource"] = "File itu adalah citra disk yang sedang dipulihkan. Pilih nama lain, atau citra akan tertimpa.",
+			["ZipNothingMade"] = "File ZIP tidak dibuat, karena tidak ada file yang dapat dipulihkan.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

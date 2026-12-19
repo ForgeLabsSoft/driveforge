@@ -39,9 +39,35 @@ public partial class MainWindow
 	// a full byte-compare runs for boot-critical files + 1 in this many of the rest (catches corruption, far faster).
 	private const int ContentVerifySampleEvery = 8;
 
-	private void VerifyCloneContent(string targetRoot, string sourceRoot, Func<string, bool, bool>? shouldExclude,
-		out long verifiedFiles, out long verifiedBytes, out long mismatches, out long unverifiable, List<string> sampleMismatches, List<string> sampleUnverifiable, bool detectMissing)
+	/// <summary>
+	/// What the wimlib engine leaves out: the [ExclusionList] it was given, read back as patterns. The missing-file
+	/// check needs THIS list for the source side - the engine excludes more than <see cref="IsNtfsCloneExcluded"/>
+	/// (dev caches, antivirus data), and judging it by the shorter list would call correctly skipped files "missing".
+	/// '*' matches any run of characters, backslash included, which can only excuse more, never accuse more.
+	/// </summary>
+	private static Func<string, bool, bool> WimlibCaptureExclusion()
 	{
+		var patterns = new List<Regex>();
+		foreach (string raw in BuildCaptureConfig().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+		{
+			string line = raw.Trim();
+			if (line.Length == 0 || line.StartsWith("[", StringComparison.Ordinal) || line.StartsWith(";", StringComparison.Ordinal)) continue;
+			string regex = "^" + Regex.Escape(line).Replace("\\*", ".*").Replace("\\?", ".") + "$";
+			patterns.Add(new Regex(regex, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+		}
+		return (relativePath, isDirectory) =>
+		{
+			string path = "\\" + relativePath.Replace('/', '\\').TrimStart('\\');
+			foreach (Regex p in patterns) if (p.IsMatch(path)) return true;
+			return false;
+		};
+	}
+
+	private void VerifyCloneContent(string targetRoot, string sourceRoot, Func<string, bool, bool>? shouldExclude,
+		out long verifiedFiles, out long verifiedBytes, out long mismatches, out long unverifiable, List<string> sampleMismatches, List<string> sampleUnverifiable, bool detectMissing,
+		Func<string, bool, bool>? sourceExclude = null)
+	{
+		sourceExclude ??= shouldExclude;
 		verifiedFiles = 0;
 		verifiedBytes = 0;
 		mismatches = 0;
@@ -72,6 +98,7 @@ public partial class MainWindow
 						continue;
 					}
 					var targetFile = (FileInfo)entry;
+					bool bootCritical = false;
 					try
 					{
 						if (!File.Exists(sourcePath))
@@ -87,8 +114,8 @@ public partial class MainWindow
 							mismatches++;
 							AddSampleError(sampleMismatches, entry.FullName + " -> size differs from source");
 						}
-						else if ((IsBootCriticalVerifyPath(relativePath) || contentSampleIndex++ % ContentVerifySampleEvery == 0)
-							&& !FileContentMatches(sourcePath, entry.FullName, targetFile.Length))
+						else if (((bootCritical = IsBootCriticalVerifyPath(relativePath)) || contentSampleIndex++ % ContentVerifySampleEvery == 0)
+							&& !FileContentMatches(sourcePath, entry.FullName, targetFile.Length, wholeFile: bootCritical))
 						{
 							// Full byte-compare only for boot-critical files + a 1-in-N sample (the rest passed on size).
 							mismatches++;
@@ -144,10 +171,10 @@ public partial class MainWindow
 			}
 			// Detect entries MISSING from the target: the walk above is target-driven, so anything the copy engine
 			// dropped (present on the source snapshot, absent on the target) would be invisible. Enumerate the SOURCE
-			// side of this directory and flag every non-excluded entry that has no counterpart on the target. ONLY for
-			// the RAW engine: its copy-exclusion set is exactly this verify's `shouldExclude` (IsNtfsCloneExcluded). The
-			// wimlib engine excludes a SUPERSET (BuildCaptureConfig: .nuget/npm/pip/cargo caches + AV dirs), so a
-			// source-driven check there would false-flag correctly-excluded files as MISSING.
+			// side of this directory and flag every non-excluded entry that has no counterpart on the target. Each engine
+			// is judged by ITS OWN exclusion list: the raw engine by `shouldExclude` (IsNtfsCloneExcluded), the wimlib
+			// engine by what it was really told to skip (WimlibCaptureExclusion - a superset: dev caches, antivirus
+			// data), passed as `sourceExclude`. Judged by the shorter list, correctly skipped files would be "missing".
 			if (detectMissing)
 			try
 			{
@@ -157,7 +184,7 @@ public partial class MainWindow
 					if ((sEntry.Attributes & FileAttributes.ReparsePoint) != 0) continue;
 					bool sIsDir = (sEntry.Attributes & FileAttributes.Directory) != 0;
 					string sRel = GetRelativeNtfsPath(sourceRoot, sEntry.FullName);
-					if (shouldExclude != null && shouldExclude(sRel, sIsDir)) continue;
+					if (sourceExclude != null && sourceExclude(sRel, sIsDir)) continue;
 					string tPath = Path.Combine(currentTarget, sEntry.Name);
 					if (sIsDir ? !Directory.Exists(tPath) : !File.Exists(tPath))
 					{
@@ -182,13 +209,17 @@ public partial class MainWindow
 			|| p.IndexOf("bootmgfw.efi", StringComparison.OrdinalIgnoreCase) >= 0;
 	}
 
-	private static bool FileContentMatches(string sourcePath, string targetPath, long targetLength)
+	/// <summary>
+	/// <paramref name="wholeFile"/> reads every byte however large: a registry hive or a driver that is damaged
+	/// anywhere stops the clone booting, and three 4 MB windows over a 100 MB hive cannot promise otherwise.
+	/// </summary>
+	private static bool FileContentMatches(string sourcePath, string targetPath, long targetLength, bool wholeFile = false)
 	{
 		using var src = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1024 * 1024, FileOptions.SequentialScan);
 		using var dst = new FileStream(targetPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1024 * 1024, FileOptions.SequentialScan);
 		if (src.Length != dst.Length) return false;
 		long length = targetLength;
-		if (length <= ContentVerifyFullThreshold)
+		if (wholeFile || length <= ContentVerifyFullThreshold)
 			return RegionsEqual(src, dst, 0, length);
 		long mid = Math.Max(0, length / 2 - ContentVerifyRegionBytes / 2);
 		long lastStart = Math.Max(0, length - ContentVerifyRegionBytes);
@@ -213,7 +244,9 @@ public partial class MainWindow
 				int readB = ReadExactly(b, bufB, want);
 				if (readA != readB) return false;
 				if (!bufA.AsSpan(0, readA).SequenceEqual(bufB.AsSpan(0, readB))) return false;
-				if (readA < want) break; // reached EOF on both (sizes already equal)
+				// Both ended early with the same bytes: the sizes were equal a moment ago, so a file that now runs
+				// out before the region does has changed underfoot. That is not a match.
+				if (readA < want) return false;
 				remaining -= readA;
 			}
 			return true;

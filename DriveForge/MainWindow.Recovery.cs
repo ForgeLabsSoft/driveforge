@@ -399,7 +399,7 @@ public partial class MainWindow
 		int onDrive = _lastScan.Files.Count - del;
 		RecoverButton.IsEnabled = sel.Count > 0 && !isBusy;
 		string txt = sel.Count > 0
-			? string.Format(L("RfSelInfo"), sel.Count, FormatBytes(sel.Sum(f => f.Size)))
+			? string.Format(L("RfSelInfo"), sel.Count, FormatBytes(SaturatingSum(sel.Select(f => f.Size))))
 			: onDrive > 0 ? string.Format(L("RfSelDelOnDrive"), del, onDrive) : string.Format(L("RfSelDel"), del);
 		// A stopped deep scan searched only part of the drive. This runs on every selection change AND in the scan's
 		// finally, so it is the one place that reliably keeps the "partial — rest not searched" warning visible;
@@ -425,7 +425,7 @@ public partial class MainWindow
 		if (dlg.ShowDialog() != true) return;
 		string dest = dlg.FileName;
 		if (BlockedByFat32(dest, total)) return;
-		if (char.ToUpperInvariant(Path.GetPathRoot(dest)?.FirstOrDefault() ?? '\0') == letter)
+		if (IsOnVolumeOf(dest, letter))   // by VOLUME, so a folder mounted from the source is caught too
 		{ MessageBox.Show(L("RfImgDiffDrive"), L("RfImgTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 		try
 		{
@@ -513,8 +513,11 @@ public partial class MainWindow
 		// Compare PHYSICAL DISKS, not drive letters. The volume check in CreateImage_Click cannot see that D: and E:
 		// are two partitions of the same stick, and writing the image onto the drive being imaged grows the file into
 		// its own source: the read never reaches the end, and the disk fills up on the way.
-		if (PhysicalDiskOfPath(dest) == diskNumber)
+		int destDisk = PhysicalDiskOfPath(dest);
+		if (destDisk == diskNumber)
 		{ MessageBox.Show(L("RfImgDiffDrive"), L("RfImgTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+		// Unknown is not "different": a share or a mount that could not be traced must be confirmed, not waved through.
+		if (destDisk < 0 && MessageBox.Show(L("RfSameDiskUnsure"), L("RfImgTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
 		try
 		{
 			string? destRoot = Path.GetPathRoot(dest);
@@ -640,6 +643,7 @@ public partial class MainWindow
 		var f = RecoverGrid.SelectedItem as DeletedFile;
 		if (f == null || _lastScan == null)
 		{
+			_previewGen++;   // a read still in flight for the old selection must not paint after it was cleared
 			RecoverPreviewImage.Source = null;
 			if (RecHexText != null) RecHexText.Text = "";
 			if (RecPreviewHint != null) RecPreviewHint.Text = L("PreviewSelect");
@@ -664,7 +668,7 @@ public partial class MainWindow
 				if (text.Length > 800) text = text.Substring(0, 800) + "…";
 				if (RecPreviewHint != null) RecPreviewHint.Text = $"{f.Name}\n\n{text}";
 			}
-			catch { if (RecPreviewHint != null) RecPreviewHint.Text = L("PreviewFail"); }
+			catch { if (gen == _previewGen && RecPreviewHint != null) RecPreviewHint.Text = L("PreviewFail"); }
 			return;
 		}
 		if (!IsPreviewableImage(f.Name))
@@ -694,6 +698,7 @@ public partial class MainWindow
 		}
 		catch
 		{
+			if (gen != _previewGen) return;   // an older read failing late must not wipe the newer preview
 			RecoverPreviewImage.Source = null;
 			if (RecPreviewHint != null) RecPreviewHint.Text = L("PreviewFail");
 		}
@@ -718,14 +723,14 @@ public partial class MainWindow
 			}
 			catch { return Array.Empty<byte>(); }
 		}
-		if (f.Resident && f.ResidentData != null) return f.ResidentData;
+		if (f.Resident && f.ResidentData != null) return maxBytes >= 0 && f.ResidentData.Length > maxBytes ? f.ResidentData.AsSpan(0, maxBytes).ToArray() : f.ResidentData;
 		using var vr = OpenSource(g);
 		using var ms = new MemoryStream();
 		int cs = g.ClusterSize;
 		if (f.Carved)
 		{
 			long remaining = Math.Min(f.Size, maxBytes); long off = f.ByteOffset;
-			while (remaining > 0) { int chunk = (int)Math.Min(1 << 20, remaining); ms.Write(vr.Read(off, chunk), 0, chunk); off += chunk; remaining -= chunk; }
+			while (remaining > 0) { int chunk = (int)Math.Min(1 << 20, remaining); ms.Write(vr.Read(off, chunk), 0, chunk); off = checked(off + chunk); remaining -= chunk; }
 			return ms.ToArray();
 		}
 		if (f.ExFat)
@@ -737,7 +742,7 @@ public partial class MainWindow
 				ms.Write(vr.Read(g.DataAreaOffset + (cl - 2) * (long)cs, chunk), 0, chunk);
 				remaining -= chunk;
 				if (f.Contiguous) cl++;
-				else { long next = BitConverter.ToUInt32(vr.Read(g.FatOffset + cl * 4, 4), 0); if (next >= 0xFFFFFFF8 || next < 2) break; cl = next; }
+				else { long next = BitConverter.ToUInt32(vr.Read(g.FatOffset + cl * 4, 4), 0); if (next >= 0xFFFFFFF7 || next < 2) break; cl = next; }
 			}
 			return ms.ToArray();
 		}
@@ -745,8 +750,8 @@ public partial class MainWindow
 		foreach (var (lcn, count) in f.Runs)
 		{
 			if (rem <= 0 || lcn < 0) break;
-			long off = lcn * (long)cs, take = Math.Min(count * (long)cs, rem), pos = 0;
-			while (take > 0) { int chunk = (int)Math.Min(1 << 20, take); ms.Write(vr.Read(off + pos, chunk), 0, chunk); pos += chunk; take -= chunk; rem -= chunk; }
+			long off = checked(lcn * (long)cs), take = Math.Min(checked(count * (long)cs), rem), pos = 0;
+			while (take > 0) { int chunk = (int)Math.Min(1 << 20, take); ms.Write(vr.Read(checked(off + pos), chunk), 0, chunk); pos += chunk; take -= chunk; rem -= chunk; }
 		}
 		return ms.ToArray();
 	}
@@ -825,12 +830,14 @@ public partial class MainWindow
 		// Resolve the path's REAL volume, not just its drive letter: a destination under a mounted folder (e.g.
 		// C:\Mount\Data, where Data is a different volume) used to resolve to C:'s disk, so the same-disk check
 		// compared the wrong disks and stayed silent.
+		string? resolvedRoot = null;
 		try
 		{
 			var root = new StringBuilder(320);
 			if (GetVolumePathName(path, root, (uint)root.Capacity) && root.Length > 0)
 			{
 				string mountRoot = root.ToString();
+				resolvedRoot = mountRoot;
 				if (!mountRoot.EndsWith("\\")) mountRoot += "\\";
 				var guid = new StringBuilder(320);
 				if (GetVolumeNameForVolumeMountPoint(mountRoot, guid, (uint)guid.Capacity) && guid.Length > 0)
@@ -847,8 +854,13 @@ public partial class MainWindow
 			}
 		}
 		catch { }
+		// Falling back to the drive letter is only honest when the path IS that letter's own volume. A folder mounted
+		// from another volume (C:\Mount\Recovery) or a network share would otherwise be reported as C:'s disk - a
+		// confident wrong answer in place of "unknown", which is what the callers' fail-safe is built for.
 		char letter = char.ToUpperInvariant(Path.GetPathRoot(path)?.FirstOrDefault() ?? '\0');
-		return letter == '\0' ? -1 : PhysicalDiskOfVolume(letter);
+		if (letter < 'A' || letter > 'Z') return -1;
+		if (resolvedRoot != null && resolvedRoot.TrimEnd('\\').Length > 2) return -1;
+		return PhysicalDiskOfVolume(letter);
 	}
 
 	// Warns (with an override) if dest is on the SAME physical disk as the scanned source. Returns true only if the
@@ -1061,6 +1073,9 @@ public partial class MainWindow
 			string relDir = SanitizeRelativeDir(f.Path);
 			string targetDir = string.IsNullOrEmpty(relDir) ? outDir : Path.Combine(outDir, relDir);
 			try { Directory.CreateDirectory(targetDir); } catch { targetDir = outDir; }
+			// A junction or link already inside the chosen folder would carry the file to wherever it points - possibly
+			// the volume being recovered from, which the same-disk check never looked at. Keep it in the chosen folder.
+			if (!string.Equals(targetDir, outDir, StringComparison.OrdinalIgnoreCase) && CrossesReparsePoint(outDir, targetDir)) targetDir = outDir;
 			string safe = string.Concat((f.Name ?? "recovered").Split(Path.GetInvalidFileNameChars()));
 			if (string.IsNullOrWhiteSpace(safe)) safe = "recovered_" + i;
 			safe = MakeNonReservedFileName(safe);   // NUL/CON/AUX/PRN/COM1.../LPT1... open a DEVICE, not a file — prefix them
@@ -1161,20 +1176,24 @@ public partial class MainWindow
 		var dlg = new Microsoft.Win32.SaveFileDialog { Filter = L("RfFltZip") + " (*.zip)|*.zip", FileName = "DriveForge-recovered.zip", Title = L("RecoverZipTitle") };
 		if (dlg.ShowDialog(this) != true) return;
 		zipPath = dlg.FileName;
+		// A raw image opened as the source is picked from a list of all files, so "recovered.zip" can BE the image. The
+		// archive step deletes whatever sits at this path first - that would be the only complete copy of the disk.
+		if (!string.IsNullOrEmpty(_lastScan.ImagePath) && IsSameFile(_lastScan.ImagePath, zipPath))
+		{ MessageBox.Show(L("ZipIsSource"), L("RfFilesTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 		if (BlocksSamePhysicalDisk(zipPath)) return; // warn (with override) if writing onto the same physical disk
 
 		// The selection is staged to a temp folder beside the zip and then compressed, so the destination needs
 		// room for roughly the data twice (temp copy + zip). Warn before filling the drive.
 		try
 		{
-			long need = picked.Sum(f => Math.Max(0, f.Size));
+			long need = SaturatingSum(picked.Select(f => f.Size));
 			string root = Path.GetPathRoot(zipPath) ?? "";
 			if (!string.IsNullOrEmpty(root))
 			{
 				long free = new DriveInfo(root).AvailableFreeSpace;
-				if (free < need * 2)
+				if (free < SaturatingDouble(need))
 				{
-					if (MessageBox.Show(string.Format(L("RfZipMayNotFit"), FormatBytes(need), FormatBytes(need * 2), FormatBytes(free)),
+					if (MessageBox.Show(string.Format(L("RfZipMayNotFit"), FormatBytes(need), FormatBytes(SaturatingDouble(need)), FormatBytes(free)),
 							L("RfFilesTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK)
 						return;
 				}
@@ -1205,14 +1224,34 @@ public partial class MainWindow
 			// Partial files are real files on disk — archive them too, and report them separately from clean ones.
 			// Zip whatever was recovered EVEN IF the user hit Stop: the temp folder holds the only copies, and the
 			// finally deletes it — skipping the zip on stop would silently destroy every file recovered so far.
+			bool zipMade = false;
 			if (ok + partialCount > 0)
 			{
 				SetBusy(busy: true, L("RfZipCompress"));
-				await Task.Run(() => { if (File.Exists(zipPath)) File.Delete(zipPath); System.IO.Compression.ZipFile.CreateFromDirectory(temp, zipPath, System.IO.Compression.CompressionLevel.Optimal, false); });
+				// Built beside the target and moved over it only when complete: deleting the old archive first meant a full
+				// disk or a pulled cable in the middle left neither the old archive nor the new one.
+				string building = zipPath + ".dfnew";
+				try
+				{
+					await Task.Run(() =>
+					{
+						if (File.Exists(building)) File.Delete(building);
+						System.IO.Compression.ZipFile.CreateFromDirectory(temp, building, System.IO.Compression.CompressionLevel.Optimal, false);
+						File.Move(building, zipPath, overwrite: true);
+					});
+				}
+				catch { try { if (File.Exists(building)) File.Delete(building); } catch { } throw; }
+				zipMade = true;
 			}
-			ProgressBar.Value = 100.0;
+			ProgressBar.Value = stopped ? ProgressBar.Value : 100.0;
 			SetBusy(busy: false);
 			NotifyOperationDone(ok > 0);
+			if (!zipMade)
+			{
+				// Nothing was archived, so there is no file to show: pointing Explorer at the path would select an OLD archive.
+				MessageBox.Show(L("ZipNothingMade") + (fail > 0 ? string.Format(L("RfRecFailNote"), fail) : ""), L("RfFilesTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+				return;
+			}
 			if (MessageBox.Show(string.Format(L("RfZipDoneHead"), ok, picked.Count, zipPath)
 					+ (stopped && skipped > 0 ? string.Format(L("RfRecStoppedNote"), skipped) : "")
 					+ (emptyCount > 0 ? string.Format(L("RfRecEmptyNote"), emptyCount) : "")
@@ -1232,7 +1271,10 @@ public partial class MainWindow
 				NotifyOperationDone(false);
 				// The files were already recovered into temp; only the ZIP step failed (usually a full disk). Deleting
 				// temp in the finally would destroy the ONLY recovered copies — keep it and open it for the user.
-				keepTemp = ok + partialCount > 0 && Directory.Exists(temp); // count PARTIALS (real files on disk); failed outputs are already deleted
+				// Judged by what is IN the folder, not by the counters: those are only filled in when the copy step returns, so
+				// an error part-way through left them at zero and the finally below deleted every file already recovered.
+				// Failed outputs are deleted as they fail, so anything that is there is a real file.
+				keepTemp = Directory.Exists(temp) && Directory.EnumerateFileSystemEntries(temp).Any();
 				ShowError(L("RfZipFailed"), ex);
 				if (keepTemp) { try { Process.Start(new ProcessStartInfo(temp) { UseShellExecute = true }); } catch { } }
 			}
@@ -1250,6 +1292,11 @@ public partial class MainWindow
 		if (_lastScan == null || _lastScan.Files.Count == 0) { if (RecoverStatusText != null) RecoverStatusText.Text = L("SessionNothing"); return; }
 		var dlg = new Microsoft.Win32.SaveFileDialog { Filter = L("RfFltScan") + " (*.dfscan)|*.dfscan", FileName = "recovery-session.dfscan", Title = L("SessionSaveTitle") };
 		if (dlg.ShowDialog(this) != true) return;
+		// Saving over the opened disk image would destroy it; saving onto the scanned drive can overwrite the very
+		// deleted data the session is about. The second is a warning with an override, like every other write here.
+		if (!string.IsNullOrEmpty(_lastScan.ImagePath) && IsSameFile(_lastScan.ImagePath, dlg.FileName))
+		{ MessageBox.Show(L("ZipIsSource"), L("RfFilesTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+		if (BlocksSamePhysicalDisk(dlg.FileName)) return;
 		try { SaveSession(dlg.FileName); if (RecoverStatusText != null) RecoverStatusText.Text = string.Format(L("SessionSaved"), _lastScan.Files.Count); }
 		catch (Exception ex) { ShowError(L("RfSessionSaveFail"), ex); }
 	}
@@ -1273,7 +1320,9 @@ public partial class MainWindow
 			WatchRecoverRows(scan.Files);
 			PopulateRecoverTypes();
 			UpdateRecoverSelectionInfo();
-			if (RecoverStatusText != null) RecoverStatusText.Text = string.Format(L("SessionLoaded"), scan.Files.Count, string.IsNullOrEmpty(scan.ImagePath) ? scan.Letter + ":" : Path.GetFileName(scan.ImagePath));
+			if (RecoverStatusText != null) RecoverStatusText.Text = string.Format(L("SessionLoaded"), scan.Files.Count, string.IsNullOrEmpty(scan.ImagePath) ? scan.Letter + ":" : Path.GetFileName(scan.ImagePath))
+				+ (scan.DeepPartial ? " " + string.Format(L("RfDeepPartialSuffix"), FormatBytes(scan.ResumeOffset)) : "")
+				+ (scan.Truncated ? " " + string.Format(L("RfCappedSuffix"), MaxRecoverEntries) : "");
 		}
 		catch (Exception ex) { ShowError(L("RfSessionOpenFail"), ex); return; }
 
@@ -1323,6 +1372,7 @@ public partial class MainWindow
 			// take the grid to twice the cap the limit exists to enforce. Only take what still fits.
 			int room = Math.Max(0, MaxRecoverEntries - loaded.Files.Count);
 			var added = more.Files.Count > room ? more.Files.Take(room).ToList() : more.Files;
+			if (more.Files.Count > room || more.Truncated) loaded.Truncated = true;   // results were left out: say so
 			loaded.Files.AddRange(added);
 			loaded.ResumeOffset = more.ResumeOffset; loaded.DeepPartial = more.DeepPartial;
 			_lastScan = loaded;

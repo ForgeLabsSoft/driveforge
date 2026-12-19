@@ -1,0 +1,69 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace DriveForge;
+
+public partial class MainWindow
+{
+	/// <summary>Sum of sizes that cannot wrap or throw: a damaged record can claim any number, and a sum that
+	/// throws inside a selection handler takes the whole screen with it.</summary>
+	private static long SaturatingSum(IEnumerable<long> sizes)
+	{
+		long total = 0;
+		foreach (long size in sizes)
+		{
+			long s = Math.Max(0, size);
+			total = total > long.MaxValue - s ? long.MaxValue : total + s;
+		}
+		return total;
+	}
+
+	private static long SaturatingDouble(long value) => value > long.MaxValue / 2 ? long.MaxValue : value * 2;
+
+	private static bool IsSameFile(string a, string b)
+	{
+		try { return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase); }
+		catch { return false; }
+	}
+
+	/// <summary>True when <paramref name="path"/> lives on the volume behind drive <paramref name="letter"/> - including
+	/// through a folder mounted from it (C:\Mount\Damaged), which the drive letter of the path alone never shows.
+	/// When the volumes cannot be told apart this answers true: a refused save is cheaper than an image written
+	/// into its own source.</summary>
+	private static bool IsOnVolumeOf(string path, char letter)
+	{
+		try
+		{
+			var root = new StringBuilder(320);
+			var wanted = new StringBuilder(320);
+			var actual = new StringBuilder(320);
+			if (GetVolumePathName(path, root, (uint)root.Capacity)
+				&& GetVolumeNameForVolumeMountPoint(letter + ":\\", wanted, (uint)wanted.Capacity)
+				&& GetVolumeNameForVolumeMountPoint(root.ToString().EndsWith("\\") ? root.ToString() : root + "\\", actual, (uint)actual.Capacity))
+				return string.Equals(wanted.ToString(), actual.ToString(), StringComparison.OrdinalIgnoreCase);
+		}
+		catch { /* falls through to the letter comparison */ }
+		return char.ToUpperInvariant(Path.GetPathRoot(path)?.FirstOrDefault() ?? '\0') == char.ToUpperInvariant(letter);
+	}
+
+	/// <summary>True if any folder between <paramref name="root"/> and <paramref name="folder"/> is a junction or
+	/// symbolic link: writing through it lands somewhere the same-disk check never looked at.</summary>
+	private static bool CrossesReparsePoint(string root, string folder)
+	{
+		try
+		{
+			string stop = Path.GetFullPath(root).TrimEnd('\\');
+			var dir = new DirectoryInfo(Path.GetFullPath(folder));
+			while (dir != null && !string.Equals(dir.FullName.TrimEnd('\\'), stop, StringComparison.OrdinalIgnoreCase))
+			{
+				if (dir.Exists && (dir.Attributes & FileAttributes.ReparsePoint) != 0) return true;
+				dir = dir.Parent;
+			}
+			return false;
+		}
+		catch { return true; }
+	}
+}

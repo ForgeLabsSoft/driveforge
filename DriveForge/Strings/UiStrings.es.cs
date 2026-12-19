@@ -437,6 +437,8 @@ public partial class MainWindow
 			["ImgChanged"] = "El archivo de imagen cambió después de seleccionarlo. No se escribió nada en la unidad.",
 			["HardLinkRefused"] = "Este archivo tiene más de un nombre (vínculo físico), así que sobrescribirlo aquí vaciaría también el otro. No se cambió nada.",
 			["FillFolderExists"] = "Ya existe en esta unidad una carpeta llamada {0} con archivos que no son de DriveForge. No se escribió nada. Muévala o cámbiele el nombre y repita el borrado.",
+			["ZipIsSource"] = "Ese archivo es la imagen de disco desde la que se recupera. Elige otro nombre, o la imagen se sobrescribiría.",
+			["ZipNothingMade"] = "No se creó ningún archivo ZIP, porque no se pudo recuperar ningún archivo.",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

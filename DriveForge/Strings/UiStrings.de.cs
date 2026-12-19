@@ -437,6 +437,8 @@ public partial class MainWindow
 			["ImgChanged"] = "Die Abbilddatei wurde nach der Auswahl verändert. Es wurde nichts auf das Laufwerk geschrieben.",
 			["HardLinkRefused"] = "Diese Datei hat mehr als einen Namen (Hardlink); Überschreiben würde auch die andere Datei leeren. Es wurde nichts geändert.",
 			["FillFolderExists"] = "Auf diesem Laufwerk gibt es bereits einen Ordner namens {0} mit Dateien, die nicht von DriveForge stammen. Es wurde nichts geschrieben. Verschieben oder benennen Sie ihn um und wiederholen Sie das Löschen.",
+			["ZipIsSource"] = "Diese Datei ist das Datenträgerabbild, aus dem wiederhergestellt wird. Wählen Sie einen anderen Namen, sonst würde das Abbild überschrieben.",
+			["ZipNothingMade"] = "Es wurde keine ZIP-Datei erstellt, weil keine Datei wiederhergestellt werden konnte.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",
