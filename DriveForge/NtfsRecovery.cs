@@ -350,6 +350,37 @@ public partial class MainWindow
 		return consistent;
 	}
 
+	/// <summary>
+	/// Does an attribute of <paramref name="attrLen"/> bytes at <paramref name="attrOff"/> end inside the record that ends at
+	/// <paramref name="end"/>? Compared as <c>attrLen > end - attrOff</c>: the sum <c>attrOff + attrLen</c> wraps to a negative number for a
+	/// length near int.MaxValue, which then passed the old check and made the walk read before the buffer.
+	/// </summary>
+	/// <summary>
+	/// Keeps the MFT runs that lie inside a volume of <paramref name="volumeClusters"/> clusters and shortens the last one that would
+	/// run past the end; the total scanned never exceeds the volume. A volume size that is zero or negative (a damaged boot sector)
+	/// leaves the runs alone: the cap is for runs that contradict a size we can trust, and recovery on a damaged volume is the case it is for.
+	/// </summary>
+	internal static List<(long Lcn, long Count)> ClampMftRuns(List<(long Lcn, long Count)> runs, long volumeClusters)
+	{
+		if (volumeClusters <= 0) return runs;
+		var kept = new List<(long Lcn, long Count)>();
+		long total = 0;
+		foreach (var (lcn, count) in runs)
+		{
+			if (total >= volumeClusters) break;
+			long room = volumeClusters - total;
+			if (lcn >= 0 && lcn >= volumeClusters) continue;   // starts beyond the volume
+			long take = Math.Min(count, room);
+			if (lcn >= 0) take = Math.Min(take, volumeClusters - lcn);
+			if (take <= 0) continue;
+			kept.Add((lcn, take));
+			total += take;
+		}
+		return kept;
+	}
+
+	private static bool AttributeFits(int attrOff, int attrLen, int end) => attrLen > 0 && attrOff >= 0 && attrOff <= end && attrLen <= end - attrOff;
+
 	private static List<(long Lcn, long Count)> DecodeRuns(byte[] rec, int pos, int end)
 	{
 		var runs = new List<(long, long)>();
@@ -367,13 +398,21 @@ public partial class MainWindow
 			long count = 0;
 			for (int i = 0; i < lenBytes; i++) count |= (long)rec[pos + i] << (8 * i);
 			pos += lenBytes;
+			// A length of zero or one that has wrapped negative is corruption, not a run; stop here rather than build on it.
+			if (count <= 0) break;
 			if (offBytes == 0) { runs.Add((-1, count)); }
 			else
 			{
 				long delta = 0;
 				for (int i = 0; i < offBytes; i++) delta |= (long)rec[pos + i] << (8 * i);
 				if (offBytes < 8 && (rec[pos + offBytes - 1] & 0x80) != 0) delta |= -1L << (8 * offBytes);   // offBytes==8: the full 64-bit delta is already assembled, no sign-extend (and -1L<<64 would wrap to -1)
-				pos += offBytes; lcn += delta;
+				pos += offBytes;
+				// A negative position is not a SPARSE run (sparse is "no offset bytes"): it is a corrupt delta, and treating it as
+				// sparse made recovery write zeros for data that was never there. An overflowing sum is the same corruption.
+				long next;
+				try { next = checked(lcn + delta); } catch (OverflowException) { break; }
+				if (next < 0) break;
+				lcn = next;
 				runs.Add((lcn, count));
 			}
 		}
@@ -391,7 +430,7 @@ public partial class MainWindow
 			uint type = BitConverter.ToUInt32(rec, attrOff);
 			if (type == 0xFFFFFFFF) break;
 			int attrLen = BitConverter.ToInt32(rec, attrOff + 0x04);
-			if (attrLen <= 0 || attrOff + attrLen > rec.Length) break;   // don't overrun the record on a malformed attrLen
+			if (!AttributeFits(attrOff, attrLen, rec.Length)) break;   // don't overrun the record on a malformed attrLen
 			if (type == 0x80 && attrOff + 0x22 <= rec.Length && rec[attrOff + 0x08] != 0)   // bound the non-res flag + mapping-pairs-offset reads
 			{
 				int runOff = BitConverter.ToUInt16(rec, attrOff + 0x20);
@@ -423,6 +462,9 @@ public partial class MainWindow
 
 		long mftByteOffset = mftStartCluster * (long)clusterSize;
 		var mftRuns = ReadMftRuns(vr, mftByteOffset, recSize, bytesPerSector);
+		// The boot sector says how many sectors the volume has; a run that starts beyond it, or a count that would take the scan past
+		// it, is damage. Without this a single run count of 2^63 made the scan walk nonexistent clusters until it was cancelled.
+		mftRuns = ClampMftRuns(mftRuns, BitConverter.ToInt64(boot, 0x28) / sectorsPerCluster);
 		if (mftRuns.Count == 0) mftRuns.Add((mftStartCluster, 64)); // fallback
 
 		var result = new NtfsScanResult { Letter = letter, ClusterSize = clusterSize, BytesPerSector = bytesPerSector };
@@ -532,14 +574,14 @@ public partial class MainWindow
 			uint type = BitConverter.ToUInt32(buf, attrOff);
 			if (type == 0xFFFFFFFF) break;
 			int attrLen = BitConverter.ToInt32(buf, attrOff + 0x04);
-			if (attrLen <= 0 || attrOff + attrLen > end) break;
+			if (!AttributeFits(attrOff, attrLen, end)) break;
 			if (type == 0x30)
 			{
 				int c = attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14);
-				if (c + 0x42 <= buf.Length)
+				if (c + 0x42 <= attrOff + attrLen)
 				{
 					int nameLen = buf[c + 0x40]; int ns = buf[c + 0x41]; int nb = nameLen * 2;
-					if (c + 0x42 + nb <= buf.Length)
+					if (c + 0x42 + nb <= attrOff + attrLen)
 					{
 						string nm = Encoding.Unicode.GetString(buf, c + 0x42, nb);
 						int rank = ns == 1 || ns == 3 ? 3 : ns == 0 ? 2 : 1;
@@ -565,12 +607,13 @@ public partial class MainWindow
 			uint type = BitConverter.ToUInt32(buf, attrOff);
 			if (type == 0xFFFFFFFF) break;
 			int attrLen = BitConverter.ToInt32(buf, attrOff + 0x04);
-			if (attrLen <= 0 || attrOff + attrLen > end) break;
+			if (!AttributeFits(attrOff, attrLen, end)) break;
+			int attrEnd = attrOff + attrLen;   // every value below must lie inside THIS attribute, not merely inside the buffer
 
 			if (type == 0x10) // $STANDARD_INFORMATION → timestamps
 			{
 				int c = attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14);
-				if (c + 0x20 <= buf.Length)
+				if (c + 0x20 <= attrEnd)
 				{
 					var modified = FileTimeToDate(BitConverter.ToInt64(buf, c + 0x08));
 					if (modified.HasValue) df.ModifiedUtc = modified;
@@ -579,10 +622,10 @@ public partial class MainWindow
 			else if (type == 0x30) // $FILE_NAME
 			{
 				int c = attrOff + BitConverter.ToUInt16(buf, attrOff + 0x14);
-				if (c + 0x42 <= buf.Length)
+				if (c + 0x42 <= attrEnd)
 				{
 					int nameLen = buf[c + 0x40]; int ns = buf[c + 0x41]; int nb = nameLen * 2;
-					if (c + 0x42 + nb <= buf.Length)
+					if (c + 0x42 + nb <= attrEnd)
 					{
 						string nm = Encoding.Unicode.GetString(buf, c + 0x42, nb);
 						int rank = ns == 1 || ns == 3 ? 3 : ns == 0 ? 2 : 1;
@@ -603,7 +646,7 @@ public partial class MainWindow
 					// field on a torn MFT would otherwise pass and copy up to ~1 MB of the NEXT records' bytes into a
 					// bogus "notes.txt". Compute in LONG so a near-int.MaxValue `len` can't overflow c+len to a
 					// negative int that slips under the bound and then throws OutOfMemory on new byte[len].
-					if (len >= 0 && (long)c + len <= Math.Min((long)buf.Length, (long)end))
+					if (len >= 0 && (long)c + len <= Math.Min((long)buf.Length, (long)attrEnd))
 					{
 						df.Resident = true; df.ResidentData = new byte[len];
 						Array.Copy(buf, c, df.ResidentData, 0, len);
@@ -1829,7 +1872,8 @@ public partial class MainWindow
 		foreach (var (lcn, count) in f.Runs)
 		{
 			if (left <= 0) break;
-			long runBytes = count * clusterSize;
+			// A corrupt run count times the cluster size can wrap negative or past long; saturate instead of reading from nonsense.
+			long runBytes = count > long.MaxValue / clusterSize ? long.MaxValue : count * clusterSize;
 			if (lcn < 0)
 			{
 				long z = Math.Min(runBytes, left);
@@ -1837,7 +1881,9 @@ public partial class MainWindow
 				long rem = z; while (rem > 0) { int w = (int)Math.Min(zeros.Length, rem); outFs.Write(zeros, 0, w); rem -= w; }
 				written += z; left -= z; continue;
 			}
+			if (lcn > long.MaxValue / clusterSize) { left = 0; break; }   // the position does not exist: stop, never read from a wrapped offset
 			long off = lcn * (long)clusterSize, pos = 0, take = Math.Min(runBytes, left);
+			if (off > long.MaxValue - take) { left = 0; break; }
 			while (take > 0)
 			{
 				int chunk = (int)Math.Min(4L << 20, take);

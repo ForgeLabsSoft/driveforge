@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Text;
+using System.Threading;
+using Xunit;
+
+namespace DriveForge.Tests;
+
+/// <summary>
+/// Synthetic damaged MFT data against the NTFS parser. Recovery runs on volumes that are already damaged, so each case here
+/// is a record a bad sector could leave behind; none may crash the scan, read outside its attribute, or invent data.
+/// </summary>
+public sealed class NtfsParserBoundsTests
+{
+	private const BindingFlags All = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+
+	private static T Static<T>(string name, params object[] args) =>
+		(T)typeof(MainWindow).GetMethod(name, All)!.Invoke(null, args)!;
+
+	// ---- a minimal 1024-byte FILE record with a $FILE_NAME and an unnamed resident $DATA --------------------------------
+	private static byte[] MakeRecord(string name, byte[]? data, int nameAttrLen = -1, int dataAttrLen = -1, int dataValueLen = -1)
+	{
+		var r = new byte[1024];
+		Encoding.ASCII.GetBytes("FILE").CopyTo(r, 0);
+		BitConverter.GetBytes((ushort)0x38).CopyTo(r, 0x14);          // first attribute at 0x38
+		int pos = 0x38;
+
+		// $FILE_NAME (0x30), resident
+		byte[] nm = Encoding.Unicode.GetBytes(name);
+		int fnValueLen = 0x42 + nm.Length;
+		int fnLen = (0x18 + fnValueLen + 7) & ~7;
+		BitConverter.GetBytes(0x30u).CopyTo(r, pos);
+		BitConverter.GetBytes(nameAttrLen >= 0 ? nameAttrLen : fnLen).CopyTo(r, pos + 4);
+		BitConverter.GetBytes(fnValueLen).CopyTo(r, pos + 0x10);
+		BitConverter.GetBytes((ushort)0x18).CopyTo(r, pos + 0x14);
+		int c = pos + 0x18;
+		BitConverter.GetBytes(5L).CopyTo(r, c);                         // parent = root
+		r[c + 0x40] = (byte)name.Length; r[c + 0x41] = 1;                // Win32 namespace
+		nm.CopyTo(r, c + 0x42);
+		pos += fnLen;
+
+		if (data != null)
+		{
+			int dLen = (0x18 + data.Length + 7) & ~7;
+			BitConverter.GetBytes(0x80u).CopyTo(r, pos);
+			BitConverter.GetBytes(dataAttrLen >= 0 ? dataAttrLen : dLen).CopyTo(r, pos + 4);
+			BitConverter.GetBytes(dataValueLen >= 0 ? dataValueLen : data.Length).CopyTo(r, pos + 0x10);
+			BitConverter.GetBytes((ushort)0x18).CopyTo(r, pos + 0x14);
+			data.CopyTo(r, pos + 0x18);
+			pos += dLen;
+		}
+		BitConverter.GetBytes(0xFFFFFFFFu).CopyTo(r, pos);
+		return r;
+	}
+
+	private static (DeletedFileView? File, long Parent) Parse(byte[] rec)
+	{
+		var window = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
+		var m = typeof(MainWindow).GetMethod("ParseDeletedRecord", All)!;
+		var args = new object?[] { rec, 0, rec.Length, 0L };
+		object? df = m.Invoke(window, args);
+		return (df == null ? null : new DeletedFileView(df), (long)args[3]!);
+	}
+
+	private sealed class DeletedFileView
+	{
+		private readonly object _o;
+		internal DeletedFileView(object o) { _o = o; }
+		internal string Name => (string)_o.GetType().GetProperty("Name")!.GetValue(_o)!;
+		internal bool Resident => (bool)_o.GetType().GetField("Resident")!.GetValue(_o)!;
+		internal byte[]? Data => (byte[]?)_o.GetType().GetField("ResidentData")!.GetValue(_o);
+		internal long Size => (long)_o.GetType().GetProperty("Size")!.GetValue(_o)!;
+	}
+
+	[Fact]
+	public void AWellFormedRecordIsStillReadWithItsNameAndItsData()
+	{
+		var (f, parent) = Parse(MakeRecord("notes.txt", Encoding.ASCII.GetBytes("hello")));
+		Assert.Equal("notes.txt", f!.Name);
+		Assert.Equal(5, parent);
+		Assert.True(f.Resident);
+		Assert.Equal("hello", Encoding.ASCII.GetString(f.Data!));
+	}
+
+	[Fact]
+	public void AnAttributeLengthNearIntMaxEndsTheWalkInsteadOfWrappingNegative()
+	{
+		// attrOff + attrLen overflows int to a negative number, which used to pass "attrOff + attrLen > end".
+		var rec = MakeRecord("a.txt", Encoding.ASCII.GetBytes("x"), nameAttrLen: int.MaxValue - 4);
+		var ex = Record.Exception(() => Parse(rec));
+		Assert.Null(ex);
+		Assert.False(Static<bool>("AttributeFits", 0x38, int.MaxValue - 4, 1024));
+		Assert.False(Static<bool>("AttributeFits", 0x38, -1, 1024));
+		Assert.True(Static<bool>("AttributeFits", 0x38, 0x70, 1024));
+	}
+
+	[Fact]
+	public void AResidentValueCannotReachIntoTheNextAttribute()
+	{
+		// The value claims 200 bytes but its attribute is only 0x20 long: the rest would be the bytes of whatever follows.
+		var rec = MakeRecord("a.txt", Encoding.ASCII.GetBytes("12345678"), dataAttrLen: 0x20, dataValueLen: 200);
+		var (f, _) = Parse(rec);
+		Assert.True(f == null || f.Data == null || f.Data.Length <= 8, "the recovered value must not extend past its own attribute");
+	}
+
+	[Fact]
+	public void ANameLongerThanItsAttributeIsNotReadFromTheBytesAfterIt()
+	{
+		// the name length byte claims 100 characters in an attribute that holds 2
+		var rec = MakeRecord("ab", null);
+		int c = 0x38 + 0x18;
+		rec[c + 0x40] = 100;
+		var (f, _) = Parse(rec);
+		Assert.True(f == null || f.Name.Length <= 2, "a name must come from inside its own attribute");
+	}
+
+	// ---- the run decoder ----------------------------------------------------------------------------------------------
+	private static List<(long Lcn, long Count)> Decode(params byte[] runs)
+	{
+		var rec = new byte[runs.Length + 8];
+		runs.CopyTo(rec, 0);
+		return Static<List<(long Lcn, long Count)>>("DecodeRuns", rec, 0, rec.Length);
+	}
+
+	[Fact]
+	public void AnOrdinaryRunIsDecoded() =>
+		Assert.Equal(new[] { (100L, 8L) }, Decode(0x11, 0x08, 0x64, 0x00).ToArray());
+
+	[Fact]
+	public void ASparseRunHasNoOffsetBytes() =>
+		Assert.Equal(new[] { (-1L, 16L) }, Decode(0x01, 0x10, 0x00).ToArray());
+
+	[Fact]
+	public void ADeltaThatDrivesThePositionNegativeIsCorruptionAndNotASparseRun()
+	{
+		// run 1 at LCN 10, then a delta of -50: a real file cannot start before the volume
+		var runs = Decode(0x11, 0x04, 0x0A, 0x11, 0x04, 0xCE, 0x00);
+		Assert.Equal(new[] { (10L, 4L) }, runs.ToArray());
+		Assert.DoesNotContain(runs, r => r.Lcn < 0);
+	}
+
+	[Fact]
+	public void AZeroLengthRunStopsTheDecoding() =>
+		Assert.Empty(Decode(0x11, 0x00, 0x05, 0x00));
+
+	[Fact]
+	public void ACountWithTheTopBitSetIsNotANegativeRun() =>
+		Assert.Empty(Decode(0x18, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x01, 0x00));
+
+	// ---- MFT runs against the volume ----------------------------------------------------------------------------------
+	[Fact]
+	public void AnMftRunOfTwoToTheSixtyThreeClustersIsCutToTheVolume()
+	{
+		var runs = new List<(long Lcn, long Count)> { (4, long.MaxValue) };
+		var kept = MainWindowClamp(runs, 1000);
+		Assert.Equal(new[] { (4L, 996L) }, kept.ToArray());
+	}
+
+	[Fact]
+	public void ARunBeyondTheVolumeIsDropped() =>
+		Assert.Equal(new[] { (4L, 10L) }, MainWindowClamp(new() { (4, 10), (5000, 10) }, 1000).ToArray());
+
+	[Fact]
+	public void TheTotalScannedNeverExceedsTheVolume()
+	{
+		var kept = MainWindowClamp(new() { (0, 600), (600, 600) }, 1000);
+		long sum = 0; foreach (var k in kept) sum += k.Count;
+		Assert.Equal(1000, sum);
+	}
+
+	[Fact]
+	public void AVolumeSizeThatCannotBeTrustedLeavesTheRunsAlone()
+	{
+		var runs = new List<(long Lcn, long Count)> { (4, 9999) };
+		Assert.Equal(runs, MainWindowClamp(runs, 0));
+	}
+
+	private static List<(long Lcn, long Count)> MainWindowClamp(List<(long Lcn, long Count)> runs, long clusters) =>
+		MainWindow.ClampMftRuns(runs, clusters);
+}
