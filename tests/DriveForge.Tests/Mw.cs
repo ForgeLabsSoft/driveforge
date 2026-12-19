@@ -10,7 +10,7 @@ namespace DriveForge.Tests;
 /// Reflection gateway to MainWindow's private static helpers.
 ///
 /// Why reflection rather than widening `private` to `internal` (or extracting the helpers into their own class):
-/// the app is a single 15,000-line partial god-class that has been hand-verified. Making ~200 declarations internal,
+/// the app is one very large partial class that has been hand-verified. Making ~200 declarations internal,
 /// or moving them, is a large diff across working code purely for test ergonomics. Reflection buys the same coverage
 /// with a zero-line production diff.
 ///

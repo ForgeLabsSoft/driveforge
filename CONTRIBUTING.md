@@ -39,8 +39,9 @@ The output is `bin/Release/net10.0-windows/win-x64/publish/DriveForge.exe`
   re-verification (`VerifyTargetDiskUnchangedAsync`) intact, and default dialogs to the
   safe button. Test destructive changes only on a spare/test drive.
 - **No telemetry, no ads, no accounts.** Please don't add anything that phones home.
-- **Localization:** if you add user-facing text, add the key to the `en` (and ideally `ro`)
-  blocks in `Strings/UiStrings.<code>.cs`; other languages fall back to English.
+- **Localization:** if you add user-facing text, add the key with `.\tools\translations.ps1 add`, which writes it into
+  all 17 `Strings/UiStrings.<code>.cs` files at once; a language you give no text gets the English text as a placeholder,
+  and the tests fail if any language lacks the key. `.\tools\translations.ps1 todo` lists what is still English.
 - Coding style: `.cs` files use **tabs**; `MainWindow.xaml` uses spaces. Match the
   surrounding code.
 

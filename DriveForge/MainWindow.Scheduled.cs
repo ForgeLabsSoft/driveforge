@@ -50,7 +50,8 @@ public partial class MainWindow
 			L("MbSchedTitle"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
 		if (freq == MessageBoxResult.Cancel) return;
 		string exe = "";
-		try { exe = Process.GetCurrentProcess().MainModule?.FileName ?? ""; } catch { }
+		try { exe = Process.GetCurrentProcess().MainModule?.FileName ?? ""; }
+		catch (Exception ex) { LogOptionalFailure("scheduled-clone", "could not read the program's own path (" + ex.GetType().Name + ")"); }   // the check below tells the person
 		if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
 		{
 			MessageBox.Show(L("Mb002"), L("MbSchedTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation);
@@ -76,7 +77,7 @@ public partial class MainWindow
 		}
 		finally
 		{
-			try { File.Delete(xmlPath); } catch { }
+			try { File.Delete(xmlPath); } catch { }   // a leftover temp file is harmless and the next run uses a new name
 		}
 	}
 
@@ -92,12 +93,16 @@ public partial class MainWindow
 			// (Command / Arguments) are schema-fixed and locale-independent.
 			query = await RunProcessCaptureAsync("schtasks.exe", "/Query /TN " + QuoteArgument(ScheduledCloneDefinition.TaskName) + " /XML");
 		}
-		catch { return; } // no scheduled clone task → nothing to offer
+		catch { return; } // an absent task is the normal case on most installs: quiet, not logged
 		// The size and serial are in the same command line this parses, and they are what tells two drives of the same
 		// model apart. Reading only the name - and taking the FIRST match - is how this offer came to announce a 32 MB
 		// disk as "the drive your scheduled clone writes to" for a 1 GB schedule. The format lives in ScheduledCloneDefinition.
-		var request = ScheduledCloneDefinition.ReadFromTaskXml(query);
-		if (request == null) return;
+		var request = ScheduledCloneDefinition.Read(query, out string? problem);
+		if (request == null)
+		{
+			if (problem != null) LogOptionalFailure("scheduled-clone-offer", problem);   // a task exists but cannot be read: worth a line in the log
+			return;
+		}
 		string name = request.DiskName, serial = request.Serial;
 		long size = request.Size;
 		bool internalMode = request.InternalMode;

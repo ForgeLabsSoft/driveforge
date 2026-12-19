@@ -100,3 +100,40 @@ public sealed class ScheduledCloneDefinitionTests
 		Assert.Contains("HighestAvailable", daily);
 	}
 }
+
+public sealed class ScheduledCloneProblemTests
+{
+	[Fact]
+	public void AnAbsentTaskIsNotAProblem()
+	{
+		Assert.Null(ScheduledCloneDefinition.Read("   ", out string? problem));
+		Assert.Null(problem);
+	}
+
+	[Fact]
+	public void AnUnreadableDefinitionSaysSoWithoutQuotingItsText()
+	{
+		string text = "<Task><Command>--diskname=\"Secret Stick\" --diskserial=\"SN-123\"</Unclosed>";
+		Assert.Null(ScheduledCloneDefinition.Read(text, out string? problem));
+		Assert.NotNull(problem);
+		Assert.DoesNotContain("Secret", problem);
+		Assert.DoesNotContain("SN-123", problem);
+	}
+
+	[Fact]
+	public void AnotherTasksDefinitionIsReportedAsNotAClone()
+	{
+		string xml = ScheduledCloneDefinition.BuildTaskXml("a.exe", "--auto-backup --keep=3", true, "S-1", new System.DateTime(2026, 12, 19));
+		Assert.Null(ScheduledCloneDefinition.Read(xml, out string? problem));
+		Assert.NotNull(problem);
+	}
+
+	[Fact]
+	public void ACloneTaskHasNoProblem()
+	{
+		string xml = ScheduledCloneDefinition.BuildTaskXml("a.exe",
+			ScheduledCloneDefinition.FormatArguments(new ScheduledCloneRequest("Stick", "S1", 5, false)), true, "S-1", new System.DateTime(2026, 12, 19));
+		Assert.NotNull(ScheduledCloneDefinition.Read(xml, out string? problem));
+		Assert.Null(problem);
+	}
+}

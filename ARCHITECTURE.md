@@ -38,6 +38,18 @@ These are not conventions: tests fail when they are broken (`tests/DriveForge.Te
 7. **Docs match code.** The README's command-line options, the changelog heading, and the version in
    `AssemblyInfo`, winget and Scoop are checked against each other (`DocsTests`, `ReleaseTests`).
 
+## Swallowed failures
+
+A bare `catch { }` hides what went wrong, so every one belongs to one of three kinds and says which in a comment:
+
+| Kind | What the code does |
+|---|---|
+| An expected absence, or a cancel (no scheduled task, a file already gone) | Returns quietly; logging it would write a line at every start. |
+| An unexpected failure of an optional feature | Records it with `LogOptionalFailure(operation, problem)` and carries on. Give the kind of problem, never a path, a command line or a serial number. |
+| The failure of something the person asked for | Shows it (`ShowError`) and logs it. |
+
+The scheduled clone (`MainWindow.Scheduled.cs`) follows this; other files are brought over when they are next changed.
+
 ## Testing approach
 
 Most tests need no hardware or display. They are of three kinds:
@@ -65,6 +77,6 @@ taking its notes from the changelog. See "Cutting a release" in CONTRIBUTING.
   had "Verify cloned data after writing" switched off.
 - Chkdsk wording on non-English Windows is not recognized; those runs report "issues found" unless the exit code
   says otherwise.
-- `MainWindow.cs` is still the largest file (about 2,600 lines) and three flows exceed 200 lines (see
-  `LayoutTests.LongMethods`): the raw NTFS write, the VHDX export and the PC backup. They are straight sequences of
+- `MainWindow.cs` is still the largest file (the cap is in `LayoutTests`) and two flows exceed 200 lines (see
+  `LayoutTests.LongMethods`): the raw NTFS write and the VHDX export. They are straight sequences of
   steps with no tests of their own, so they are left as they are until a change needs them.

@@ -64,8 +64,16 @@ internal static class ScheduledCloneDefinition
 	/// are fixed whatever the Windows language is (the /V labels are translated, which once silently disabled the
 	/// startup offer on every non-English install).
 	/// </summary>
-	internal static ScheduledCloneRequest? ReadFromTaskXml(string xmlText)
+	internal static ScheduledCloneRequest? ReadFromTaskXml(string xmlText) => Read(xmlText, out _);
+
+	/// <summary>
+	/// Like <see cref="ReadFromTaskXml"/>, and says why when it finds nothing, for the session log. The reason never contains
+	/// the task's own text (it holds a drive's name and serial): only what kind of problem it was. Null when the text is
+	/// blank, which is an absent task and not a problem.
+	/// </summary>
+	internal static ScheduledCloneRequest? Read(string xmlText, out string? problem)
 	{
+		problem = null;
 		if (string.IsNullOrWhiteSpace(xmlText)) return null;
 		string cmd;
 		try
@@ -75,8 +83,10 @@ internal static class ScheduledCloneDefinition
 			var exec = xml.Descendants(ns + "Exec").FirstOrDefault();
 			cmd = ((exec?.Element(ns + "Command")?.Value ?? "") + " " + (exec?.Element(ns + "Arguments")?.Value ?? "")).Trim();
 		}
-		catch { return null; }
-		return ReadFromCommand(cmd);
+		catch (Exception) { problem = "the scheduled task's definition could not be read as XML"; return null; }
+		var request = ReadFromCommand(cmd);
+		if (request == null) problem = "the scheduled task is not a DriveForge clone that names a drive";
+		return request;
 	}
 
 	/// <summary>The request a command line describes, or null (see <see cref="ReadFromTaskXml"/>).</summary>

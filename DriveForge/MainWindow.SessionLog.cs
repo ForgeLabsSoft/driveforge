@@ -19,6 +19,18 @@ public partial class MainWindow
 	private static string SessionLogFolder => Path.Combine(
 		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DriveForge", "logs");
 
+	/// <summary>
+	/// How a swallowed failure is handled, in three kinds (see ARCHITECTURE.md): an EXPECTED absence or a cancel returns quietly;
+	/// an UNEXPECTED failure of an optional feature is recorded here and the program carries on; the failure of an operation
+	/// the person asked for is shown (ShowError) and logged. A missing scheduled task is the first kind and must not be logged
+	/// at every start. Give a stable <paramref name="operation"/> name and the KIND of problem, never the command line, a
+	/// path or a serial. Never throws.
+	/// </summary>
+	private void LogOptionalFailure(string operation, string problem)
+	{
+		try { Log(operation + ": " + problem); } catch { /* a log must not be what fails the feature */ }
+	}
+
 	/// <summary>Takes the line already redacted by Log. Never throws: a log must not be what fails an operation.</summary>
 	private void WriteSessionLog(string line)
 	{
