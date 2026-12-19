@@ -263,7 +263,7 @@ public partial class MainWindow
 	{
 		Log("Preflight: checking disk type, health, space, and speed.");
 		UpdateDiskSummary();
-		if (!speedResults.ContainsKey(disk.Number))
+		if (!speedResults.Contains(disk.Number))
 		{
 			await RunSpeedTestAsync(auto: true);
 		}

@@ -89,12 +89,9 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private readonly List<DiskItem> disks = new List<DiskItem>();
 
-	private readonly Dictionary<int, SpeedResult> speedResults = new Dictionary<int, SpeedResult>();
-	// Windows RECYCLES disk numbers when a removable drive is unplugged and another is inserted, so a number-keyed speed
-	// cache would hand the fast drive's measured MB/s — and its green "good for Windows To Go" verdict — to a slow stick
-	// that was never tested, and would even let the pre-flight skip measuring it. Remember which physical drive each
-	// cached result belongs to and drop it when the number starts pointing somewhere else.
-	private readonly Dictionary<int, string> speedResultIdentity = new Dictionary<int, string>();
+	// The measured speed of each drive, by disk number. Numbers are recycled when removable drives are swapped, so the cache
+	// keeps the drive's identity with each result and drops it when the number starts pointing somewhere else (DiskResultCache).
+	private readonly DiskResultCache<SpeedResult> speedResults = new();
 	private static string DiskIdentityKey(DiskItem d)
 	{
 		string serialText = (d.Serial ?? "").Trim();
@@ -604,7 +601,7 @@ public partial class MainWindow : Window, IComponentConnector
 	private string EstimateOperationTime(DiskItem disk, long bytes)
 	{
 		double mbps = 0;
-		if (speedResults.TryGetValue(disk.Number, out SpeedResult? sr) && sr.SequentialWriteMb > 1)
+		if (speedResults.TryGet(disk.Number, out SpeedResult? sr) && sr.SequentialWriteMb > 1)
 			mbps = sr.SequentialWriteMb;
 		bool measured = mbps > 1;
 		if (mbps <= 1) mbps = 60; // conservative default when no speed test yet
@@ -1066,16 +1063,7 @@ public partial class MainWindow : Window, IComponentConnector
 				_syncingDisk = false;
 				// Drop any cached speed result whose disk number no longer points at the drive it was measured on (numbers are
 				// recycled when removable drives are swapped) — otherwise the new drive inherits the old one's MB/s and verdict.
-				foreach (int cachedNumber in speedResults.Keys.ToList())
-				{
-					DiskItem? nowAt = disks.FirstOrDefault(d => d.Number == cachedNumber);
-					string wanted = speedResultIdentity.TryGetValue(cachedNumber, out string? id) ? id : "";
-					if (nowAt == null || !string.Equals(wanted, DiskIdentityKey(nowAt), StringComparison.OrdinalIgnoreCase))
-					{
-						speedResults.Remove(cachedNumber);
-						speedResultIdentity.Remove(cachedNumber);
-					}
-				}
+				speedResults.Prune(number => disks.FirstOrDefault(d => d.Number == number) is { } nowAt ? DiskIdentityKey(nowAt) : null);
 				// Same treatment for the cached health/SMART report: it holds reliability counters that feed the failure
 				// verdict, so it must never survive onto a different physical drive that inherited the same disk number.
 				if (_diagDisk != null)

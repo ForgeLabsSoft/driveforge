@@ -68,7 +68,7 @@ public partial class MainWindow
 	{
 		// Only trust a speed result that actually measured something. A 0 MB/s reading means the test could
 		// not run (e.g. no mounted volume on a system/unformatted disk) — that is NOT evidence the drive is slow.
-		if (speedResults.TryGetValue(disk.Number, out SpeedResult? value) && value.SequentialWriteMb > 0.5)
+		if (speedResults.TryGet(disk.Number, out SpeedResult? value) && value.SequentialWriteMb > 0.5)
 		{
 			return value.Rating != SpeedRating.Good;
 		}
@@ -90,7 +90,7 @@ public partial class MainWindow
 			return;
 		}
 		DiskSummaryText.Text = string.Format(L("DkRow"), diskItem.Number) + $": {diskItem.FriendlyName}\n{FormatBytes(diskItem.Size)} | {diskItem.BusType} | {diskItem.MediaType}";
-		if (speedResults.TryGetValue(diskItem.Number, out SpeedResult? value))
+		if (speedResults.TryGet(diskItem.Number, out SpeedResult? value))
 		{
 			SpeedSummaryText.Text = string.Format(L("DSpdSummary"), value.SequentialWriteMb.ToString("F1"), value.Random4KWriteMb.ToString("F1"));
 			RecommendationText.Text = value.Message;
@@ -413,7 +413,7 @@ public partial class MainWindow
 	// names, so nothing new is needed - the code simply never returned to them.
 	private void ShowSpeedFor(DiskItem? disk)
 	{
-		if (disk != null && speedResults.TryGetValue(disk.Number, out SpeedResult? cached))
+		if (disk != null && speedResults.TryGet(disk.Number, out SpeedResult? cached))
 			{ UpdateSpeedVisuals(cached); return; }
 		SequentialSpeedBar.Value = 0;
 		RandomSpeedBar.Value = 0;
@@ -1019,8 +1019,7 @@ public partial class MainWindow
 				if (LiveTestBar != null) { LiveTestBar.Value = p; LiveTestPercentText.Text = string.Format(L("LivePercent"), p); }
 			})));
 			StopLiveTest(success: true);
-			speedResults[disk.Number] = speedResult;
-			speedResultIdentity[disk.Number] = DiskIdentityKey(disk);   // so a swapped drive reusing this number can't inherit it
+			speedResults.Set(disk.Number, DiskIdentityKey(disk), speedResult);   // so a swapped drive reusing this number can't inherit it
 			UpdateDiskSummary();
 			UpdateSpeedVisuals(speedResult);
 			SetToolOutput(string.Format(L("DSpdReport"), disk.Number, disk.FriendlyName, speedResult.SequentialWriteMb.ToString("F1"), speedResult.Random4KWriteMb.ToString("F1"), speedResult.Message, BuildSpeedRecommendation(speedResult)));
