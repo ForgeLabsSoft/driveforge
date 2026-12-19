@@ -37,6 +37,9 @@ internal sealed class MoveJournal
 	public static string DefaultPath =>
 		System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DriveForge", "move-journal.json");
 
+	/// <summary>Sector 34 is the first a GPT can hand out (MBR, header and 32 sectors of entries come before it); an MBR partition starts later still.</summary>
+	internal const long MinPartitionStart = 34;
+
 	public int PercentDone => Sectors <= 0 ? 0 : (int)Math.Min(100, Done * 100 / Sectors);
 
 	/// <summary>Written to a temporary file, flushed to the device, then swapped in: a power cut leaves the old record or the new one, never half of one.</summary>
@@ -67,6 +70,11 @@ internal sealed class MoveJournal
 			if (j.Phase != "copy" && j.Phase != "table") return null;
 			if (j.DiskNumber < 0 || j.Src < 0 || j.Dst < 0 || j.Sectors <= 0 || j.Done < 0 || j.Done > j.Sectors) return null;
 			if (j.Src > long.MaxValue / 512 - j.Sectors || j.Dst > long.MaxValue / 512 - j.Sectors) return null;
+			// No partition starts inside the first sectors of a disk (the boot sector and the partition tables live there), so a record that
+			// copies to or from them is not a record of a partition move, whoever wrote it. And "all the data is in place" has to be true:
+			// a table-phase record that says nothing was copied would repoint a partition at sectors that were never filled.
+			if (j.Src < MinPartitionStart || j.Dst < MinPartitionStart) return null;
+			if (j.Phase == "table" && j.Done != j.Sectors) return null;
 			if (j.EntryIndex < 0 || j.EntryIndex > 128) return null;
 			if (j.Kind == "gpt" && (j.NewFirst < 0 || j.Count <= 0)) return null;
 			return j;
@@ -77,7 +85,10 @@ internal sealed class MoveJournal
 	public static void Delete(string? path = null)
 	{
 		path ??= DefaultPath;
-		try { if (File.Exists(path)) File.Delete(path); } catch { }
+		// A record that cannot be deleted (another program holds it open) would be offered again at the next start, after the layout may have
+		// changed. Emptying it does the same job: an empty file is not a record Load will trust.
+		try { if (File.Exists(path)) File.Delete(path); }
+		catch { try { File.WriteAllText(path, ""); } catch { } }
 		try { if (File.Exists(path + ".tmp")) File.Delete(path + ".tmp"); } catch { }
 	}
 }

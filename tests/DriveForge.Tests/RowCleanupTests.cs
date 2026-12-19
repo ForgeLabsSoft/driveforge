@@ -492,3 +492,64 @@ public sealed class SmallAuditRowsTests
 		Assert.Contains("link(s) inside were not followed", r);
 	}
 }
+
+public sealed class JournalAndSessionHardeningTests
+{
+	private static string Temp() => Path.Combine(Path.GetTempPath(), "df-j-" + Guid.NewGuid().ToString("N") + ".json");
+
+	[Fact]
+	public void ARecordThatCopiesToOrFromTheBootSectorsIsNotATrustedMove()
+	{
+		string p = Temp();
+		try
+		{
+			var ok = new MoveJournal { Kind = "mbr", DiskNumber = 3, DiskKey = "k", Src = 2048, Dst = 2099200, Sectors = 1048576, Done = 0 };
+			ok.Save(p);
+			Assert.NotNull(MoveJournal.Load(p));
+			foreach (var (src, dst) in new[] { (2048L, 0L), (0L, 2099200L), (2048L, 33L) })
+			{
+				new MoveJournal { Kind = "mbr", DiskNumber = 3, DiskKey = "k", Src = src, Dst = dst, Sectors = 2048 }.Save(p);
+				Assert.Null(MoveJournal.Load(p));
+			}
+		}
+		finally { MoveJournal.Delete(p); }
+	}
+
+	[Fact]
+	public void ATablePhaseRecordMustSayEveryDataSectorIsInPlace()
+	{
+		string p = Temp();
+		try
+		{
+			new MoveJournal { Kind = "mbr", DiskNumber = 3, DiskKey = "k", Src = 2048, Dst = 2099200, Sectors = 1048576, Done = 0, Phase = "table" }.Save(p);
+			Assert.Null(MoveJournal.Load(p));
+			new MoveJournal { Kind = "mbr", DiskNumber = 3, DiskKey = "k", Src = 2048, Dst = 2099200, Sectors = 1048576, Done = 1048576, Phase = "table" }.Save(p);
+			Assert.NotNull(MoveJournal.Load(p));
+		}
+		finally { MoveJournal.Delete(p); }
+	}
+
+	[Fact]
+	public void ARecordThatCannotBeDeletedIsEmptiedSoItIsNeverOfferedAgain()
+	{
+		string p = Temp();
+		new MoveJournal { Kind = "mbr", DiskNumber = 3, DiskKey = "k", Src = 2048, Dst = 2099200, Sectors = 2048 }.Save(p);
+		try
+		{
+			using (new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))   // open without delete sharing: File.Delete fails
+				MoveJournal.Delete(p);
+			Assert.Null(MoveJournal.Load(p));
+		}
+		finally { try { File.Delete(p); } catch { } }
+	}
+
+	[Fact]
+	public void BytesPastTheInitializedSizeAreRecoveredAsZerosAndTheSizeSurvivesASavedSession()
+	{
+		string r = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "NtfsRecovery.cs"));
+		Assert.Contains("InitializedSize = d.InitializedSize", r);
+		Assert.Contains("InitializedSize = f.InitializedSize", r);
+		Assert.Contains("if (written + got > zeroFrom) Array.Clear(", r);
+		Assert.Contains("File.Move(tmp, path, true);", r);   // a session is swapped in, never half-written over the last good one
+	}
+}

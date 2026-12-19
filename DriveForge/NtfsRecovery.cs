@@ -61,6 +61,8 @@ public partial class MainWindow
 		public bool ExFat;
 		public long FirstCluster;
 		public bool Contiguous;
+		/// <summary>NTFS initialized size: bytes from here to <see cref="Size"/> read back as zeros whatever the clusters still hold. -1 = not known.</summary>
+		public long InitializedSize = -1;
 		// Deep-scan (carving) payload: an absolute byte offset on the volume.
 		public bool Carved;
 		public long ByteOffset;
@@ -132,6 +134,7 @@ public partial class MainWindow
 		public bool ExFat { get; set; }
 		public long FirstCluster { get; set; }
 		public bool Contiguous { get; set; }
+		public long InitializedSize { get; set; } = -1;
 		public bool Carved { get; set; }
 		public long ByteOffset { get; set; }
 		// SourcePath is the ENTIRE recovery payload of a Recycle Bin row (recover = copy that $R file). Omitting it
@@ -200,10 +203,17 @@ public partial class MainWindow
 				Recoverable = f.Recoverable, Resident = f.Resident,
 				ResidentData = f.ResidentData != null ? Convert.ToBase64String(f.ResidentData) : "",
 				Runs = f.Runs.Select(r => new[] { r.Lcn, r.Count }).ToList(),
-				ExFat = f.ExFat, FirstCluster = f.FirstCluster, Contiguous = f.Contiguous, Carved = f.Carved, ByteOffset = f.ByteOffset,
+				InitializedSize = f.InitializedSize, ExFat = f.ExFat, FirstCluster = f.FirstCluster, Contiguous = f.Contiguous, Carved = f.Carved, ByteOffset = f.ByteOffset,
 				SourcePath = f.SourcePath, StatusKey = f.StatusKey, StatusKind = f.StatusKind, RecoverPercent = f.RecoverPercent,
 			});
-		File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(dto));
+		// Into a sibling first, then swapped in: a full disk or a crash halfway must not leave a half-written file where the last good session was.
+		string tmp = path + ".tmp";
+		try
+		{
+			File.WriteAllText(tmp, System.Text.Json.JsonSerializer.Serialize(dto));
+			File.Move(tmp, path, true);
+		}
+		catch { try { File.Delete(tmp); } catch { } throw; }
 	}
 
 	private const int MaxSessionRunsPerFile = 100_000;
@@ -240,7 +250,7 @@ public partial class MainWindow
 				ModifiedUtc = DateTime.TryParse(d.ModifiedUtc, null, System.Globalization.DateTimeStyles.RoundtripKind, out var dt) ? dt : null,
 				ModifiedText = d.ModifiedText, StatusKey = d.StatusKey ?? "", StatusText = d.Status ?? "", Recoverable = d.Recoverable, Resident = d.Resident,
 				ResidentData = string.IsNullOrEmpty(d.ResidentData) ? null : Convert.FromBase64String(d.ResidentData),
-				ExFat = d.ExFat, FirstCluster = d.FirstCluster, Contiguous = d.Contiguous, Carved = d.Carved, ByteOffset = d.ByteOffset,
+				InitializedSize = d.InitializedSize, ExFat = d.ExFat, FirstCluster = d.FirstCluster, Contiguous = d.Contiguous, Carved = d.Carved, ByteOffset = d.ByteOffset,
 				SourcePath = IsRecycleBinPath(d.SourcePath) ? d.SourcePath! : "", StatusKind = string.IsNullOrEmpty(d.StatusKind) ? "info" : d.StatusKind,
 				RecoverPercent = d.RecoverPercent,
 			};
@@ -729,6 +739,7 @@ public partial class MainWindow
 					int runOff = BitConverter.ToUInt16(buf, attrOff + 0x20);
 					df.Runs = DecodeRuns(buf, attrOff + runOff, attrOff + attrLen);
 					df.Size = real;
+					if (attrOff + 0x40 <= end) { long init = BitConverter.ToInt64(buf, attrOff + 0x38); if (init >= 0 && init < real) df.InitializedSize = init; }
 					bool sparse = df.Runs.Any(r => r.Lcn < 0);
 					df.Recoverable = !compEnc && df.Runs.Count > 0;
 					df.StatusKey = compEnc ? "RfStCompEnc" : sparse ? "RfStSparse" : df.Runs.Count > 1 ? "RfStFragmented" : "RfStOk";
@@ -2049,6 +2060,7 @@ public partial class MainWindow
 
 		// NTFS: walk data runs (absolute LCNs).
 		long left = f.Size, written = 0;
+		long zeroFrom = f.InitializedSize >= 0 && f.InitializedSize < f.Size ? f.InitializedSize : long.MaxValue;
 		foreach (var (lcn, count) in f.Runs)
 		{
 			if (left <= 0 || stopRequested) break;
@@ -2073,6 +2085,7 @@ public partial class MainWindow
 				int chunk = (int)Math.Min(4L << 20, take);
 				byte[] data = vr.Read(off + pos, chunk, out int got);
 				if (got <= 0) { left = 0; break; }          // unreadable cluster — stop rather than zero-pad
+				if (written + got > zeroFrom) Array.Clear(data, (int)Math.Max(0, Math.Min(got, zeroFrom - written)), got - (int)Math.Max(0, Math.Min(got, zeroFrom - written)));   // past the initialized size the file reads as zeros, not as what the cluster still holds
 				outFs.Write(data, 0, got);
 				sawData |= AnyNonZero(data, got);
 				pos += got; take -= got; written += got; left -= got;
