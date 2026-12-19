@@ -265,7 +265,7 @@ public partial class MainWindow
 		UpdateDiskSummary();
 		if (!speedResults.Contains(disk.Number))
 		{
-			await RunSpeedTestAsync(auto: true);
+			await RunSpeedTestAsync(auto: true, forDisk: disk);
 		}
 		if (!string.Equals(disk.HealthStatus, "Healthy", StringComparison.OrdinalIgnoreCase) && !string.Equals(disk.HealthStatus, "Unknown", StringComparison.OrdinalIgnoreCase))
 		{

@@ -72,7 +72,7 @@ internal static class DiskQuery
 				GetString(item, "OperationalStatus", "Unknown"),
 				item.GetProperty("Size").GetInt64(),
 				GetString(item, "PartitionStyle", "Unknown"),
-				GetBool(item, "IsBoot") || GetBool(item, "IsSystem"),
+				IsSystemDisk(item),
 				letters,
 				GetString(item, "SerialNumber", "").Trim(),
 				GetString(item, "DevicePath", "").Trim()));
@@ -90,6 +90,18 @@ internal static class DiskQuery
 	private static string GetString(JsonElement element, string name, string fallback) =>
 		!element.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null ? fallback : value.ToString();
 
-	private static bool GetBool(JsonElement element, string name) =>
-		element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
+	/// <summary>A disk is the system disk unless Windows said, in plain `false` on both flags, that it is not. A missing or null flag (a query that half-failed) is not a "no": the protections that keep the system disk safe depend on this answer.</summary>
+	private static bool IsSystemDisk(JsonElement item)
+	{
+		bool Known(string name, out bool value)
+		{
+			value = false;
+			if (!item.TryGetProperty(name, out var v)) return false;
+			if (v.ValueKind == JsonValueKind.True) { value = true; return true; }
+			return v.ValueKind == JsonValueKind.False;
+		}
+		bool boot = Known("IsBoot", out bool isBoot), system = Known("IsSystem", out bool isSystem);
+		return isBoot || isSystem || !boot || !system;
+	}
+
 }

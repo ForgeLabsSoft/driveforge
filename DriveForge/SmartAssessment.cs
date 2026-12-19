@@ -42,7 +42,7 @@ internal static class SmartAssessment
 		if (ruc > 0 || wuc > 0) { replace = true; reasons.Add(new SmartReason("PredReasonUncorrected", new object[] { Math.Max(ruc, 0), Math.Max(wuc, 0) })); }
 		if (wear >= 90) { replace = true; reasons.Add(new SmartReason("PredReasonWear", new object[] { wear })); }
 		else if (wear >= 70) { watch = true; reasons.Add(new SmartReason("PredReasonWear", new object[] { wear })); }
-		if (!replace && (rtot > 100 || wtot > 100)) { watch = true; reasons.Add(new SmartReason("PredReasonErrors", new object[] { Math.Max(rtot, 0) + Math.Max(wtot, 0) })); }
+		if (!replace && (rtot > 100 || wtot > 100)) { watch = true; reasons.Add(new SmartReason("PredReasonErrors", new object[] { long.MaxValue - Math.Max(wtot, 0) < Math.Max(rtot, 0) ? long.MaxValue : Math.Max(rtot, 0) + Math.Max(wtot, 0) })); }
 		if (temp >= 60) { watch = true; reasons.Add(new SmartReason("PredReasonTemp", new object[] { temp })); }
 
 		if (!anyData) return new SmartVerdict(-1, reasons);

@@ -149,12 +149,13 @@ The reports are kept outside the repository; numbers below are the ones in their
 | F01 | CHKDSK on a replacement volume | Fixed (34faeae) |
 | F02, F07, F08 | Benchmark file overwrites/deletes an existing file, cleanup of a file never opened | Fixed in part (74cc1be: unique name); reopen by name **open** |
 | F03 | Speed test writes to another physical disk | Fixed (c83da40), few-ms window remains |
-| F04 | Missing system/boot flags treated as non-system | **Open** |
+| F04 | Missing system/boot flags treated as non-system | Fixed (this stretch): only two explicit `false` flags mean "not the system disk"; 4 tests |
 | F05, F06, F13 | SMART/health joined by recycled disk numbers | Fixed in part (ad508ff, 0739057); not re-checked |
-| F09 | SMART error count overflow | Not checked |
-| F10, F11 | Generated scripts accept switches / embed raw input | Open |
-| F12 | Automatic speed test releases another operation's busy state | Not checked |
-| F14, F15 | SMART detail overwrites prediction; empty inventory gives success | Fixed in part (cf8553a) |
+| F09 | SMART error count overflow | Fixed (this stretch): saturating sum |
+| F10, F11 | Generated scripts accept switches / embed raw input | Fixed (this stretch): the three scripts accept only a drive letter; the check is run for real in tests |
+| F12, F13 | Automatic speed test releases another operation's busy state; result under another disk | Fixed (this stretch): a nested test borrows the busy state and the panel shows only the selected disk |
+| F14 | SMART detail overwrites prediction | Fixed in part (cf8553a); not re-checked |
+| F15 | Empty inventory gives success | Fixed (this stretch): "No drives were found ... not a clean result" |
 
 ## r6 - capacity test, export, boot test
 

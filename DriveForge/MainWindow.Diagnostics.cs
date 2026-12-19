@@ -29,6 +29,11 @@ namespace DriveForge;
 
 public partial class MainWindow
 {
+	/// <summary>
+	/// Batch lines that accept ONLY a drive letter (E or E:) from the prompt. Anything else - extra switches, a path, an ampersand - would otherwise be pasted into the commands below, so a scan-only script could be turned into a repair or run something else. `set DRIVE` prints the value without re-reading it as commands, which is what makes the check itself safe.
+	/// </summary>
+	internal const string DriveLetterCheckCmd = "set DRIVE| findstr /r /i /x \"DRIVE=[A-Z]: DRIVE=[A-Z]\" >nul || (echo Enter only a drive letter, for example E: & pause & exit /b 1)\r\nset \"DRIVE=%DRIVE:~0,1%:\"\r\n";
+
 	private string CreateDriveDiagnosticKit()
 	{
 		string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "DriveForge-Drive-Diagnostic-Kit-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
@@ -43,9 +48,9 @@ public partial class MainWindow
 			Directory.CreateDirectory(Path.Combine(root, folder));
 		}
 		File.WriteAllText(Path.Combine(root, "README.txt"), BuildDiagnosticKitReadme(), Encoding.UTF8);
-		File.WriteAllText(Path.Combine(root, "Benchmark", "run-basic-write-test.cmd"), "@echo off\r\necho This is a simple Windows write test. For a professional benchmark, use a dedicated third-party benchmark tool.\r\necho.\r\necho WARNING: this WRITES about 512 MB to the drive's free space. Do NOT run it on a drive you are trying to\r\necho recover deleted files from - the writes can overwrite the very data you want back.\r\necho.\r\nset /p DRIVE=Enter drive letter to test, for example E:\r\nif \"%DRIVE%\"==\"\" (echo No drive entered. & pause & exit /b 1)\r\nchoice /m \"Write about 512 MB of test data to %DRIVE%\"\r\nif errorlevel 2 exit /b 1\r\npowershell -NoProfile -Command \"$p='%DRIVE%\\driveforge-test-'+[guid]::NewGuid().ToString('N')+'.tmp'; $b=New-Object byte[] (1MB); (New-Object Random).NextBytes($b); $sw=[Diagnostics.Stopwatch]::StartNew(); $fs=[IO.File]::Open($p,[IO.FileMode]::CreateNew,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None); try { for($i=0;$i -lt 512;$i++){ $fs.Write($b,0,$b.Length) }; $fs.Flush($true) } finally { $fs.Close(); Remove-Item $p -Force -ErrorAction SilentlyContinue }; $sw.Stop(); '{0:N1} MB/s' -f (512/$sw.Elapsed.TotalSeconds)\"\r\npause\r\n", Encoding.ASCII);
-		File.WriteAllText(Path.Combine(root, "Surface Scan", "run-chkdsk-scan.cmd"), "@echo off\r\nset /p DRIVE=Enter drive letter to scan, for example E:\r\nif \"%DRIVE%\"==\"\" (echo No drive entered. & pause & exit /b 1)\r\nfsutil fsinfo volumeinfo %DRIVE% | find \"NTFS\" >nul && (chkdsk %DRIVE% /scan) || (chkdsk %DRIVE%)\r\npause\r\n", Encoding.ASCII);
-		File.WriteAllText(Path.Combine(root, "Repair Recovery", "run-chkdsk-repair.cmd"), "@echo off\r\necho WARNING: This can take a long time and may lock the drive.\r\nset /p DRIVE=Enter drive letter to repair, for example E:\r\nif \"%DRIVE%\"==\"\" (echo No drive entered. & pause & exit /b 1)\r\nchoice /m \"Run CHKDSK repair on %DRIVE%\"\r\nif errorlevel 2 exit /b 1\r\nchkdsk %DRIVE% /r /x\r\npause\r\n", Encoding.ASCII);
+		File.WriteAllText(Path.Combine(root, "Benchmark", "run-basic-write-test.cmd"), "@echo off\r\necho This is a simple Windows write test. For a professional benchmark, use a dedicated third-party benchmark tool.\r\necho.\r\necho WARNING: this WRITES about 512 MB to the drive's free space. Do NOT run it on a drive you are trying to\r\necho recover deleted files from - the writes can overwrite the very data you want back.\r\necho.\r\nset /p DRIVE=Enter drive letter to test, for example E:\r\nif \"%DRIVE%\"==\"\" (echo No drive entered. & pause & exit /b 1)\r\n" + DriveLetterCheckCmd + "choice /m \"Write about 512 MB of test data to %DRIVE%\"\r\nif errorlevel 2 exit /b 1\r\npowershell -NoProfile -Command \"$p='%DRIVE%\\driveforge-test-'+[guid]::NewGuid().ToString('N')+'.tmp'; $b=New-Object byte[] (1MB); (New-Object Random).NextBytes($b); $sw=[Diagnostics.Stopwatch]::StartNew(); $fs=[IO.File]::Open($p,[IO.FileMode]::CreateNew,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None); try { for($i=0;$i -lt 512;$i++){ $fs.Write($b,0,$b.Length) }; $fs.Flush($true) } finally { $fs.Close(); Remove-Item $p -Force -ErrorAction SilentlyContinue }; $sw.Stop(); '{0:N1} MB/s' -f (512/$sw.Elapsed.TotalSeconds)\"\r\npause\r\n", Encoding.ASCII);
+		File.WriteAllText(Path.Combine(root, "Surface Scan", "run-chkdsk-scan.cmd"), "@echo off\r\nset /p DRIVE=Enter drive letter to scan, for example E:\r\nif \"%DRIVE%\"==\"\" (echo No drive entered. & pause & exit /b 1)\r\n" + DriveLetterCheckCmd + "fsutil fsinfo volumeinfo %DRIVE% | find \"NTFS\" >nul && (chkdsk %DRIVE% /scan) || (chkdsk %DRIVE%)\r\npause\r\n", Encoding.ASCII);
+		File.WriteAllText(Path.Combine(root, "Repair Recovery", "run-chkdsk-repair.cmd"), "@echo off\r\necho WARNING: This can take a long time and may lock the drive.\r\nset /p DRIVE=Enter drive letter to repair, for example E:\r\nif \"%DRIVE%\"==\"\" (echo No drive entered. & pause & exit /b 1)\r\n" + DriveLetterCheckCmd + "choice /m \"Run CHKDSK repair on %DRIVE%\"\r\nif errorlevel 2 exit /b 1\r\nchkdsk %DRIVE% /r /x\r\npause\r\n", Encoding.ASCII);
 		return root;
 	}
 
@@ -992,10 +997,13 @@ public partial class MainWindow
 		StopButton_Click(sender, e);
 	}
 
-	private async Task RunSpeedTestAsync(bool auto)
+	private async Task RunSpeedTestAsync(bool auto, DiskItem? forDisk = null)
 	{
+		// An operation that is already running owns the busy state, the clock, the bar and the Stop flag; a test started inside it
+		// borrows them and must hand them back untouched (releasing busy in the finally below ended the OUTER operation's guard).
+		bool nested = isBusy;
 		object selectedItem = DiskBox.SelectedItem;
-		DiskItem? disk = selectedItem as DiskItem;
+		DiskItem? disk = forDisk ?? selectedItem as DiskItem;   // the disk the caller means, not whatever is highlighted by now
 		// Speed test is safe on the running-system disk (it writes a small temp benchmark file to free space and
 		// deletes it), so it is allowed there — only whole-disk-destructive operations block IsSystem.
 		if (disk is null)
@@ -1028,22 +1036,21 @@ public partial class MainWindow
 		}
 		try
 		{
-			stopRequested = false; isPaused = false;
-			SetBusy(busy: true, auto ? L("DSpdBusyAuto") : L("DSpdBusyManual"));
+			if (!nested) { stopRequested = false; isPaused = false; }
+			if (!nested) SetBusy(busy: true, auto ? L("DSpdBusyAuto") : L("DSpdBusyManual"));
 			SetToolStatus(auto ? L("DSpdRunAuto") : L("DSpdRunManual"));
 			StartLiveTest(L("LiveSpeedTest"));
-			ProgressBar.Value = 0.0; progressTotalGiB = 0.0; progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
-			operationStopwatch.Restart(); operationTimer.Start();
+			if (!nested) { ProgressBar.Value = 0.0; progressTotalGiB = 0.0; progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear(); operationStopwatch.Restart(); operationTimer.Start(); }
 			SpeedResult speedResult = await Task.Run(() => MeasureDiskSpeed(disk, pinnedLetter, p => Dispatcher.Invoke(() =>
 			{
 				liveTestTimer?.Stop(); // real progress takes over from the animated placeholder
-				ProgressBar.Value = p; // mirror onto the global bar so the bottom Elapsed/ETA line works
+				if (!nested) ProgressBar.Value = p; // mirror onto the global bar so the bottom Elapsed/ETA line works
 				if (LiveTestBar != null) { LiveTestBar.Value = p; LiveTestPercentText.Text = string.Format(L("LivePercent"), p); }
 			})));
 			StopLiveTest(success: true);
 			speedResults.Set(disk.Number, DiskIdentityKey(disk), speedResult);   // so a swapped drive reusing this number can't inherit it
 			UpdateDiskSummary();
-			UpdateSpeedVisuals(speedResult);
+			if (ReferenceEquals(DiskBox.SelectedItem, disk)) 			UpdateSpeedVisuals(speedResult);   // the panel shows the disk that is selected NOW
 			SetToolOutput(string.Format(L("DSpdReport"), disk.Number, disk.FriendlyName, speedResult.SequentialWriteMb.ToString("F1"), speedResult.Random4KWriteMb.ToString("F1"), speedResult.Message, BuildSpeedRecommendation(speedResult)));
 			SetToolStatus(L("DSpdDone"));
 			Log($"Speed test Disk {disk.Number}: sequential {speedResult.SequentialWriteMb:F1} MB/s, random 4K {speedResult.Random4KWriteMb:F1} MB/s. {speedResult.Message}");
@@ -1056,9 +1063,12 @@ public partial class MainWindow
 		}
 		finally
 		{
-			operationTimer.Stop(); operationStopwatch.Stop();
-			ResetProgressWidgets();   // bar AND label AND stats line — zeroing only the bar left "100%" beside an empty one
-			SetBusy(busy: false);
+			if (!nested)
+			{
+				operationTimer.Stop(); operationStopwatch.Stop();
+				ResetProgressWidgets();   // bar AND label AND stats line - zeroing only the bar left "100%" beside an empty one
+				SetBusy(busy: false);
+			}
 		}
 	}
 

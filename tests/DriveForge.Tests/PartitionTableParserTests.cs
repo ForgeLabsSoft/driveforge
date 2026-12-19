@@ -191,3 +191,103 @@ public sealed class BootSectorBackupTests
 		Assert.Equal(0, Set(new MemoryStream(image), image.Length));
 	}
 }
+
+public sealed class FailClosedDiskFlagTests
+{
+	private static bool IsSystem(string flags)
+	{
+		string json = "[{\"Number\":3,\"FriendlyName\":\"X\",\"Size\":1000," + flags + "\"Partitions\":[]}]";
+		var list = (System.Collections.IEnumerable)typeof(MainWindow).Assembly.GetType("DriveForge.DiskQuery")!
+			.GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static)!.Invoke(null, new object[] { json })!;
+		foreach (object d in list) return (bool)d.GetType().GetProperty("IsSystem")!.GetValue(d)!;
+		throw new InvalidOperationException("no disk parsed");
+	}
+
+	[Fact] public void BothFlagsFalseMeansNotTheSystemDisk() => Assert.False(IsSystem("\"IsBoot\":false,\"IsSystem\":false,"));
+	[Fact] public void EitherFlagTrueMeansTheSystemDisk() { Assert.True(IsSystem("\"IsBoot\":true,\"IsSystem\":false,")); Assert.True(IsSystem("\"IsBoot\":false,\"IsSystem\":true,")); }
+	[Fact] public void AMissingFlagIsNotANo() { Assert.True(IsSystem("\"IsBoot\":false,")); Assert.True(IsSystem("\"IsSystem\":false,")); Assert.True(IsSystem("")); }
+	[Fact] public void ANullFlagIsNotANo() => Assert.True(IsSystem("\"IsBoot\":null,\"IsSystem\":false,"));
+
+	[Fact]
+	public void AnEmptyInventoryIsNotReportedAsAHealthyOne()
+	{
+		var build = typeof(MainWindow).Assembly.GetType("DriveForge.HealthReport")!.GetMethod("Build", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static)!;
+		var emptyDisks = Array.CreateInstance(typeof(MainWindow).Assembly.GetType("DriveForge.DiskInfo")!, 0);
+		var smart = Activator.CreateInstance(typeof(System.Collections.Generic.Dictionary<,>).MakeGenericType(typeof(int), typeof(MainWindow).Assembly.GetType("DriveForge.SmartInfo")!))!;
+		string html = (string)build.Invoke(null, new object[] { emptyDisks, smart, DateTime.Now, "test" })!;
+		Assert.Contains("not a clean result", html);
+		Assert.DoesNotContain("No drive shows failure signs", html);
+	}
+}
+
+public sealed class SpeedTestBorrowsBusyStateTests
+{
+	[Fact]
+	public void ASpeedTestStartedInsideARunningOperationDoesNotReleaseItsBusyState()
+	{
+		string code = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.Diagnostics.cs"));
+		int s = code.IndexOf("private async Task RunSpeedTestAsync(bool auto, DiskItem? forDisk = null)", StringComparison.Ordinal);
+		Assert.True(s > 0);
+		string body = code.Substring(s, Math.Min(9000, code.Length - s));
+		Assert.Contains("bool nested = isBusy;", body);
+		Assert.Contains("if (!nested) SetBusy(busy: true", body);
+		int fin = body.IndexOf("finally", StringComparison.Ordinal);
+		Assert.True(fin > 0);
+		string tail = body.Substring(fin);
+		Assert.True(tail.IndexOf("if (!nested)", StringComparison.Ordinal) < tail.IndexOf("SetBusy(busy: false)", StringComparison.Ordinal));
+		Assert.Contains("forDisk: disk", File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.Preflight.cs")));
+	}
+}
+
+public sealed class DiagnosticKitScriptTests
+{
+	private static (int Exit, string Output) RunCheck(string typed)
+	{
+		string check = (string)typeof(MainWindow).GetField("DriveLetterCheckCmd", BindingFlags.NonPublic | BindingFlags.Static)!.GetRawConstantValue()!;
+		string dir = Path.Combine(Path.GetTempPath(), "df-kit-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(dir);
+		try
+		{
+			string script = Path.Combine(dir, "t.cmd");
+			File.WriteAllText(script, "@echo off\r\nset /p DRIVE=\r\n" + check.Replace("& pause", "") + "echo OK %DRIVE%\r\n", Encoding.ASCII);
+			string input = Path.Combine(dir, "in.txt");
+			File.WriteAllText(input, typed + "\r\n", Encoding.ASCII);
+			var psi = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/c \"\"" + script + "\" < \"" + input + "\"\"")
+			{ UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, WorkingDirectory = dir };
+			using var p = System.Diagnostics.Process.Start(psi)!;
+			string o = p.StandardOutput.ReadToEnd(); p.WaitForExit();
+			return (p.ExitCode, o);
+		}
+		finally { Directory.Delete(dir, true); }
+	}
+
+	[Theory]
+	[InlineData("E:", "OK E:")]
+	[InlineData("e", "OK e:")]
+	public void ALetterOrALetterWithAColonIsAccepted(string typed, string expected)
+	{
+		var r = RunCheck(typed);
+		Assert.Equal(0, r.Exit);
+		Assert.Contains(expected, r.Output);
+	}
+
+	[Theory]
+	[InlineData("E: /f /r")]
+	[InlineData("E:&calc")]
+	[InlineData("E:\\folder")]
+	[InlineData("..")]
+	[InlineData("1:")]
+	public void AnythingElseIsRefusedAndNeverReachesTheCommand(string typed)
+	{
+		var r = RunCheck(typed);
+		Assert.NotEqual(0, r.Exit);
+		Assert.DoesNotContain("OK ", r.Output);
+	}
+
+	[Fact]
+	public void AllThreeGeneratedScriptsCheckTheirDrive()
+	{
+		string code = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.Diagnostics.cs"));
+		Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(code, "No drive entered\\. & pause & exit /b 1\\)\\\\r\\\\n\" \\+ DriveLetterCheckCmd").Count);
+	}
+}

@@ -24,12 +24,13 @@ internal static class HealthReport
 			SmartVerdict v = SmartQuery.Assess(d, info);
 			rows.Add((d, info, v, Overall(d, v)));
 		}
-		string worst = rows.Any(r => r.Overall == "problem") ? "problem" : rows.Any(r => r.Overall == "watch") ? "watch" : rows.Any(r => r.Overall == "unknown") ? "unknown" : "ok";
+		string worst = rows.Count == 0 ? "none" : rows.Any(r => r.Overall == "problem") ? "problem" : rows.Any(r => r.Overall == "watch") ? "watch" : rows.Any(r => r.Overall == "unknown") ? "unknown" : "ok";
 		string summary = worst switch
 		{
 			"problem" => "At least one drive needs attention.",
 			"watch" => "No drive is failing, but at least one should be watched.",
 			"unknown" => "No drive reports a problem, but not every drive exposes SMART data.",
+			"none" => "No drives were found, so nothing could be checked. This is not a clean result.",
 			_ => "No drive shows failure signs.",
 		};
 
