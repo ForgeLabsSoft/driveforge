@@ -454,6 +454,8 @@ public partial class MainWindow
 			["RfMftGuessSuffix"] = "(de bestandstabel kon niet in kaart worden gebracht, dus alleen een verondersteld deel is doorzocht)",
 			["RfBitmapSuffix"] = "(de toewijzingsgegevens konden niet worden gelezen, de herstelpercentages zijn minder betrouwbaar)",
 			["RfBinSuffix"] = "(de Prullenbak kon niet volledig worden gelezen)",
+			["RfNoFingerprintAsk"] = "Deze opgeslagen sessie legt niet vast van welke schijf ze komt (oudere sessie). {0}: is nu een schijf {1}. Lezen met de opgeslagen posities van de VERKEERDE schijf geeft rommel die op succes lijkt. Is {0}: dezelfde schijf als waarop de scan is gemaakt?",
+			["ErrNoFingerprint"] = "Deze opgeslagen sessie is niet bevestigd voor schijf {0}:, dus er wordt niets uit gelezen. Open de sessie opnieuw en bevestig de schijf, of scan opnieuw.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

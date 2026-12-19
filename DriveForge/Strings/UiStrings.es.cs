@@ -455,6 +455,8 @@ public partial class MainWindow
 			["RfMftGuessSuffix"] = "(no se pudo trazar la tabla de archivos, así que solo se buscó en una parte supuesta)",
 			["RfBitmapSuffix"] = "(no se pudieron leer los datos de asignación, los porcentajes de recuperación son menos fiables)",
 			["RfBinSuffix"] = "(no se pudo leer toda la Papelera de reciclaje)",
+			["RfNoFingerprintAsk"] = "Esta sesión guardada no registra de qué unidad procede (es una sesión antigua). {0}: es ahora una unidad {1}. Leer con las posiciones guardadas de la unidad EQUIVOCADA da datos basura que parecen un éxito. ¿Es {0}: la misma unidad en la que se hizo este análisis?",
+			["ErrNoFingerprint"] = "Esta sesión guardada no se confirmó para la unidad {0}:, así que no se leerá nada de ella. Abre la sesión de nuevo y confirma la unidad, o analiza otra vez.",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

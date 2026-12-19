@@ -455,6 +455,8 @@ public partial class MainWindow
 			["RfMftGuessSuffix"] = "(a tabela de arquivos não pôde ser mapeada, então só uma parte presumida foi pesquisada)",
 			["RfBitmapSuffix"] = "(os dados de alocação não puderam ser lidos, as porcentagens de recuperação são menos confiáveis)",
 			["RfBinSuffix"] = "(a Lixeira não pôde ser lida por completo)",
+			["RfNoFingerprintAsk"] = "Esta sessão salva não registra de qual unidade veio (é uma sessão antiga). {0}: agora é uma unidade {1}. Ler com as posições salvas da unidade ERRADA gera dados sem sentido que parecem sucesso. {0}: é a mesma unidade em que a verificação foi feita?",
+			["ErrNoFingerprint"] = "Esta sessão salva não foi confirmada para a unidade {0}:, então nada será lido dela. Abra a sessão novamente e confirme a unidade, ou faça uma nova verificação.",
 			["ProgSizeData"] = "dados: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificados: {0} de {1} GiB",
 			["StKitCreating"] = "A criar kit de diagnóstico...",

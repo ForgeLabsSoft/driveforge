@@ -455,6 +455,8 @@ public partial class MainWindow
 			["RfMftGuessSuffix"] = "(tabela de fișiere nu a putut fi cartografiată, deci a fost căutată doar o parte presupusă din ea)",
 			["RfBitmapSuffix"] = "(datele de alocare nu au putut fi citite, deci procentele de recuperare sunt mai puțin sigure)",
 			["RfBinSuffix"] = "(Coșul de reciclare nu a putut fi citit complet)",
+			["RfNoFingerprintAsk"] = "Această sesiune salvată nu înregistrează de pe ce unitate provine (este o sesiune mai veche). {0}: este acum o unitate {1}. Citirea cu pozițiile salvate de pe unitatea GREȘITĂ dă date fără sens care par un succes. Este {0}: aceeași unitate pe care s-a făcut scanarea?",
+			["ErrNoFingerprint"] = "Această sesiune salvată nu a fost confirmată pentru unitatea {0}:, deci nu se va citi nimic din ea. Deschide din nou sesiunea și confirmă unitatea, sau scanează din nou.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

@@ -455,6 +455,8 @@ public partial class MainWindow
 			["RfMftGuessSuffix"] = "(la table des fichiers n'a pas pu être localisée, seule une partie supposée a été analysée)",
 			["RfBitmapSuffix"] = "(les données d'allocation n'ont pas pu être lues, les pourcentages de récupération sont moins fiables)",
 			["RfBinSuffix"] = "(la Corbeille n'a pas pu être lue entièrement)",
+			["RfNoFingerprintAsk"] = "Cette session enregistrée n'indique pas de quel lecteur elle provient (session ancienne). {0}: est maintenant un lecteur {1}. Lire avec les positions enregistrées depuis le MAUVAIS lecteur donne des données absurdes qui ressemblent à une réussite. {0}: est-il le même lecteur que celui de l'analyse ?",
+			["ErrNoFingerprint"] = "Cette session enregistrée n'a pas été confirmée pour le lecteur {0}:, rien ne sera lu. Rouvrez la session et confirmez le lecteur, ou refaites une analyse.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

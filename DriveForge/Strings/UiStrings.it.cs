@@ -455,6 +455,8 @@ public partial class MainWindow
 			["RfMftGuessSuffix"] = "(la tabella dei file non è stata mappata, quindi è stata cercata solo una parte presunta)",
 			["RfBitmapSuffix"] = "(i dati di allocazione non si sono potuti leggere, le percentuali di recupero sono meno affidabili)",
 			["RfBinSuffix"] = "(il Cestino non si è potuto leggere per intero)",
+			["RfNoFingerprintAsk"] = "Questa sessione salvata non registra da quale unità proviene (è una sessione precedente). {0}: è ora un'unità {1}. Leggere con le posizioni salvate dall'unità SBAGLIATA produce dati senza senso che sembrano un successo. {0}: è la stessa unità su cui è stata fatta la scansione?",
+			["ErrNoFingerprint"] = "Questa sessione salvata non è stata confermata per l'unità {0}:, quindi non verrà letto nulla. Riapri la sessione e conferma l'unità, oppure scansiona di nuovo.",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

@@ -455,6 +455,8 @@ public partial class MainWindow
 			["RfMftGuessSuffix"] = "(tabel berkas tidak dapat dipetakan, jadi hanya bagian perkiraan yang dicari)",
 			["RfBitmapSuffix"] = "(data alokasi tidak dapat dibaca, persentase pemulihan kurang andal)",
 			["RfBinSuffix"] = "(Recycle Bin tidak dapat dibaca sepenuhnya)",
+			["RfNoFingerprintAsk"] = "Sesi tersimpan ini tidak mencatat dari drive mana asalnya (sesi lama). {0}: sekarang adalah drive {1}. Membaca dengan posisi tersimpan dari drive yang SALAH menghasilkan data sampah yang tampak berhasil. Apakah {0}: drive yang sama dengan saat pemindaian dilakukan?",
+			["ErrNoFingerprint"] = "Sesi tersimpan ini belum dikonfirmasi untuk drive {0}:, jadi tidak ada yang akan dibaca darinya. Buka sesi lagi dan konfirmasi drive, atau pindai ulang.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

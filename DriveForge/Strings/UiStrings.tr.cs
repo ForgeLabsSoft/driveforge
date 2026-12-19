@@ -454,6 +454,8 @@ public partial class MainWindow
 			["RfMftGuessSuffix"] = "(dosya tablosu eşlenemedi, bu yüzden yalnızca tahmini bir kısmı arandı)",
 			["RfBitmapSuffix"] = "(ayırma verileri okunamadı, kurtarma yüzdeleri daha az güvenilir)",
 			["RfBinSuffix"] = "(Geri Dönüşüm Kutusu tam olarak okunamadı)",
+			["RfNoFingerprintAsk"] = "Bu kayıtlı oturum hangi sürücüden geldiğini kaydetmiyor (eski bir oturum). {0}: şu an bir {1} sürücüsü. Kayıtlı konumlarla YANLIŞ sürücüden okumak, başarı gibi görünen anlamsız veri üretir. {0}: taramanın yapıldığı sürücüyle aynı mı?",
+			["ErrNoFingerprint"] = "Bu kayıtlı oturum {0}: sürücüsü için onaylanmadı, bu yüzden ondan hiçbir şey okunmayacak. Oturumu yeniden açıp sürücüyü onaylayın ya da yeniden tarayın.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

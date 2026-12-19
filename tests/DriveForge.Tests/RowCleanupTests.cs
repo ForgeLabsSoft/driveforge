@@ -129,3 +129,61 @@ public sealed class ScanVisibilityTests
 		}
 	}
 }
+
+[Collection("Wpf window")]
+public sealed class UnfingerprintedSessionTests
+{
+	private static object Win() => System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
+
+	private static object LoadWith(string json)
+	{
+		string path = Path.Combine(Path.GetTempPath(), "df-sess-" + Guid.NewGuid().ToString("N") + ".dfscan");
+		File.WriteAllText(path, json);
+		try
+		{
+			var m = typeof(MainWindow).GetMethod("LoadSession", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+			try { return m.Invoke(Win(), new object[] { path })!; }
+			catch (System.Reflection.TargetInvocationException e) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException!).Throw(); throw; }
+		}
+		finally { File.Delete(path); }
+	}
+
+	private static bool Needs(object scan) => (bool)scan.GetType().GetField("NeedsConfirmation")!.GetValue(scan)!;
+
+	private static string Json(string letter, string image, string bootSig, string files) =>
+		"{\"Version\":3,\"Letter\":\"" + letter + "\",\"ImagePath\":\"" + image + "\",\"BootSig\":\"" + bootSig + "\",\"Files\":" + files + "}";
+
+	private const string VolumeRow = "[{\"Name\":\"a.txt\",\"Size\":10,\"Deleted\":true,\"FirstCluster\":5}]";
+
+	[Fact]
+	public void AnOlderSessionOfALiveVolumeNeedsTheDrivesConfirmation()
+	{
+		Assert.True(Needs(LoadWith(Json("E", "", "", VolumeRow))));
+	}
+
+	[Fact]
+	public void ASessionWithAFingerprintAnImageOrOnlyRecycleBinCopiesDoesNot()
+	{
+		string sig = Convert.ToBase64String(new byte[512]);
+		Assert.False(Needs(LoadWith(Json("E", "", sig, VolumeRow))));
+		Assert.False(Needs(LoadWith(Json("", "C:\\\\x\\\\disk.img", "", VolumeRow))));
+		string bin = "[{\"Name\":\"b.txt\",\"Size\":10,\"Deleted\":true,\"SourcePath\":\"E:\\\\$Recycle.Bin\\\\S-1\\\\$Rabc.txt\"}]";
+		Assert.False(Needs(LoadWith(Json("E", "", "", bin))));
+	}
+
+	[Fact]
+	public void NothingIsReadFromAnUnconfirmedSessionAndTheScreenAsksFirst()
+	{
+		var scanType = typeof(MainWindow).GetNestedType("NtfsScanResult", System.Reflection.BindingFlags.NonPublic)!;
+		object scan = Activator.CreateInstance(scanType, nonPublic: true)!;
+		scanType.GetField("Letter")!.SetValue(scan, 'E');
+		scanType.GetField("NeedsConfirmation")!.SetValue(scan, true);
+		var open = typeof(MainWindow).GetMethod("OpenSource", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+		var ex = Assert.Throws<System.Reflection.TargetInvocationException>(() => open.Invoke(Win(), new[] { scan }));
+		Assert.Equal("UserFacingIoException", ex.InnerException!.GetType().Name);
+		string screen = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.Recovery.cs"));
+		int ask = screen.IndexOf("RfNoFingerprintAsk", StringComparison.Ordinal), resume = screen.IndexOf("RfResumePrompt", ask, StringComparison.Ordinal);
+		Assert.True(ask > 0 && resume > ask, "the question comes before any resume offer");
+		Assert.Contains("MessageBoxResult.No", screen.Substring(ask, 400));   // the safe answer is the default
+	}
+}

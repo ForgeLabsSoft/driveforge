@@ -1368,6 +1368,17 @@ public partial class MainWindow
 		}
 		catch (Exception ex) { ShowError(L("RfSessionOpenFail"), ex); return; }
 
+		// An older session has no record of which drive it came from, so the letter alone cannot say it is still the same one. Ask, and
+		// only on a yes does anything get read from that letter; a no leaves the list to look at but refuses every read.
+		if (scan.NeedsConfirmation)
+		{
+			string described = "-";
+			try { var di = new DriveInfo(scan.Letter + ":"); if (di.IsReady) described = $"\"{di.VolumeLabel}\", {FormatBytes(di.TotalSize)}, {di.DriveFormat}"; } catch { }
+			if (MessageBox.Show(this, string.Format(L("RfNoFingerprintAsk"), scan.Letter, described), L("RfFilesTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+				scan.NeedsConfirmation = false;
+			else return;   // no resume offer either: that would read the same unconfirmed drive
+		}
+
 		if (scan.DeepPartial && scan.ResumeOffset > 0 && (scan.Letter != '\0' || !string.IsNullOrEmpty(scan.ImagePath)) && !isBusy)
 		{
 			if (MessageBox.Show(this, string.Format(L("RfResumePrompt"), FormatBytes(scan.ResumeOffset)), L("RfFilesTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)

@@ -455,6 +455,8 @@ public partial class MainWindow
 			["RfMftGuessSuffix"] = "(die Dateitabelle konnte nicht abgebildet werden, daher wurde nur ein geschätzter Teil durchsucht)",
 			["RfBitmapSuffix"] = "(die Belegungsdaten konnten nicht gelesen werden, die Wiederherstellungsprozente sind weniger zuverlässig)",
 			["RfBinSuffix"] = "(der Papierkorb konnte nicht vollständig gelesen werden)",
+			["RfNoFingerprintAsk"] = "Diese gespeicherte Sitzung enthält keine Angabe, von welchem Laufwerk sie stammt (ältere Sitzung). {0}: ist jetzt ein Laufwerk {1}. Mit den gespeicherten Positionen vom FALSCHEN Laufwerk zu lesen ergibt Datenmüll, der wie Erfolg aussieht. Ist {0}: dasselbe Laufwerk, auf dem der Scan gemacht wurde?",
+			["ErrNoFingerprint"] = "Diese gespeicherte Sitzung wurde für Laufwerk {0}: nicht bestätigt, daher wird nichts davon gelesen. Öffnen Sie die Sitzung erneut und bestätigen Sie das Laufwerk, oder scannen Sie neu.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

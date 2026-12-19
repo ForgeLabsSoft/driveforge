@@ -91,6 +91,9 @@ public partial class MainWindow
 		// 512-byte boot sector captured at scan time — used to detect a stale session whose drive letter now points at a
 		// different disk (removable letters get reused), so recovery/resume doesn't touch the wrong volume.
 		public byte[]? BootSig;
+		// A saved session of a live volume with no recorded boot fingerprint (an older session): nothing proves the letter still names
+		// the drive it was made on, so nothing is read from the volume until the person confirms it. Not saved; set on load.
+		public bool NeedsConfirmation;
 		// File records whose update-sequence check failed (torn or half-written): their sector tails hold stale bytes, so what they
 		// say about a file's data cannot be trusted. They are skipped and counted, never offered as recoverable.
 		public int TornRecords;
@@ -244,6 +247,9 @@ public partial class MainWindow
 			if (d.Runs != null) foreach (var r in d.Runs.Take(MaxSessionRunsPerFile)) if (r.Length >= 2 && r[1] > 0 && r[0] >= -1) f.Runs.Add((r[0], r[1]));
 			scan.Files.Add(f);
 		}
+		// Rows that need the volume (not plain Recycle Bin copies) cannot be trusted to a drive letter alone.
+		scan.NeedsConfirmation = scan.Letter != '\0' && string.IsNullOrEmpty(scan.ImagePath)
+			&& (scan.BootSig == null || scan.BootSig.Length != 512) && scan.Files.Any(f => string.IsNullOrEmpty(f.SourcePath));
 		return scan;
 	}
 
@@ -335,6 +341,7 @@ public partial class MainWindow
 	private VolumeReader OpenSource(NtfsScanResult g)
 	{
 		if (!string.IsNullOrEmpty(g.ImagePath)) return new VolumeReader(g.ImagePath);
+		if (g.NeedsConfirmation) throw new UserFacingIoException(string.Format(L("ErrNoFingerprint"), g.Letter));
 		var vr = OpenVolume(g.Letter);
 		// A saved session can be reopened after the original drive is gone; removable-media letters get reused, so the
 		// letter may now point to a DIFFERENT disk. Recovering with the saved raw offsets against the wrong volume yields

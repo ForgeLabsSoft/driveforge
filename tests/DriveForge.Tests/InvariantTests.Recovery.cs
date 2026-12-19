@@ -261,6 +261,7 @@ public partial class InvariantTests
 			["Selected"] = "the grid's tick state: a reopened session starts with nothing ticked, on purpose",
 			["StatusText"] = "persisted under the DTO's older name Status - the sentence a pre-v3 scan rendered",
 			["Files"] = "carried as List<SessionFileDto>, one DTO per row, rather than as a single member",
+			["NeedsConfirmation"] = "worked out again on every load from BootSig, the letter and the rows: saving it would let an edited file switch the check off",
 		};
 
 		var pairs = new[] { ("DeletedFile", "SessionFileDto"), ("NtfsScanResult", "SessionDto") };

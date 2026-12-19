@@ -56,7 +56,7 @@ The reports are kept outside the repository; numbers below are the ones in their
 | # | Finding | Status |
 |---|---|---|
 | 1.1 / 1.2 | Imaging resolves a reusable disk number / drive letter at execution | Fixed (this stretch), as r1 #2 |
-| 1.3 - 1.5 | Boot fingerprints missing/identical; image sessions not verified | Open: a session without a fingerprint is still trusted; needs a design choice for older sessions |
+| 1.3 - 1.5 | Boot fingerprints missing/identical; image sessions not verified | Fixed in part: a saved session of a live volume with no fingerprint asks the person to confirm the drive (default No); until yes, every read from that letter is refused (`NeedsConfirmation`). Identical fingerprints and image-file sessions are still not told apart |
 | 1.6 | Recycle Bin source path resolved again | Open: no check that the `$R` is the file scanned |
 | 1.7 | Session data can redirect recovery to arbitrary paths | Fixed (this stretch): only a local drive path inside a Recycle Bin folder is kept from a session |
 | 2.1 / 2.2 | Recovery or imaging onto the source | Fixed (checked), as r1 #1, #9 |

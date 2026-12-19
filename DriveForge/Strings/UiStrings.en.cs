@@ -452,6 +452,8 @@ public partial class MainWindow
 			["RfMftGuessSuffix"] = "(the file table could not be mapped, so only a guessed part of it was searched)",
 			["RfBitmapSuffix"] = "(the allocation data could not be read, so the recovery percentages are less reliable)",
 			["RfBinSuffix"] = "(the Recycle Bin could not be fully read)",
+			["RfNoFingerprintAsk"] = "This saved session does not record which drive it came from (it is an older session). {0}: is now a drive {1}. Reading it with the saved positions from the WRONG drive gives garbage that looks like success. Is {0}: the same drive this scan was made on?",
+			["ErrNoFingerprint"] = "This saved session was not confirmed against drive {0}:, so nothing will be read from it. Open the session again and confirm the drive, or scan again.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",
