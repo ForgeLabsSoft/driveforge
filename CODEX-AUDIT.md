@@ -348,3 +348,23 @@ Left, with reasons:
 | b01 #8 | A backup replaced between listing and extraction | Open |
 | b01 #9 | Wipe cleanup deletes a user file that happens to be named `fsNNNNN.tmp` in the wipe folder | Open |
 | b01 #21 (token) | Deep scans read `stopRequested`, not the cancellation token | Not changed: the Stop button sets the flag the scans read |
+
+### Round 7, group "Stop and pause"
+
+Fixed (this commit):
+
+| Report | Finding | State |
+|---|---|---|
+| b06 #9 | Stop pressed while paused still lets the secure-erase pass write one more block | Fixed: the pass ends when the pause loop exits because of Stop |
+| b11 #7 | A stopped boot-file run is followed by a second writer (the image's own bcdboot) | Fixed: no retry after Stop |
+| b12 #7 | The disk-clean fallback runs one more clean after Stop during its wait | Fixed: Stop during the wait ends it (a Stop already pending on entry is still ignored, as before) |
+| b12 #8 | A stopped partition creation enters the formatting repair | Fixed: the repair runs only when the operation was not stopped |
+| b04 #16 | Clean keeps deleting empty folders after Stop, and counts the interrupted category as done | Fixed: no tidy-up after Stop; the category cut short is not counted as done |
+| b11 #11 | Completion flags of the process runner are set on three threads with no lock, so completion can be missed | Fixed: set and test under one lock, completing exactly once (both runners) |
+
+Left, with reasons:
+
+| Report | Finding | State |
+|---|---|---|
+| b11 #12 | A second process overwrites `activeProcess`, so Stop kills only the newer one | Not changed: operations run one process at a time; no path starts two at once |
+| b12 #14 | Pause enumerates a process tree asynchronously and may suspend a reused process ID | Open: needs the start time of each process to be compared |

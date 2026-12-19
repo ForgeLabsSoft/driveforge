@@ -814,3 +814,38 @@ public sealed class RecoveryAccuracyTests
 		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(Src("MainWindow.Recovery.cs"), @"NotifyOperationDone\(ok > emptyCount\)").Count);
 	}
 }
+
+public sealed class StopAndPauseTests
+{
+	private static string Src(string f) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", f)).Replace("\r\n", "\n");
+
+	[Fact]
+	public void StopPressedDuringAPauseEndsThePassBeforeAnotherBlockIsWritten()
+	{
+		string s = Src("MainWindow.SecureErase.cs");
+		int count = System.Text.RegularExpressions.Regex.Matches(s, @"Sleep\(150\);\n\s*if \(stopRequested\) break;").Count;
+		Assert.True(count >= 1, "a pause loop that exits because of Stop must not fall through into a write");
+	}
+
+	[Fact]
+	public void AStoppedBootFileRunIsNotFollowedByASecondWriterNorAStoppedPartitionByARepair()
+	{
+		string m = Src("MainWindow.cs");
+		int retry = m.IndexOf("retrying with the bcdboot inside the image", StringComparison.Ordinal);
+		Assert.True(retry > 0);
+		Assert.Contains("if (stopRequested) return bootFiles.Output;", m.Substring(Math.Max(0, retry - 300), 300));
+		Assert.Contains("catch (Exception ex) when (!stopRequested)", m);
+		Assert.Contains("if (stopRequested && !stoppedOnEntry) throw new StoppedException(L(\"OpStoppedPartial\"));   // Stop during the pause before the last attempt", m);
+	}
+
+	[Fact]
+	public void TheProcessRunnersCompleteExactlyOnceUnderOneLockAndStopEndsTheTidyUpAndTheCount()
+	{
+		string p = Src("MainWindow.Process.cs");
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(p, @"lock \(completion\) \{ ready = processExited").Count);
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(p, @"lock \(completion\) outputClosed = true;").Count);
+		string c = Src("MainWindow.Clean.cs");
+		Assert.Contains("if (!stopRequested) foreach (var root in CleanRecursiveRoots(key)) RemoveEmptyDirs(root);", c);
+		Assert.Contains("if (stopRequested) doneCats--;", c);
+	}
+}

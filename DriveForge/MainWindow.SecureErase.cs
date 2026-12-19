@@ -384,6 +384,7 @@ public partial class MainWindow
 			while (rem > 0 && !stopRequested)
 			{
 				while (isPaused && !stopRequested) System.Threading.Thread.Sleep(150);
+				if (stopRequested) break;   // Stop pressed during the pause ends the pass: it must not write one more block
 				int w = (int)Math.Min(buf.Length, rem);
 				if (fill == 2) rng.GetBytes(buf.AsSpan(0, w));
 				fs.Write(buf, 0, w);
@@ -796,6 +797,7 @@ public partial class MainWindow
 						while (fw < fileMax && !stopRequested && (capBytes <= 0 || passWritten < capBytes))
 						{
 							while (isPaused && !stopRequested) System.Threading.Thread.Sleep(150);
+							if (stopRequested) break;   // Stop pressed during the pause ends the pass: it must not write one more block
 							if (fill == 2) rng.GetBytes(b);
 							fs.Write(b, 0, b.Length);
 							fw += b.Length; acc += b.Length; passWritten += b.Length; Volatile.Write(ref _progressDoneBytes, acc);

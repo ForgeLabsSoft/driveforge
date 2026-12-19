@@ -101,7 +101,7 @@ public partial class MainWindow
 	{
 		TaskCompletionSource<ProcessResult> completion = new TaskCompletionSource<ProcessResult>();
 		StringBuilder output = new StringBuilder();
-		bool processExited = false;
+		bool processExited = false, completedOnce = false;
 		bool outputClosed = false;
 		bool errorClosed = false;
 		int exitCode = -1;
@@ -127,7 +127,7 @@ public partial class MainWindow
 		{
 			if (e.Data == null)
 			{
-				outputClosed = true;
+				lock (completion) outputClosed = true;
 				TryComplete();
 			}
 			else
@@ -145,7 +145,7 @@ public partial class MainWindow
 		{
 			if (e.Data == null)
 			{
-				errorClosed = true;
+				lock (completion) errorClosed = true;
 				TryComplete();
 			}
 			else
@@ -162,7 +162,7 @@ public partial class MainWindow
 		process.Exited += delegate
 		{
 			exitCode = process.ExitCode;
-			processExited = true;
+			lock (completion) processExited = true;
 			((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
 			{
 				Log($"{fileName} exited with code {exitCode}.");
@@ -180,7 +180,11 @@ public partial class MainWindow
 		return completion.Task;
 		void TryComplete()
 		{
-			if (processExited && outputClosed && errorClosed)
+			// The three flags are set on different threads, each followed by this check: without one lock around set and test, two of them can each
+			// read the other's old value and neither completes, leaving the operation waiting for an exit it already had.
+			bool ready;
+			lock (completion) { ready = processExited && outputClosed && errorClosed && !completedOnce; if (ready) completedOnce = true; }
+			if (ready)
 			{
 				if (ReferenceEquals(activeProcess, process))
 				{
@@ -197,7 +201,7 @@ public partial class MainWindow
 	{
 		TaskCompletionSource<ProcessResult> completion = new TaskCompletionSource<ProcessResult>();
 		StringBuilder output = new StringBuilder();
-		bool processExited = false;
+		bool processExited = false, completedOnce = false;
 		bool outputClosed = false;
 		bool errorClosed = false;
 		int exitCode = -1;
@@ -226,7 +230,7 @@ public partial class MainWindow
 		{
 			if (e.Data == null)
 			{
-				outputClosed = true;
+				lock (completion) outputClosed = true;
 				TryComplete();
 			}
 			else
@@ -244,7 +248,7 @@ public partial class MainWindow
 		{
 			if (e.Data == null)
 			{
-				errorClosed = true;
+				lock (completion) errorClosed = true;
 				TryComplete();
 			}
 			else
@@ -261,7 +265,7 @@ public partial class MainWindow
 		process.Exited += delegate
 		{
 			exitCode = process.ExitCode;
-			processExited = true;
+			lock (completion) processExited = true;
 			((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
 			{
 				Log($"{fileName} exited with code {exitCode}.");
@@ -279,7 +283,11 @@ public partial class MainWindow
 		return completion.Task;
 		void TryComplete()
 		{
-			if (processExited && outputClosed && errorClosed)
+			// The three flags are set on different threads, each followed by this check: without one lock around set and test, two of them can each
+			// read the other's old value and neither completes, leaving the operation waiting for an exit it already had.
+			bool ready;
+			lock (completion) { ready = processExited && outputClosed && errorClosed && !completedOnce; if (ready) completedOnce = true; }
+			if (ready)
 			{
 				if (ReferenceEquals(activeProcess, process))
 				{

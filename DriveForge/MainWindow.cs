@@ -562,6 +562,7 @@ public partial class MainWindow : Window, IComponentConnector
 		string imageBcdboot = Path.Combine(windowsFolder, "System32", "bcdboot.exe");
 		if (File.Exists(imageBcdboot))
 		{
+			if (stopRequested) return bootFiles.Output;   // Stop ended the first run: a second boot-file writer must not start after it
 			Log("bcdboot from this PC failed (exit " + bootFiles.ExitCode + "); retrying with the bcdboot inside the image.");
 			ProcessResult again = await RunProcessInternalAsync(imageBcdboot, bcdbootArgs);
 			if (again.ExitCode == 0) return again.Output;
@@ -2183,6 +2184,7 @@ public partial class MainWindow : Window, IComponentConnector
 
 		// A refused clean is followed by a successful one - measured, twice. Give the storage stack a moment.
 		await Task.Delay(2000);
+		if (stopRequested && !stoppedOnEntry) throw new StoppedException(L("OpStoppedPartial"));   // Stop during the pause before the last attempt
 		log.AppendLine($"[DriveForge] Clear-Disk did not empty Disk {diskNumber} either - one more clean.");
 		try { log.Append(await RunDiskpartAsync(script)); }
 		catch (Exception ex) { log.AppendLine(ex.Message); }
@@ -2233,7 +2235,7 @@ public partial class MainWindow : Window, IComponentConnector
 	{
 		string create = DiskpartScript.CreateAndFormatPrimary(diskNumber, "", fs, label);
 		try { return await RunDiskpartAsync(create); }
-		catch (Exception ex)
+		catch (Exception ex) when (!stopRequested)   // a stopped diskpart is a stop, not a formatting failure to repair
 		{
 			int part = await WaitForFormattablePartitionAsync(diskNumber);
 			if (part < 0) throw;   // nothing was created, or Windows never surfaced it - that is a real failure

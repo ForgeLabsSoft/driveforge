@@ -506,7 +506,7 @@ public partial class MainWindow
 			catch { } // file in use or access denied → skip it
 		}
 		// Tidy up the empty sub-folder skeleton left behind, so %TEMP% etc. don't look "uncleaned" afterwards.
-		foreach (var root in CleanRecursiveRoots(key)) RemoveEmptyDirs(root);
+		if (!stopRequested) foreach (var root in CleanRecursiveRoots(key)) RemoveEmptyDirs(root);   // Stop ends the tidy-up too
 		return (bytes, count);
 	}
 
@@ -671,6 +671,7 @@ public partial class MainWindow
 				// contradicting the status line that just said some files could not be removed.
 				long leftover = Math.Max(0, c.Size - res.Bytes);
 				c.Size = leftover; c.SizeText = FormatBytes(leftover);
+				if (stopRequested) doneCats--;   // Stop pressed while this category was being cleaned: it was cut short, so it is not counted as done
 			}
 			// A run the person stopped is not a finished one. The bar must not read 100% and the line must not
 			// say "Done" while the items it never reached are still sitting in the list, ticked, looking as
