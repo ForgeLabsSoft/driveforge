@@ -1843,7 +1843,7 @@ public partial class MainWindow
 		{
 			// A folder copy is complete or it throws — report the full size so the caller doesn't read 0 as "truncated".
 			if (Directory.Exists(f.SourcePath)) { CopyDirectory(f.SourcePath, outPath); return f.Size; }
-			File.Copy(f.SourcePath, outPath, true);
+			File.Copy(f.SourcePath, outPath, false);
 			try { return new FileInfo(outPath).Length; } catch { return f.Size; }
 		}
 		// No recovery payload at all — e.g. a Recycle Bin row reloaded from a v1 .dfscan, which stored no SourcePath.
@@ -1853,7 +1853,7 @@ public partial class MainWindow
 		// which is where the caller's bare catch has been putting it.
 		if (!f.Carved && !f.Resident && !f.ExFat && f.Runs.Count == 0 && f.Size > 0)
 			throw new NoRecoveryPayloadException(L("RfStNoPayload"));
-		using var outFs = new FileStream(outPath, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20);
+		using var outFs = new FileStream(outPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 20);
 		int clusterSize = g.ClusterSize;
 
 		if (f.Carved)

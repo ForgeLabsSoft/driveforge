@@ -28,6 +28,10 @@ public partial class MainWindow
 		catch { return false; }
 	}
 
+	/// <summary>Did creating the file fail because something already exists at that path (ERROR_FILE_EXISTS or ERROR_ALREADY_EXISTS)?</summary>
+	internal static bool IsNameAlreadyTaken(Exception ex) =>
+		ex is IOException && ((ex.HResult & 0xFFFF) is 80 or 183);
+
 	private static long SaturatingDouble(long value) => value > long.MaxValue / 2 ? long.MaxValue : value * 2;
 
 	private static bool IsSameFile(string a, string b)

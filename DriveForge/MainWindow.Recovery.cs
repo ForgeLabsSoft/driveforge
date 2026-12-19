@@ -135,6 +135,7 @@ public partial class MainWindow
 			RecoverDeepScanButton.IsEnabled = false;
 			RecoverStopButton.IsEnabled = true;
 			RecoverGrid.ItemsSource = null;
+			_lastScan = null;   // the grid is empty now: the scan behind it must not stay recoverable if this one fails
 			if (RecoverPreviewImage != null) RecoverPreviewImage.Source = null;
 			stopRequested = false; _progressFullRange = true;
 			SetBusy(busy: true, string.Format(L("RfScanBusy"), letter));
@@ -193,6 +194,7 @@ public partial class MainWindow
 			RecoverButton.IsEnabled = false; RecoverScanButton.IsEnabled = false; RecoverDeepScanButton.IsEnabled = false;
 			if (RecoverRecycleButton != null) RecoverRecycleButton.IsEnabled = false;
 			RecoverGrid.ItemsSource = null;
+			_lastScan = null;   // the grid is empty now: the scan behind it must not stay recoverable if this one fails
 			if (RecoverPreviewImage != null) RecoverPreviewImage.Source = null;
 			stopRequested = false;
 			SetBusy(busy: true, L("RfRecycleBusy"));
@@ -244,6 +246,7 @@ public partial class MainWindow
 			_recoverPaused = false;
 			if (RecoverPauseButton != null) { RecoverPauseButton.IsEnabled = true; RecoverPauseButton.Content = L("BtnPause"); }
 			RecoverGrid.ItemsSource = null;
+			_lastScan = null;   // the grid is empty now: the scan behind it must not stay recoverable if this one fails
 			if (RecoverPreviewImage != null) RecoverPreviewImage.Source = null;
 			stopRequested = false; _progressFullRange = true; _progressFixedTotal = true;
 			// Byte-based progress so the bar runs smoothly to 100% with a real ETA + MB/s (no 99% plateau).
@@ -585,6 +588,7 @@ public partial class MainWindow
 		{
 			RecoverButton.IsEnabled = false; RecoverScanButton.IsEnabled = false; RecoverDeepScanButton.IsEnabled = false; RecoverStopButton.IsEnabled = true;
 			RecoverGrid.ItemsSource = null;
+			_lastScan = null;   // the grid is empty now: the scan behind it must not stay recoverable if this one fails
 			if (RecoverPreviewImage != null) RecoverPreviewImage.Source = null;
 			stopRequested = false; _progressFullRange = true;
 			// Clear the byte counters: the scan drives the bar through its own callback, so the previous operation's
@@ -1123,11 +1127,14 @@ public partial class MainWindow
 				// exactly that reason. Deleting here discarded the only bytes that had been rescued, off the very
 				// drive this tool exists for, and then reported the file as unrecoverable.
 				long salvaged = 0;
-				try { if (File.Exists(outPath)) salvaged = new FileInfo(outPath).Length; } catch { }
+				if (!IsNameAlreadyTaken(rex)) { try { if (File.Exists(outPath)) salvaged = new FileInfo(outPath).Length; } catch { } }
 				if (salvaged > 0) { partial++; key = "RfStPartialOut"; kind = "warn"; percent = (int)(f.Size > 0 ? Math.Min(99L, salvaged * 100L / f.Size) : 0L); }
 				else
 				{
-					fail++; try { if (File.Exists(outPath)) File.Delete(outPath); } catch { }
+					fail++;
+					// Delete only what this run created. The name was free when it was chosen; if another program took it since, CreateNew
+					// refused and the file at outPath is theirs, not a half-written copy of ours.
+					if (!IsNameAlreadyTaken(rex)) { try { if (File.Exists(outPath)) File.Delete(outPath); } catch { } }
 					// RecoverOne's own refusal, in the row that caused it. It carries the one piece of advice that
 					// can fix this row - scan the drive again - and it has never reached anybody, because this
 					// catch turned it into fail++ and the counter has nowhere to put a sentence.
