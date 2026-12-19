@@ -206,9 +206,11 @@ public sealed class ElevatedDiskTests
 		object window = NewWindow();
 		object entry = ((IEnumerable)Invoke(window, "ReadMbrEntries", disk.Number)).Cast<object>().Single();
 		Assert.Equal(start, (long)Field(entry, "StartLBA"));
-		Assert.True((bool)Invoke(window, "RawMovePartition", disk.Number, start, sectors, moved, (Action<int>)(_ => { })));
-		Invoke(window, "UpdateMbrEntryStart", disk.Number, (int)Field(entry, "Index"), moved);
-		Invoke(window, "UpdateHiddenSectors", disk.Number, moved, sectors, 512);
+		string journalFile = Path.Combine(Path.GetTempPath(), "df-journal-" + Guid.NewGuid().ToString("N") + ".json");
+		var journal = new MoveJournal { Kind = "mbr", DiskNumber = disk.Number, Src = start, Sectors = sectors, Dst = moved, EntryIndex = (int)Field(entry, "Index"), Path = journalFile };
+		journal.Save();
+		Assert.True((bool)Invoke(window, "RunJournaledMove", journal, (Action<int>)(_ => { })));
+		Assert.False(File.Exists(journalFile), "the record of a finished move must be removed");
 
 		string letter = Ps($"Set-Disk -Number {disk.Number} -IsOffline $false; Update-Disk -Number {disk.Number}; " +
 			$"$p = Get-Partition -DiskNumber {disk.Number} | Select-Object -First 1; " +
@@ -223,6 +225,51 @@ public sealed class ElevatedDiskTests
 			volume.ReadExactly(boot);
 		Assert.Equal((uint)moved, BitConverter.ToUInt32(boot, 0x1C));
 		_out.WriteLine(Run("chkdsk.exe", now + ":"));
+	});
+
+	[ElevatedFact]
+	public void AnOverlappingMbrMoveCutShortIsFinishedFromItsRecordAndTheFilesSurvive() => Sta(() =>
+	{
+		using var disk = new VirtualNtfs(512, 512, mbrPartitionMegabytes: 400);
+		var content = new byte[3_000_000];
+		new Random(6).NextBytes(content);
+		File.WriteAllBytes(disk.Root + "kept.bin", content);
+		disk.Flush();
+		string[] r = Ps($"$p = Get-Partition -DriveLetter {disk.Letter}; Set-Disk -Number {disk.Number} -IsOffline $true; \"$($p.Offset)|$($p.Size)\"").Trim().Split('|');
+		long start = long.Parse(r[0]) / 512, sectors = long.Parse(r[1]) / 512, moved = start + 100 * 2048;   // 100 MB inside a 400 MB partition: it overlaps itself
+		Assert.True(moved < start + sectors);
+
+		var window = (MainWindow)NewWindow();
+		object entry = ((IEnumerable)Invoke(window, "ReadMbrEntries", disk.Number)).Cast<object>().Single();
+		string journalFile = Path.Combine(Path.GetTempPath(), "df-journal-" + Guid.NewGuid().ToString("N") + ".json");
+		var journal = new MoveJournal { Kind = "mbr", DiskNumber = disk.Number, Src = start, Sectors = sectors, Dst = moved, EntryIndex = (int)Field(entry, "Index"), Path = journalFile };
+		journal.Save();
+		int marks = 0;
+		window.MoveMarkHook = _ => { if (++marks == 3) throw new IOException("power cut"); };
+		var cut = Assert.ThrowsAny<Exception>(() => Invoke(window, "RunJournaledMove", journal, (Action<int>)(_ => { })));
+		_out.WriteLine("cut after 3 marks: " + cut.GetBaseException().Message);
+		var left = MoveJournal.Load(journalFile)!;
+		Assert.NotNull(left);
+		Assert.Equal("copy", left.Phase);
+		Assert.InRange(left.Done, 1, sectors - 1);
+		_out.WriteLine($"record says {left.PercentDone}% done");
+
+		// "restart": a fresh window reads the record and finishes
+		var again = (MainWindow)NewWindow();
+		left.Path = journalFile;
+		Assert.True((bool)Invoke(again, "RunJournaledMove", left, (Action<int>)(_ => { })));
+		Assert.False(File.Exists(journalFile));
+
+		string letter = Ps($"Set-Disk -Number {disk.Number} -IsOffline $false; Update-Disk -Number {disk.Number}; " +
+			$"$p = Get-Partition -DiskNumber {disk.Number} | Select-Object -First 1; " +
+			"if (-not $p.DriveLetter) { $p | Add-PartitionAccessPath -AssignDriveLetter; $p = $p | Get-Partition }; " +
+			"\"$($p.DriveLetter)|$($p.Offset)\"").Trim();
+		_out.WriteLine("after the finished move: " + letter);
+		Assert.Equal(moved * 512, long.Parse(letter.Split('|')[1]));
+		Assert.Equal(content, File.ReadAllBytes(letter[0] + @":\kept.bin"));
+		string chk = Run("chkdsk.exe", letter[0] + ":");
+		_out.WriteLine(chk);
+		Assert.DoesNotContain("errors found", chk.Replace("found no errors", "").Replace("no problems", ""), StringComparison.OrdinalIgnoreCase);
 	});
 
 	[ElevatedFact]
@@ -267,8 +314,11 @@ public sealed class ElevatedDiskTests
 		int index = Enumerable.Range(0, count).Single(i => BitConverter.ToInt64(entries, i * entrySize + 32) == offset / sectorSize);
 		long first = offset / sectorSize, sectors = BitConverter.ToInt64(entries, index * entrySize + 40) - first + 1;
 		long newFirst = first + 100L * 1048576 / sectorSize, conv = sectorSize / 512;
-		Assert.True((bool)Invoke(window, "RawMovePartition", disk.Number, first * conv, sectors * conv, newFirst * conv, (Action<int>)(_ => { })));
-		Invoke(window, "WriteMovedGptEntry", disk.Number, gpt, index, newFirst, sectors);
+		string journalFile = Path.Combine(Path.GetTempPath(), "df-journal-" + Guid.NewGuid().ToString("N") + ".json");
+		var journal = new MoveJournal { Kind = "gpt", DiskNumber = disk.Number, Src = first * conv, Sectors = sectors * conv, Dst = newFirst * conv, EntryIndex = index, NewFirst = newFirst, Count = sectors, Path = journalFile };
+		journal.Save();
+		Assert.True((bool)Invoke(window, "RunJournaledMove", journal, (Action<int>)(_ => { })));
+		Assert.False(File.Exists(journalFile), "the record of a finished move must be removed");
 
 		string after = Ps($"Set-Disk -Number {disk.Number} -IsOffline $false; Update-Disk -Number {disk.Number}; " +
 			$"$p = Get-Partition -DiskNumber {disk.Number} | Where-Object Type -eq 'Basic'; " +

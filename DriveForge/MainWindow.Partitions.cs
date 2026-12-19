@@ -591,39 +591,6 @@ public partial class MainWindow
 		return list;
 	}
 
-	private bool RawMovePartition(int diskNumber, long srcStart, long sectors, long dstStart, Action<int> progress)
-	{
-		const int SS = 512;
-		using var h = CreateFile($"\\\\.\\PhysicalDrive{diskNumber}", 0xC0000000u /*GENERIC_READ|WRITE*/, 0x3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero);
-		if (h.IsInvalid) throw new UserFacingIoException(string.Format(L("ErrOpenDiskWrite"), Marshal.GetLastWin32Error()));
-		using var fs = new FileStream(h, FileAccess.ReadWrite);
-		long chunkSectors = 16384; // 8 MiB
-		byte[] buf = new byte[chunkSectors * SS];
-		bool backward = dstStart > srcStart; // moving toward the end: copy from the tail so overlap isn't clobbered
-		long done = 0;
-		if (!backward)
-			for (long off = 0; off < sectors; off += chunkSectors)
-			{
-				long n = Math.Min(chunkSectors, sectors - off); int bytes = (int)(n * SS);
-				fs.Seek(checked((srcStart + off) * SS), SeekOrigin.Begin); ReadFull(fs, buf, bytes);
-				fs.Seek(checked((dstStart + off) * SS), SeekOrigin.Begin); fs.Write(buf, 0, bytes);
-				done += n; progress((int)(done * 100 / sectors));
-			}
-		else
-		{
-			long off = sectors;
-			while (off > 0)
-			{
-				long n = Math.Min(chunkSectors, off); off -= n; int bytes = (int)(n * SS);
-				fs.Seek(checked((srcStart + off) * SS), SeekOrigin.Begin); ReadFull(fs, buf, bytes);
-				fs.Seek(checked((dstStart + off) * SS), SeekOrigin.Begin); fs.Write(buf, 0, bytes);
-				done += n; progress((int)((sectors - off) * 100 / sectors));
-			}
-		}
-		fs.Flush(); FlushFileBuffers(h);
-		return true;
-	}
-
 	// Saves the disk's current 512-byte MBR (partition table + boot code) to the Desktop before a destructive raw move,
 	// so the original layout can be restored if the move is interrupted. Best-effort: returns the path, or null.
 	private string? SaveMbrBackup(int diskNumber)
@@ -788,13 +755,9 @@ public partial class MainWindow
 			operationStopwatch.Restart(); operationTimer.Start();
 			await RunDiskpartAsync(DiskpartScript.OfflineDisk(disk.Number));
 			int idx = p.Index; long src = p.StartLBA, secs = p.Sectors, dst = newStart, dn = disk.Number;
-			moved = await Task.Run(() =>
-			{
-				bool okCopy = RawMovePartition((int)dn, src, secs, dst, pr => Dispatcher.Invoke(() => ProgressBar.Value = pr));
-				if (okCopy) UpdateMbrEntryStart((int)dn, idx, dst); // table is rewritten ONLY after a full, flushed copy
-				if (okCopy) UpdateHiddenSectors((int)dn, dst, secs, 512);
-				return okCopy;
-			});
+			var journal = new MoveJournal { Kind = "mbr", DiskNumber = (int)dn, DiskKey = DiskIdentityKey(disk), DiskName = disk.FriendlyName, Src = src, Sectors = secs, Dst = dst, EntryIndex = idx };
+			journal.Save();   // from here an interruption can be finished, not just lamented
+			moved = await Task.Run(() => RunJournaledMove(journal, pr => Dispatcher.Invoke(() => ProgressBar.Value = pr))); // the table is rewritten ONLY after a full, flushed copy
 			await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number));
 			// A partition move is deliberately NOT interruptible: abandoning it part-way leaves half-overwritten
 			// sectors with the table still pointing at them and nothing to roll back to. So a Stop pressed mid-move is
@@ -824,6 +787,7 @@ public partial class MainWindow
 			StatusText.Text = L("SxReady");
 			try { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); } catch { }
 			ShowError(L("ErrMoveMbr"), ex);
+			if (MoveJournal.Load() != null) MessageBox.Show(L("MvResumeKept"), L("MvTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
 		}
 		finally { operationTimer.Stop(); operationStopwatch.Stop(); _progressFullRange = false; SetBusy(busy: false); }
 	}
@@ -1075,13 +1039,9 @@ public partial class MainWindow
 			long src512 = p.first * conv, cnt512 = count * conv, dst512 = newFirst * conv;
 			int dn = disk.Number;
 			_lastMovePhase = "copy";
-			moved = await Task.Run(() =>
-			{
-				if (!RawMovePartition(dn, src512, cnt512, dst512, pr => Dispatcher.Invoke(() => ProgressBar.Value = pr))) return false;
-				_lastMovePhase = "table";
-				WriteMovedGptEntry(dn, g, p.idx, newFirst, count);
-				return true;
-			});
+			var journal = new MoveJournal { Kind = "gpt", DiskNumber = dn, DiskKey = DiskIdentityKey(disk), DiskName = disk.FriendlyName, Src = src512, Sectors = cnt512, Dst = dst512, EntryIndex = p.idx, NewFirst = newFirst, Count = count };
+			journal.Save();
+			moved = await Task.Run(() => RunJournaledMove(journal, pr => Dispatcher.Invoke(() => ProgressBar.Value = pr)));
 			await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number));
 			// See the MBR move: the copy is deliberately uninterruptible, so a mid-move Stop is ignored by design and
 			// must not leave a completed move showing a zeroed bar.
@@ -1106,6 +1066,7 @@ public partial class MainWindow
 			StatusText.Text = L("SxReady");
 			try { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); } catch { }
 			ShowError(L("ErrMovePhase") + _lastMovePhase + "]", ex);
+			if (MoveJournal.Load() != null) MessageBox.Show(L("MvResumeKept"), L("MvTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
 		}
 		finally { operationTimer.Stop(); operationStopwatch.Stop(); _progressFullRange = false; SetBusy(busy: false); }
 	}

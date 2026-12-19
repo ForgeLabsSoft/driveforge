@@ -315,6 +315,7 @@ public partial class MainWindow : Window, IComponentConnector
 		{
 			HelpButton_Click(this, new RoutedEventArgs());
 		}
+		await OfferInterruptedMoveAsync();   // a move a power cut interrupted is finished before anything else touches that disk
 		await OfferScheduledCloneManualRunAsync();
 	}
 

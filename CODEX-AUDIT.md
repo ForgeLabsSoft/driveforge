@@ -100,7 +100,7 @@ The reports are kept outside the repository; numbers below are the ones in their
 | F04 | Raw move uses a layout captured before confirmation | **Open** |
 | F05, F06 | Physical-drive identity lost between steps; erase/format bound to a disk number | **Open** |
 | F07, F08 | Set-active without identity; system-disk protection from cached state | **Open** |
-| F09, F10, F11 | Interrupted overlapping moves destroy data; failed move brings a damaged disk online; no offline check | **Open - the most serious** |
+| F09, F10, F11 | Interrupted overlapping moves destroy data; failed move brings a damaged disk online; no offline check | Fixed in part (recovery journal): the move is resumable from its record (`MoveJournal.cs`, `MainWindow.MoveResume.cs`), proven by a power-cut simulation at every write and by a real virtual-disk crash at 48% then resume with chkdsk clean. A failed move still leaves the disk offline-until-resumed only through the startup offer; not tried on physical hardware |
 | F12 - F17 | Flush failures ignored, GPT copies out of step, interrupted init, ambiguous API result, boot-sector correction, 32-bit hidden sectors | **Open** |
 | F18 - F21 | GPT bounds, metadata overwrite, sector-to-byte wrap, invalid entries | Fixed (74cc1be) |
 | F22 | MBR parser accepts a boot sector as a table | Fixed (this stretch): signature, 00/80 flags, no GPT entry or header; 8 tests |
@@ -112,7 +112,7 @@ The reports are kept outside the repository; numbers below are the ones in their
 | F29 | Lost-partition extents past the disk | Fixed (this stretch) |
 | F30 | Extended containers movable | Fixed (this stretch): extended types are not offered |
 | F31 | Command construction from drive letters | Not applicable in practice: a drive letter is one `char` from the system list; speculative per Codex |
-| F32 | Stop ignored during destructive raw moves | **Open** (deliberate: stopping mid-move is worse; needs a recovery journal) |
+| F32 | Stop ignored during destructive raw moves | Deliberate: Stop is still ignored mid-move; an interruption by other means is now resumable (see F09) |
 | F33 | Lost-partition cancellation flag | Not applicable: `stopRequested` is `volatile` |
 | F34 | Lost-partition results combine two disks | Fixed (this stretch): the disk is verified unchanged before the table is read |
 | F35, F36, F37 | Resize/delete report success after both engines fail | Fixed (34faeae) |
