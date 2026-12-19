@@ -446,6 +446,7 @@ public partial class MainWindow
 			["AnProtectedBad"] = "A pasta protegida não é um caminho completo (por exemplo D:\\Fotos), por isso nada pode ser verificado em relação a ela. Corrija-a ou esvazie-a e tente novamente. Nada foi eliminado.",
 			["MvNotPlainMbr"] = "O primeiro setor deste disco não é uma tabela de partições MBR válida (ou o disco usa GPT). O DriveForge não moverá partições nele.",
 			["MvSectorUnknown"] = "O DriveForge não conseguiu ler o tamanho do setor deste disco, por isso não moverá partições nele.",
+			["CapDirExists"] = "A pasta {0} já existe nesta unidade, por isso o teste de capacidade não será executado: sobrescreveria ou apagaria o conteúdo. Renomeie ou remova a pasta você mesmo e tente novamente.",
 			["ProgSizeData"] = "dados: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificados: {0} de {1} GiB",
 			["StKitCreating"] = "A criar kit de diagnóstico...",

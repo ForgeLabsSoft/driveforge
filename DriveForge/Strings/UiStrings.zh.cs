@@ -446,6 +446,7 @@ public partial class MainWindow
 			["AnProtectedBad"] = "受保护的文件夹不是完整路径（例如 D:\\照片），因此无法据此检查。请修正或清空后重试。未删除任何内容。",
 			["MvNotPlainMbr"] = "此磁盘的第一个扇区不是有效的 MBR 分区表（或磁盘使用 GPT）。DriveForge 不会在其上移动分区。",
 			["MvSectorUnknown"] = "DriveForge 无法读取此磁盘的扇区大小，因此不会在其上移动分区。",
+			["CapDirExists"] = "此驱动器上已存在文件夹 {0}，因此不会运行容量测试：它会覆盖或删除其中的内容。请自行重命名或删除该文件夹后重试。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

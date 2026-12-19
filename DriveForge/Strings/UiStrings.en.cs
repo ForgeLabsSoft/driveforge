@@ -443,6 +443,7 @@ public partial class MainWindow
 			["AnProtectedBad"] = "The protected folder is not a full path (for example D:\\Photos), so nothing can be checked against it. Fix it or clear it, then try again. Nothing was deleted.",
 			["MvNotPlainMbr"] = "The first sector of this disk is not a valid MBR partition table (or the disk uses GPT). DriveForge will not move partitions on it.",
 			["MvSectorUnknown"] = "DriveForge could not read this disk's sector size, so it will not move partitions on it.",
+			["CapDirExists"] = "The folder {0} already exists on this drive, so the capacity test will not run: it would overwrite or delete what is in it. Rename or remove that folder yourself and try again.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

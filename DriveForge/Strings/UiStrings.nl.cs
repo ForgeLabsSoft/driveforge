@@ -445,6 +445,7 @@ public partial class MainWindow
 			["AnProtectedBad"] = "De beschermde map is geen volledig pad (bijvoorbeeld D:\\Foto's), dus er kan niets tegen gecontroleerd worden. Corrigeer of wis het veld en probeer het opnieuw. Er is niets verwijderd.",
 			["MvNotPlainMbr"] = "De eerste sector van deze schijf is geen geldige MBR-partitietabel (of de schijf gebruikt GPT). DriveForge verplaatst er geen partities op.",
 			["MvSectorUnknown"] = "DriveForge kon de sectorgrootte van deze schijf niet lezen en verplaatst er daarom geen partities op.",
+			["CapDirExists"] = "De map {0} bestaat al op deze schijf, dus de capaciteitstest wordt niet uitgevoerd: de inhoud zou worden overschreven of verwijderd. Hernoem of verwijder de map zelf en probeer het opnieuw.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

@@ -446,6 +446,7 @@ public partial class MainWindow
 			["AnProtectedBad"] = "Folderul protejat nu este o cale completă (de exemplu D:\\Poze), deci nu se poate verifica nimic față de el. Corectează-l sau golește-l și încearcă din nou. Nu s-a șters nimic.",
 			["MvNotPlainMbr"] = "Primul sector al acestui disc nu este o tabelă de partiții MBR validă (sau discul folosește GPT). DriveForge nu va muta partiții pe el.",
 			["MvSectorUnknown"] = "DriveForge nu a putut citi dimensiunea sectorului acestui disc, deci nu va muta partiții pe el.",
+			["CapDirExists"] = "Folderul {0} există deja pe această unitate, deci testul de capacitate nu va rula: ar suprascrie sau șterge ce conține. Redenumește sau șterge singur folderul și încearcă din nou.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

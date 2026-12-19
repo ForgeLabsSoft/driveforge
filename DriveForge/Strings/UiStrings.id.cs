@@ -446,6 +446,7 @@ public partial class MainWindow
 			["AnProtectedBad"] = "Folder yang dilindungi bukan jalur lengkap (misalnya D:\\Foto), jadi tidak ada yang dapat diperiksa terhadapnya. Perbaiki atau kosongkan lalu coba lagi. Tidak ada yang dihapus.",
 			["MvNotPlainMbr"] = "Sektor pertama disk ini bukan tabel partisi MBR yang valid (atau disk memakai GPT). DriveForge tidak akan memindahkan partisi di disk ini.",
 			["MvSectorUnknown"] = "DriveForge tidak dapat membaca ukuran sektor disk ini, sehingga tidak akan memindahkan partisi di disk ini.",
+			["CapDirExists"] = "Folder {0} sudah ada di drive ini, sehingga uji kapasitas tidak akan dijalankan: isinya akan tertimpa atau terhapus. Ganti nama atau hapus folder itu sendiri lalu coba lagi.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

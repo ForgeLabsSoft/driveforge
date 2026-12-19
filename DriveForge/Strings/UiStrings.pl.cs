@@ -446,6 +446,7 @@ public partial class MainWindow
 			["AnProtectedBad"] = "Chroniony folder nie jest pełną ścieżką (na przykład D:\\Zdjęcia), więc nic nie można z nim sprawdzić. Popraw go lub wyczyść i spróbuj ponownie. Nic nie zostało usunięte.",
 			["MvNotPlainMbr"] = "Pierwszy sektor tego dysku nie jest prawidłową tablicą partycji MBR (lub dysk używa GPT). DriveForge nie będzie na nim przenosić partycji.",
 			["MvSectorUnknown"] = "DriveForge nie mógł odczytać rozmiaru sektora tego dysku, więc nie będzie na nim przenosić partycji.",
+			["CapDirExists"] = "Folder {0} już istnieje na tym dysku, więc test pojemności nie zostanie uruchomiony: nadpisałby lub usunął jego zawartość. Zmień nazwę folderu lub usuń go samodzielnie i spróbuj ponownie.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

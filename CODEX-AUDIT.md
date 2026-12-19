@@ -159,7 +159,24 @@ The reports are kept outside the repository; numbers below are the ones in their
 
 ## r6 - capacity test, export, boot test
 
-Not audited item by item. Known: the capacity verdict logic is now a tested unit (`CapacityAssessment`) and an early write stop is a fake verdict (e74e462). F01-F26 (reused letter, deleting pre-existing files in the test folder, junction redirect, interrupted export replacing an intact backup, stop/busy handling) are **Not checked**.
+Capacity test and surface test, audited and fixed this stretch (38 findings in the report; the VHD export and test-boot ones are listed as open because they need Hyper-V and cannot be tried here):
+
+| # | Finding | Status |
+|---|---|---|
+| F01 | Capacity test runs on a reused letter | Fixed: the partition is pinned before the confirmation and compared after it, plus the disk is verified unchanged |
+| F02 | Cleanup deletes a folder on a replacement disk | Fixed: cleanup runs before any dialog and only if the letter still means the tested partition |
+| F12, F13 | Pre-existing test folder truncated or deleted; junction redirects writes | Fixed: an existing folder or file of that name (junction included) refuses the test, message in 17 languages; only a folder the test created is removed |
+| F14 | A counterfeit drive can overwrite live data | Design: inherent to the test; the confirmation advises an empty drive |
+| F16 | Interruption leaves the volume full | Open: cleanup failure is now logged with the folder name, but nothing removes it after a crash |
+| F20 | File names and lengths trusted | Not applicable: the folder is always new, so only our own files exist |
+| F24 | Stop while paused still writes or reads one more block | Fixed in the capacity test and the surface scan |
+| F26 | Busy state released before cleanup; released twice | Fixed: cleanup first, busy released once |
+| F27, F28 | Surface test clean after reading nothing or missing its tail | Fixed: coverage is exact; an unread region of a disk of known size is a bad region; 8 MiB tolerance removed |
+| F30, F31 | A file that cannot be opened or read back, or a first write that fails, still gives a no-fault verdict | Fixed: both count as faulty |
+| F32 | Flush failures discarded | Fixed when no write failed first |
+| F33 | Another process using free space looks counterfeit | Open |
+| F34 | Stopped test announced as a success, bar set to 100% | Fixed |
+| F03 - F11, F15, F17 - F19, F21 - F23, F25, F29, F35 - F38 | Startup boot recovery, test boot, VHD export, external tool trust | Open: not checked, all need Hyper-V or a mounted VHD |
 
 ## Not part of the code review
 

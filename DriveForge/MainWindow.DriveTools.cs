@@ -75,7 +75,7 @@ public partial class MainWindow
 			// reported as "no bad blocks, the surface looks healthy". Compare what was actually read against the disk size.
 			// A disk whose size we don't know (empty card-reader slot, uninitialised disk) gives us nothing to compare
 			// against, so coverage is UNVERIFIABLE — that must not count as "fully covered" either.
-			bool covered = disk.Size > 0 && res.readBytes >= disk.Size - (8L * 1024 * 1024);
+			bool covered = SurfaceFullyRead(res.readBytes, disk.Size);   // every whole sector, not "within 8 MiB": an unread tail is unread
 			string coverageNote = disk.Size > 0
 				? string.Format(L("SfCoverage"), FormatBytes(res.readBytes), FormatBytes(disk.Size), (res.readBytes * 100.0 / disk.Size).ToString("F1"))
 				: string.Format(L("SfCoverageNoSize"), FormatBytes(res.readBytes));
@@ -163,6 +163,9 @@ public partial class MainWindow
 		finally { _toolOpStarting = false; }
 	}
 
+	/// <summary>Whether a surface scan read the disk to its end: every whole 512-byte sector of a disk of known size. The old test forgave the last 8 MiB, so a disk that returned nothing at all (8 MiB or less) and a disk whose tail would not read both came out clean.</summary>
+	internal static bool SurfaceFullyRead(long readBytes, long diskSize) => diskSize > 0 && readBytes >= diskSize - diskSize % 512;
+
 	private (long readBytes, int bad, long badBytes, bool stopped, string detail) RunSurfaceScanCore(DiskItem disk)
 	{
 		using var h = CreateFile($"\\\\.\\PhysicalDrive{disk.Number}", GenericRead, 0x3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero);
@@ -178,6 +181,7 @@ public partial class MainWindow
 		while (pos < total && !stopRequested)
 		{
 			while (isPaused && !stopRequested) System.Threading.Thread.Sleep(150);
+			if (stopRequested) break;   // Stop pressed while paused must not let one more block be written or read
 			long remain = total - pos;
 			int want = (int)Math.Min(block, remain);
 			want -= want % 512;
@@ -191,10 +195,15 @@ public partial class MainWindow
 				// A 0-byte read means we're past the physical end of the device — stop. This also bounds the loop when
 				// the disk misreports its size as <= 0 (empty card-reader slot / uninitialized disk), where `total` was
 				// set to long.MaxValue and every read would otherwise be counted as a fake bad region forever.
-				if (got == 0) break;
+				if (got == 0)
+				{
+					// On a disk of KNOWN size, "nothing came back" before its end is a region that would not read, not the end of the device.
+					if (disk.Size > 0) { bad++; badBytes += want; if (regions.Count < 50) regions.Add("  at " + FormatBytes(pos)); }
+					break;
+				}
 				readFail = 0;
 				// A short read in the MIDDLE of the disk is an unreadable region, not the benign tail.
-				if (got < want && pos + want < total)
+				if (got < want && (disk.Size > 0 || pos + want < total))
 				{
 					bad++; badBytes += want - got;
 					if (regions.Count < 50) regions.Add("  at " + FormatBytes(pos));
@@ -230,11 +239,31 @@ public partial class MainWindow
 		free -= free % 4096; // page align
 		if (free < 16L * 1024 * 1024) { MessageBox.Show(L("Mb030"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 
+		// The letter can be handed to another disk while the confirmation is open: remember which partition it was now, compare after.
+		PartitionIdentity? pinnedVolume = await PartitionIdentityAsync(letter);
 		if (MessageBox.Show(string.Format(L("MbCapacityConfirm"), disk.FriendlyName, letter, FormatBytes(disk.Size), FormatBytes(free)),
 				L("MbCapacityTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) != MessageBoxResult.OK)
 			return;
 
 		string dir = letter + ":\\__driveforge_captest__";
+		{
+			PartitionIdentity? nowVolume = await PartitionIdentityAsync(letter);
+			if (pinnedVolume == null || nowVolume == null || !nowVolume.Value.Equals(pinnedVolume.Value) || nowVolume.Value.Disk != disk.Number || !await VerifyTargetDiskUnchangedAsync(disk))
+			{ MessageBox.Show(string.Format(L("PtIdentityChanged"), letter), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+		}
+		// A folder with this name that is not ours (or a junction to another volume) is never written into or deleted.
+		if (Directory.Exists(dir) || File.Exists(dir)) { MessageBox.Show(string.Format(L("CapDirExists"), dir), L("MbCapacityTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+		bool ownsDir = false, busyOn = false;
+		async Task CleanUpAsync()
+		{
+			if (!ownsDir) return;
+			ownsDir = false;
+			// Only if the letter still means the partition that was tested: a disk inserted meanwhile may have a folder of this name.
+			PartitionIdentity? still = await PartitionIdentityAsync(letter);
+			if (pinnedVolume == null || still == null || !still.Value.Equals(pinnedVolume.Value)) { Log("Capacity test: " + dir + " was left alone because " + letter + ": is no longer the tested partition."); return; }
+			try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+			catch (Exception ex) { Log("WARNING: the capacity test files in " + dir + " could not be removed (" + ex.Message + "). Delete that folder yourself to get the space back."); }
+		}
 		try
 		{
 			stopRequested = false; isPaused = false; bitLockerEncrypting = false;
@@ -246,13 +275,17 @@ public partial class MainWindow
 			_capacityPassGiB = free / 1073741824.0;
 			progressDoneGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
 			operationStopwatch.Restart(); operationTimer.Start();
+			busyOn = true;
 			SetBusy(busy: true, string.Format(L("BzCapacity"), letter));
 			ProgressBar.Value = 0.0;
+			ownsDir = true;   // the folder did not exist a moment ago: from here on it is ours to fill and to remove
 			var (written, verifiedOk, fake) = await Task.Run(() => RunCapacityTestCore(dir, free));
 			operationTimer.Stop(); operationStopwatch.Stop();
-			progressDoneGiB = progressTotalGiB; UpdateProgressStats();
-			SetBusy(busy: false);
-			NotifyOperationDone(!fake);
+			bool wasStopped = stopRequested;
+			if (!wasStopped) { progressDoneGiB = progressTotalGiB; UpdateProgressStats(); }   // a stopped test did not reach the end
+			await CleanUpAsync();   // BEFORE the busy state is released and before any dialog: nothing may start on top of it, and the disk cannot be swapped meanwhile
+			SetBusy(busy: false); busyOn = false;
+			NotifyOperationDone(!fake && !wasStopped);
 
 			// The test can only write what the file system hands it, which is the FREE space - so on a drive
 			// with files on it, most of the claimed capacity is never touched. Saying "the capacity is real"
@@ -290,8 +323,8 @@ public partial class MainWindow
 			operationTimer.Stop(); operationStopwatch.Stop();
 			_progressFullRange = false; _progressFixedTotal = false; // clear BOTH — must not leak into a later clone/install
 			_capacityPassGiB = 0.0;
-			try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { }
-			SetBusy(busy: false);
+			await CleanUpAsync();
+			if (busyOn) SetBusy(busy: false);
 		}
 	}
 
@@ -313,6 +346,8 @@ public partial class MainWindow
 		long globalOffset = 0;
 		int fileIdx = 0;
 		bool writeFailed = false;
+		bool flushFailed = false;      // the device would not commit what it was given
+		bool unverifiable = false;     // a test file could not be opened or read back: that is a failure of the test, not a pass
 		try
 		{
 			long remaining = target;
@@ -326,6 +361,7 @@ public partial class MainWindow
 					while (fw < thisFile && !stopRequested)
 					{
 						while (isPaused && !stopRequested) System.Threading.Thread.Sleep(200);
+						if (stopRequested) break;   // Stop pressed while paused must not let one more block be written or read
 						int toW = (int)Math.Min(buf, thisFile - fw);
 						Stamp(globalOffset, toW);
 						fs.Write(b, 0, toW);
@@ -333,7 +369,7 @@ public partial class MainWindow
 						Volatile.Write(ref _progressDoneBytes, globalOffset);
 					}
 				}
-				finally { try { fs.Flush(true); } catch { } }   // force to the DEVICE even if a write threw (disk full) — otherwise a genuine but truncated last file's tail stays dirty-in-cache and the NO_BUFFERING read-back below reads stale sectors and false-flags FAKE
+				finally { try { fs.Flush(true); } catch { flushFailed = true; } }   // force to the DEVICE even if a write threw (disk full) — otherwise a genuine but truncated last file's tail stays dirty-in-cache and the NO_BUFFERING read-back below reads stale sectors and false-flags FAKE
 				fileIdx++;
 			}
 		}
@@ -365,16 +401,17 @@ public partial class MainWindow
 				// drive. (Every full file is exactly fileSize; only the last can be shorter, and it starts at N*fileSize too.)
 				string nm = Path.GetFileNameWithoutExtension(f);
 				long fileStart = (nm.Length > 3 && long.TryParse(nm.Substring(3), out long fileNo) ? fileNo : 0) * fileSize;
-				long len; try { len = new FileInfo(f).Length; } catch { continue; }
+				long len; try { len = new FileInfo(f).Length; } catch { unverifiable = true; continue; }
 				using SafeFileHandle fh = CreateFile(f, GenericRead, 0x1u /*FILE_SHARE_READ*/, IntPtr.Zero, 3u /*OPEN_EXISTING*/, FileFlagNoBuffering, IntPtr.Zero);
-				if (fh.IsInvalid) continue;
+				if (fh.IsInvalid) { unverifiable = true; continue; }
 				long fpos = 0;
 				while (fpos < len && !stopRequested)
 				{
 					while (isPaused && !stopRequested) System.Threading.Thread.Sleep(200);
+					if (stopRequested) break;   // Stop pressed while paused must not let one more block be written or read
 					int readLen = (int)Math.Min((long)buf, len - fpos) / page * page;   // whole pages only (a sub-page tail from a truncated file has no complete stamp)
 					if (readLen <= 0) break;
-					if (!SetFilePointerEx(fh, fpos, out _, 0 /*FILE_BEGIN*/)) break;
+					if (!SetFilePointerEx(fh, fpos, out _, 0 /*FILE_BEGIN*/)) { unverifiable = true; break; }
 					uint got;
 					if (!ReadFile(fh, rbPtr, (uint)readLen, out got, IntPtr.Zero)) got = 0;
 					int usable = (int)Math.Min((long)got, (long)readLen);
@@ -389,7 +426,9 @@ public partial class MainWindow
 			}
 		}
 		finally { rbGc.Free(); }
-		return (written, verified, stoppedShort);
+		// Nothing could be verified, a file would not read back, or the device refused to commit its writes: none of that is a clean result.
+		bool faulty = (flushFailed && !writeFailed) || (!stopRequested && (unverifiable || (writeFailed && verified == 0)));
+		return (written, verified, stoppedShort || faulty);
 	}
 
 	// "Test boot": spin up a throw-away Hyper-V VM that boots straight from the selected physical drive so the

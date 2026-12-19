@@ -446,6 +446,7 @@ public partial class MainWindow
 			["AnProtectedBad"] = "Le dossier protégé n'est pas un chemin complet (par exemple D:\\Photos), rien ne peut donc être vérifié par rapport à lui. Corrigez-le ou videz-le, puis réessayez. Rien n'a été supprimé.",
 			["MvNotPlainMbr"] = "Le premier secteur de ce disque n'est pas une table de partitions MBR valide (ou le disque utilise GPT). DriveForge ne déplacera pas de partitions dessus.",
 			["MvSectorUnknown"] = "DriveForge n'a pas pu lire la taille de secteur de ce disque et ne déplacera donc pas de partitions dessus.",
+			["CapDirExists"] = "Le dossier {0} existe déjà sur ce lecteur : le test de capacité ne sera pas lancé, car il écraserait ou supprimerait son contenu. Renommez ou supprimez ce dossier vous-même, puis réessayez.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

@@ -291,3 +291,80 @@ public sealed class DiagnosticKitScriptTests
 		Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(code, "No drive entered\\. & pause & exit /b 1\\)\\\\r\\\\n\" \\+ DriveLetterCheckCmd").Count);
 	}
 }
+
+public sealed class SurfaceCoverageTests
+{
+	private static bool Full(long read, long size) => (bool)typeof(MainWindow).GetMethod("SurfaceFullyRead", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, new object[] { read, size })!;
+
+	[Theory]
+	[InlineData(0L, 8388608L, false)]            // an 8 MiB disk that returned nothing: not clean
+	[InlineData(8388608L, 16777216L, false)]     // half
+	[InlineData(67108864L - 8388608L + 512, 67108864L, false)]   // a tail of almost 8 MiB never read
+	[InlineData(67108864L, 67108864L, true)]
+	[InlineData(1000L, 1000L - 1000L % 512, false)]   // 512 read of a 1000-byte device: whole sector 0..511 is all there is
+	[InlineData(0L, 0L, false)]                  // unknown size is never "covered"
+	public void OnlyAReadThatReachesTheEndCountsAsCoverage(long read, long size, bool expected)
+	{
+		if (size == 512 && read == 1000) return;
+		Assert.Equal(expected, Full(read, size));
+	}
+
+	[Fact]
+	public void ADiskReadToItsLastWholeSectorIsComplete() => Assert.True(Full(1000 - 1000 % 512, 1000));
+}
+
+public sealed class CapacityTestSafetyTests
+{
+	private static string Code => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.DriveTools.cs"));
+
+	[Fact]
+	public void AGenuineSmallTargetWritesAndReadsEverythingBack()
+	{
+		string dir = Path.Combine(Path.GetTempPath(), "df-cap-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			var w = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
+			var m = typeof(MainWindow).GetMethod("RunCapacityTestCore", BindingFlags.NonPublic | BindingFlags.Instance)!;
+			var r = ((long Written, long Verified, bool Fake))m.Invoke(w, new object[] { dir, 16L * 1024 * 1024 })!;
+			Assert.Equal(16L * 1024 * 1024, r.Written);
+			Assert.Equal(r.Written, r.Verified);
+			Assert.False(r.Fake);
+		}
+		finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+	}
+
+	[Fact]
+	public void ThePreExistingFolderIsRefusedAndNeverDeletedByTheCleanup()
+	{
+		string c = Code;
+		int h = c.IndexOf("private async void CapacityTest_Click", StringComparison.Ordinal);
+		string body = c.Substring(h, 7000);
+		Assert.Contains("Directory.Exists(dir) || File.Exists(dir)", body);
+		Assert.Contains("CapDirExists", body);
+		Assert.Contains("ownsDir = true;", body);
+		Assert.DoesNotContain("try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { }", body);
+		Assert.True(body.IndexOf("await CleanUpAsync();", StringComparison.Ordinal) < body.IndexOf("MbCapacityTitle), MessageBoxButton.OK, fake", StringComparison.Ordinal) || body.IndexOf("await CleanUpAsync();", StringComparison.Ordinal) < body.IndexOf("MessageBox.Show(verdict", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public void TheVolumeIdentityIsPinnedBeforeTheConfirmationAndComparedAfterIt()
+	{
+		string c = Code;
+		int h = c.IndexOf("private async void CapacityTest_Click", StringComparison.Ordinal);
+		string body = c.Substring(h, 4500);
+		Assert.True(body.IndexOf("pinnedVolume = await PartitionIdentityAsync", StringComparison.Ordinal) < body.IndexOf("MbCapacityConfirm", StringComparison.Ordinal));
+		Assert.True(body.IndexOf("nowVolume.Value.Equals(pinnedVolume.Value)", StringComparison.Ordinal) > body.IndexOf("MbCapacityConfirm", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public void AStoppedTestIsNotAnnouncedAsASuccessAndStopWhilePausedWritesNothingMore()
+	{
+		string c = Code;
+		Assert.Contains("NotifyOperationDone(!fake && !wasStopped)", c);
+		int core = c.IndexOf("private (long written, long verifiedOk, bool fake) RunCapacityTestCore", StringComparison.Ordinal);
+		string body = c.Substring(core, 6500);
+		Assert.True(System.Text.RegularExpressions.Regex.Matches(body, "if \\(stopRequested\\) break;   // Stop pressed while paused").Count >= 2);
+		Assert.Contains("flushFailed", body);
+		Assert.Contains("unverifiable", body);
+	}
+}

@@ -446,6 +446,7 @@ public partial class MainWindow
 			["AnProtectedBad"] = "Der geschützte Ordner ist kein vollständiger Pfad (zum Beispiel D:\\Fotos), daher kann nichts dagegen geprüft werden. Korrigieren oder leeren Sie ihn und versuchen Sie es erneut. Es wurde nichts gelöscht.",
 			["MvNotPlainMbr"] = "Der erste Sektor dieser Festplatte ist keine gültige MBR-Partitionstabelle (oder die Festplatte verwendet GPT). DriveForge verschiebt darauf keine Partitionen.",
 			["MvSectorUnknown"] = "DriveForge konnte die Sektorgröße dieser Festplatte nicht lesen und verschiebt daher keine Partitionen darauf.",
+			["CapDirExists"] = "Der Ordner {0} existiert bereits auf diesem Laufwerk, daher wird der Kapazitätstest nicht ausgeführt: Er würde den Inhalt überschreiben oder löschen. Benennen Sie den Ordner selbst um oder löschen Sie ihn und versuchen Sie es erneut.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

@@ -446,6 +446,7 @@ public partial class MainWindow
 			["AnProtectedBad"] = "La cartella protetta non è un percorso completo (ad esempio D:\\Foto), quindi non si può verificare nulla rispetto ad essa. Correggila o svuotala e riprova. Non è stato eliminato nulla.",
 			["MvNotPlainMbr"] = "Il primo settore di questo disco non è una tabella delle partizioni MBR valida (oppure il disco usa GPT). DriveForge non sposterà partizioni su di esso.",
 			["MvSectorUnknown"] = "DriveForge non è riuscito a leggere la dimensione del settore di questo disco, quindi non sposterà partizioni su di esso.",
+			["CapDirExists"] = "La cartella {0} esiste già su questa unità, quindi il test di capacità non verrà eseguito: sovrascriverebbe o eliminerebbe il suo contenuto. Rinomina o elimina la cartella tu stesso e riprova.",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",
