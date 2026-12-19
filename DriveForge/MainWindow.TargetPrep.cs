@@ -477,11 +477,22 @@ public partial class MainWindow
 		string keyStamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
 		string keyPath = Path.Combine(bitLockerRecoveryFolder, "DriveForge-BitLocker-Recovery-" + keyStamp + ".txt");
 		// A recovery key is never written over another one: two drives in the same second, or a clock set back, would lose the first.
-		for (int n = 1; File.Exists(keyPath); n++)
-			keyPath = Path.Combine(bitLockerRecoveryFolder, "DriveForge-BitLocker-Recovery-" + keyStamp + "-" + n + ".txt");
-		await File.WriteAllTextAsync(keyPath,
+		string keyText =
 			"DriveForge BitLocker Recovery Key\r\n\r\nDrive: " + windowsLetter + ":\r\nRecovery key: " + recoveryKey + "\r\n" +
-			"Password protector: " + (passwordProtectorAdded ? "yes (the password you entered)" : "no") + "\r\n", Encoding.UTF8);
+			"Password protector: " + (passwordProtectorAdded ? "yes (the password you entered)" : "no") + "\r\n";
+		// CreateNew, not "look, then write": two runs in the same second can both see the name free, and the second must not replace the first key.
+		string keyBase = keyPath;
+		for (int n = 0; ; n++)
+		{
+			keyPath = n == 0 ? keyBase : Path.Combine(bitLockerRecoveryFolder, "DriveForge-BitLocker-Recovery-" + keyStamp + "-" + n + ".txt");
+			try
+			{
+				using (var kfs = new FileStream(keyPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
+				break;
+			}
+			catch (IOException ex) when (IsNameAlreadyTaken(ex) && n < 1000) { }
+		}
+		await File.WriteAllTextAsync(keyPath, keyText, Encoding.UTF8);
 		Log("BitLocker recovery key saved: " + keyPath);
 		// Clear the password from memory once used.
 		bitLockerPassword = "";

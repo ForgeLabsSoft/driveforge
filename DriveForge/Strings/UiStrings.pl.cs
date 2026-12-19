@@ -462,6 +462,8 @@ public partial class MainWindow
 			["ErrExportWorkPath"] = "Folder docelowy jest punktem montowania o nazwie spoza ASCII i nie można w nim umieścić pliku roboczego. Wybierz lokalizację o prostej ścieżce lub folder na woluminie z literą dysku.",
 			["MvGptBackupDiffers"] = "Kopia zapasowa tablicy partycji na dysku nie zgadza się z tym, co właśnie zapisano. Nic innego nie zostało zmienione; przeniesienie pozostaje w zapisie, więc przy następnym uruchomieniu DriveForge zaproponuje jego dokończenie.",
 			["CapLeftoverAsk"] = "Przerwany test pojemności zostawił tu swoje pliki testowe:\n\n{0}\n\n{1} plik(ów), {2}. Zapełniają dysk i utworzył je tylko ten test. Usunąć je i kontynuować?",
+			["ErrCopyIntoLink"] = "Folder w miejscu docelowym jest łączem do innego miejsca, więc nic do niego nie skopiowano. Wybierz inne miejsce docelowe.",
+			["ErrCopyFromLink"] = "Ten element Kosza jest teraz łączem do innego miejsca, a nie zeskanowanym elementem, więc nie został skopiowany.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

@@ -462,6 +462,8 @@ public partial class MainWindow
 			["ErrExportWorkPath"] = "Folder tujuan adalah titik pemasangan dengan nama non-ASCII dan berkas kerja tidak dapat ditempatkan di sana. Pilih tujuan dengan jalur huruf biasa atau folder pada volume berhuruf drive.",
 			["MvGptBackupDiffers"] = "Salinan cadangan tabel partisi di disk tidak cocok dengan yang baru ditulis. Tidak ada hal lain yang diubah; pemindahan tetap tercatat, jadi saat DriveForge dibuka lagi akan menawarkan untuk menyelesaikannya.",
 			["CapLeftoverAsk"] = "Uji kapasitas yang terhenti meninggalkan berkas ujinya di sini:\n\n{0}\n\n{1} berkas, {2}. Berkas itu memenuhi drive dan hanya dibuat oleh uji ini. Hapus dan lanjutkan?",
+			["ErrCopyIntoLink"] = "Folder di tujuan adalah tautan ke tempat lain, jadi tidak ada yang disalin ke dalamnya. Pilih tujuan lain.",
+			["ErrCopyFromLink"] = "Item Recycle Bin ini sekarang adalah tautan ke tempat lain, bukan item yang dipindai, jadi tidak disalin.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

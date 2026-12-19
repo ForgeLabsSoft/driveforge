@@ -1110,9 +1110,11 @@ public partial class MainWindow
 			var f = picked[i];
 			string relDir = SanitizeRelativeDir(f.Path);
 			string targetDir = string.IsNullOrEmpty(relDir) ? outDir : Path.Combine(outDir, relDir);
-			try { Directory.CreateDirectory(targetDir); } catch { targetDir = outDir; }
 			// A junction or link already inside the chosen folder would carry the file to wherever it points - possibly
 			// the volume being recovered from, which the same-disk check never looked at. Keep it in the chosen folder.
+			if (!string.Equals(targetDir, outDir, StringComparison.OrdinalIgnoreCase) && CrossesReparsePoint(outDir, targetDir)) targetDir = outDir;
+		// Checked BEFORE the folder is made: creating missing folders through a junction would build them on the far side (the volume being recovered, say).
+			try { Directory.CreateDirectory(targetDir); } catch { targetDir = outDir; }
 			if (!string.Equals(targetDir, outDir, StringComparison.OrdinalIgnoreCase) && CrossesReparsePoint(outDir, targetDir)) targetDir = outDir;
 			string safe = string.Concat((f.Name ?? "recovered").Split(Path.GetInvalidFileNameChars()));
 			if (string.IsNullOrWhiteSpace(safe)) safe = "recovered_" + i;
@@ -1272,12 +1274,11 @@ public partial class MainWindow
 				SetBusy(busy: true, L("RfZipCompress"));
 				// Built beside the target and moved over it only when complete: deleting the old archive first meant a full
 				// disk or a pulled cable in the middle left neither the old archive nor the new one.
-				string building = zipPath + ".dfnew";
+				string building = zipPath + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".dfnew";   // a name nothing else has: never a file that was already there (the image being recovered from, say)
 				try
 				{
 					await Task.Run(() =>
 					{
-						if (File.Exists(building)) File.Delete(building);
 						System.IO.Compression.ZipFile.CreateFromDirectory(temp, building, System.IO.Compression.CompressionLevel.Optimal, false);
 						File.Move(building, zipPath, overwrite: true);
 					});

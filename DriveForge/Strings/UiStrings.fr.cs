@@ -462,6 +462,8 @@ public partial class MainWindow
 			["ErrExportWorkPath"] = "Le dossier de destination est un point de montage au nom non ASCII, le fichier de travail ne peut pas y être placé. Choisissez une destination au chemin simple ou un dossier d'un volume à lettre de lecteur.",
 			["MvGptBackupDiffers"] = "La copie de secours de la table de partitions sur le disque ne correspond pas à ce qui vient d'être écrit. Rien d'autre n'a été modifié ; le déplacement reste enregistré, donc au prochain démarrage DriveForge propose de le terminer.",
 			["CapLeftoverAsk"] = "Un test de capacité interrompu a laissé ici ses fichiers de test :\n\n{0}\n\n{1} fichier(s), {2}. Ils remplissent le lecteur et seul ce test les a créés. Les supprimer et continuer ?",
+			["ErrCopyIntoLink"] = "Un dossier de la destination est un lien vers un autre endroit, donc rien n'y a été copié. Choisis une autre destination.",
+			["ErrCopyFromLink"] = "Cet élément de la Corbeille est maintenant un lien vers un autre endroit, et non l'élément analysé, il n'a donc pas été copié.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

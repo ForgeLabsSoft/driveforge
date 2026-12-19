@@ -1961,6 +1961,8 @@ public partial class MainWindow
 	internal static bool CopyDirectory(string src, string destDir, string? outputRoot = null, Func<bool>? stop = null, List<string>? skippedLinks = null)
 	{
 		Directory.CreateDirectory(destDir);
+		// A folder in the destination that is a link would send the copy wherever it leads, and every file is written with overwrite on.
+		if ((File.GetAttributes(destDir) & FileAttributes.ReparsePoint) != 0) throw new IOException(L("ErrCopyIntoLink"));
 		outputRoot ??= Path.TrimEndingDirectorySeparator(Path.GetFullPath(destDir));   // the folder the whole copy writes into, fixed at the top
 		foreach (var file in Directory.GetFiles(src))
 			if (stop?.Invoke() == true || !CopyFileStoppable(file, Path.Combine(destDir, Path.GetFileName(file)), true, stop)) return false;
@@ -1988,6 +1990,9 @@ public partial class MainWindow
 		// Recycle Bin entry: the data still exists as a real $R file/folder — just copy it. Zero-risk recovery.
 		if (!string.IsNullOrEmpty(f.SourcePath))
 		{
+			// The scan wrote a path that LOOKS like a Recycle Bin entry; what is there now may be a link (or a link swapped in) leading anywhere.
+			try { if ((File.GetAttributes(f.SourcePath) & FileAttributes.ReparsePoint) != 0) throw new IOException(L("ErrCopyFromLink")); }
+			catch (FileNotFoundException) { } catch (DirectoryNotFoundException) { }
 			// A folder copy is complete or it throws — report the full size so the caller doesn't read 0 as "truncated".
 			// A Stop ends the copy early; the short length that comes back is how the caller sees it (0 for a folder cut short).
 			if (Directory.Exists(f.SourcePath))

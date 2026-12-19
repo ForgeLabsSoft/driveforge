@@ -459,6 +459,8 @@ public partial class MainWindow
 			["ErrExportWorkPath"] = "The destination folder is a mount point with a non-ASCII name, and the work file cannot be placed there. Choose a destination with a plain-letter path, or a folder on a drive-letter volume.",
 			["MvGptBackupDiffers"] = "The backup copy of the partition table on the disk does not match what was just written. Nothing else was changed; the move is kept on record, so starting DriveForge again offers to finish it.",
 			["CapLeftoverAsk"] = "A capacity test that was cut short left its test files here:\n\n{0}\n\n{1} file(s), {2}. They fill the drive and only this test created them. Delete them and continue?",
+			["ErrCopyIntoLink"] = "A folder in the destination is a link to somewhere else, so nothing was copied into it. Choose another destination.",
+			["ErrCopyFromLink"] = "This Recycle Bin item is now a link to another place, not the item that was scanned, so it was not copied.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

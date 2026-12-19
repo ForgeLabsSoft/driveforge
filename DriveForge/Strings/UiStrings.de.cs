@@ -462,6 +462,8 @@ public partial class MainWindow
 			["ErrExportWorkPath"] = "Der Zielordner ist ein Bereitstellungspunkt mit Nicht-ASCII-Namen, die Arbeitsdatei kann dort nicht angelegt werden. Wählen Sie ein Ziel mit einfachem Pfad oder einen Ordner auf einem Laufwerk mit Buchstaben.",
 			["MvGptBackupDiffers"] = "Die Sicherungskopie der Partitionstabelle auf dem Datenträger stimmt nicht mit dem soeben Geschriebenen überein. Sonst wurde nichts geändert; der Vorgang bleibt vermerkt, beim nächsten Start bietet DriveForge an, ihn abzuschließen.",
 			["CapLeftoverAsk"] = "Ein abgebrochener Kapazitätstest hat hier seine Testdateien hinterlassen:\n\n{0}\n\n{1} Datei(en), {2}. Sie füllen das Laufwerk und stammen nur von diesem Test. Löschen und fortfahren?",
+			["ErrCopyIntoLink"] = "Ein Ordner im Ziel ist eine Verknüpfung zu einem anderen Ort, deshalb wurde nichts hineinkopiert. Wähle ein anderes Ziel.",
+			["ErrCopyFromLink"] = "Dieses Papierkorb-Element ist jetzt eine Verknüpfung zu einem anderen Ort, nicht das gescannte Element, und wurde daher nicht kopiert.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

@@ -554,10 +554,16 @@ public partial class MainWindow
 	{
 		Directory.CreateDirectory(reportRoot);
 		string persistedScriptPath = Path.Combine(reportRoot, "01-real-usb-layout-diskpart-ran.txt");
-		try { File.Copy(diskpartPath, persistedScriptPath, true); } catch { }
+		try { File.Copy(diskpartPath, persistedScriptPath, false); } catch { }   // never over a file that was already in the folder
 		string text = BuildFullRootUsbCloneReportText(targetDisk, persisted: true, reportRoot, persistedScriptPath, shadowLetter, sourceRoot, realRoot, realWindowsFolder, bootLetter, windowsLetter, diskpartOk, copyOk, registryOk, bcdbootOk, bcdStoreOk, bootx64Ok, loaderPathOk, copyResult, diskpartOutput, registryOutput, bcdbootOutput, bcdEnumOutput, verifyRan, verifyVerifiedFiles, verifyVerifiedBytes, verifyMismatches, verifyUnverifiable, verifySamples, verifyUnverifiableSamples, unattendWritten, overallOk);
-		string reportPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "DriveForge-NTFS-FullRootClone-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt");
-		File.WriteAllText(reportPath, text, Encoding.UTF8);
+		string reportBase = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "DriveForge-NTFS-FullRootClone-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+		string reportPath = reportBase + ".txt";
+		// CreateNew: a file already on the Desktop with this name (two failures in one second) is never replaced.
+		for (int n = 1; ; n++)
+		{
+			try { using var rfs = new FileStream(reportPath, FileMode.CreateNew, FileAccess.Write, FileShare.None); using var rw = new StreamWriter(rfs, Encoding.UTF8); rw.Write(text); break; }
+			catch (IOException ex) when (IsNameAlreadyTaken(ex) && n < 1000) { reportPath = reportBase + "-" + n + ".txt"; }
+		}
 		return reportPath;
 	}
 

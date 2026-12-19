@@ -2749,15 +2749,19 @@ public partial class MainWindow : Window, IComponentConnector
 		try
 		{
 			string pantherDir = Path.Combine(windowsFolder, "Panther");
-			Directory.CreateDirectory(pantherDir);
-			File.WriteAllText(Path.Combine(pantherDir, "unattend.xml"), xml, new UTF8Encoding(false));
-			any = true;
+			// A Panther folder on the new drive that is a link would have the answer file written wherever it leads - the host's own folder, say.
+			if (!(Directory.Exists(pantherDir) && IsReparseDirectory(pantherDir)))
+			{
+				Directory.CreateDirectory(pantherDir);
+				File.WriteAllText(Path.Combine(pantherDir, "unattend.xml"), xml, new UTF8Encoding(false));
+				any = true;
+			}
 		}
 		catch { }
 		try
 		{
 			string sysprepDir = Path.Combine(windowsFolder, "System32", "Sysprep");
-			if (Directory.Exists(sysprepDir))
+			if (Directory.Exists(sysprepDir) && !IsReparseDirectory(sysprepDir))
 			{
 				File.WriteAllText(Path.Combine(sysprepDir, "unattend.xml"), xml, new UTF8Encoding(false));
 				any = true;

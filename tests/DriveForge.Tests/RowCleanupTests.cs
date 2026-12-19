@@ -577,3 +577,82 @@ public sealed class CapacityCleanupOwnershipTests
 		Assert.DoesNotContain("Directory.Delete(dir, true)", s);
 	}
 }
+
+public sealed class LinksAndForeignFilesTests
+{
+	private static bool Unsafe(string dir) =>
+		(bool)typeof(MainWindow).GetMethod("IsUnsafeCleanRoot", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.Invoke(null, new object[] { dir })!;
+
+	[Fact]
+	public void ATempRootThatContainsOrSitsInsideProtectedFoldersIsRefused()
+	{
+		string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+		string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+		Assert.True(Unsafe(Path.GetDirectoryName(profile)!), "the folder that holds every profile (C:\\Users)");
+		Assert.True(Unsafe(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers")), "inside System32");
+		Assert.True(Unsafe(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Work")), "inside Documents");
+		Assert.True(Unsafe(Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData))!), "AppData itself");
+		// What the sweep is for stays allowed.
+		Assert.False(Unsafe(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp")));
+		Assert.False(Unsafe(Path.Combine(windows, "Temp")));
+	}
+
+	[Fact]
+	public void AFolderCopyRefusesADestinationFolderThatIsALinkAndASourceThatIsOne()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "df-lnk-" + Guid.NewGuid().ToString("N"));
+		string src = Path.Combine(root, "s"), elsewhere = Path.Combine(root, "elsewhere"), dst = Path.Combine(root, "d");
+		Directory.CreateDirectory(src); Directory.CreateDirectory(elsewhere); Directory.CreateDirectory(dst);
+		File.WriteAllText(Path.Combine(elsewhere, "report.docx"), "precious"); File.WriteAllText(Path.Combine(src, "report.docx"), "new");
+		try
+		{
+			var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{Path.Combine(dst, "Documents")}\" \"{elsewhere}\"") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true };
+			using (var p = System.Diagnostics.Process.Start(psi)!) { p.WaitForExit(); if (p.ExitCode != 0) return; }
+			Directory.CreateDirectory(Path.Combine(src, "Documents")); File.WriteAllText(Path.Combine(src, "Documents", "report.docx"), "from the bin");
+			Assert.ThrowsAny<Exception>(() => typeof(MainWindow).GetMethod("CopyDirectory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+				.Invoke(null, new object?[] { src, dst, null, null, null }));
+			Assert.Equal("precious", File.ReadAllText(Path.Combine(elsewhere, "report.docx")));
+		}
+		finally { try { Directory.Delete(Path.Combine(dst, "Documents")); } catch { } Directory.Delete(root, true); }
+	}
+
+	[Fact]
+	public void TheCloneOnlyRemovesAFileItActuallyCreatedAndKeysAndReportsAreNeverReplaced()
+	{
+		string raw = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "NtfsRawClone.cs"));
+		Assert.Contains("if (!ok && opened)", raw);
+		Assert.Contains("if (!ok && importStarted)", raw);
+		Assert.True(raw.IndexOf("if (openR != 0 || dstCtx == IntPtr.Zero)", StringComparison.Ordinal) < raw.IndexOf("importStarted = true;", StringComparison.Ordinal), "the import has begun only once the open succeeded");
+		string prep = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.TargetPrep.cs"));
+		Assert.Contains("new FileStream(keyPath, FileMode.CreateNew", prep);
+		string clone = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.Clone.cs"));
+		Assert.Contains("new FileStream(reportPath, FileMode.CreateNew", clone);
+		Assert.Contains("File.Copy(diskpartPath, persistedScriptPath, false)", clone);
+		string mw = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		Assert.Contains("IsReparseDirectory(pantherDir)", mw);
+		Assert.DoesNotContain("Panther is a link", mw);
+	}
+}
+
+public sealed class OrderAndOwnershipTests
+{
+	[Fact]
+	public void TheLinkCheckComesBeforeTheFolderIsMadeAndTheZipStagesUnderAFreshName()
+	{
+		string r = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.Recovery.cs"));
+		int check = r.IndexOf("CrossesReparsePoint(outDir, targetDir)) targetDir = outDir;", StringComparison.Ordinal);
+		int make = r.IndexOf("try { Directory.CreateDirectory(targetDir); } catch { targetDir = outDir; }", StringComparison.Ordinal);
+		Assert.True(check > 0 && make > check, "creating folders through a junction would build them on the far side");
+		Assert.Contains("zipPath + \".\" + Guid.NewGuid()", r);
+		Assert.DoesNotContain("if (File.Exists(building)) File.Delete(building);\n\t\t\t\t\t\tSystem.IO.Compression", r.Replace("\r\n", "\n"));
+	}
+
+	[Fact]
+	public void ADownloadNeverReplacesAFileThatAppearedWhileItRan()
+	{
+		string s = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.IsoMultiBoot.cs"));
+		Assert.Contains("bool mayReplace = File.Exists(dest);", s);
+		Assert.Contains("File.Move(part, dest, mayReplace);", s);
+		Assert.DoesNotContain("File.Move(part, dest, true);", s);
+	}
+}

@@ -1049,12 +1049,13 @@ public partial class MainWindow
 		// malformed), `main` is null because we LOST the data, not because the file is empty — writing now would produce
 		// a silent 0-byte clone counted as success. Fail loudly so the caller records it as an error, not a phantom file.
 		if (main == null && node.ExtIncomplete) throw new IOException($"$DATA unreadable (dropped/malformed $ATTRIBUTE_LIST extension) — refusing a silent 0-byte clone of {path}");
-		bool ok = false;
+		bool ok = false, opened = false;   // opened: this call really created or truncated the file, so only then is it ours to remove
 		try
 		{
 			using (SafeFileHandleWrite h = new(CreateFile(Ext(path), GenericWrite, 0x3u, IntPtr.Zero, CreateAlways, FileFlagBackupSemantics, IntPtr.Zero)))
 			{
 				if (h.Handle.IsInvalid) { int err = Marshal.GetLastWin32Error(); throw new IOException($"CreateFile failed ({err}) for {path}", unchecked((int)(0x80070000u | (uint)err))); }
+				opened = true;
 				// Mark a sparse main stream sparse BEFORE writing so its hole runs stay unallocated — otherwise a huge
 				// sparse file (e.g. a WSL2 ext4.vhdx: 256 GB logical, ~20 GB real) would be materialised at full size.
 				bool sparse = main != null && !main.Resident && main.Sparse && !main.Compressed && node.ReparseTag == 0;
@@ -1102,7 +1103,7 @@ public partial class MainWindow
 			// If any step above threw, the CreateAlways target already exists as a 0-byte/partial file — delete it so a
 			// failed file is genuinely ABSENT (and reported via stats.Errors) rather than a silent truncated copy that
 			// later passes File.Exists and gets an ACL applied.
-			if (!ok) { try { File.Delete(Ext(path)); } catch { } }
+			if (!ok && opened) { try { File.Delete(Ext(path)); } catch { } }
 		}
 	}
 
@@ -1220,9 +1221,9 @@ public partial class MainWindow
 			}
 			CloseEncryptedFileRaw(srcCtx); srcCtx = IntPtr.Zero;
 
-			importStarted = true;   // from here CREATE_FOR_IMPORT may have created targetFull — clean it up on failure
 			int openR = OpenEncryptedFileRawW(targetFull, 0x1u /*CREATE_FOR_IMPORT*/, out dstCtx);
 			if (openR != 0 || dstCtx == IntPtr.Zero) { if (openR == 112 || openR == 39) diskFull = true; return false; }
+			importStarted = true;   // only now has the import really begun and created targetFull: a failed OPEN must not remove a file that was already there
 			using (var inFs = new FileStream(tmp, FileMode.Open, FileAccess.Read))
 			{
 				byte[] wbuf = new byte[1 << 20];

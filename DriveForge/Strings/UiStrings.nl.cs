@@ -461,6 +461,8 @@ public partial class MainWindow
 			["ErrExportWorkPath"] = "De doelmap is een koppelpunt met een niet-ASCII-naam en het werkbestand kan daar niet worden geplaatst. Kies een doel met een eenvoudig pad of een map op een volume met stationsletter.",
 			["MvGptBackupDiffers"] = "De reservekopie van de partitietabel op de schijf komt niet overeen met wat zojuist is geschreven. Verder is niets gewijzigd; de verplaatsing blijft vastgelegd, dus bij de volgende start biedt DriveForge aan haar af te maken.",
 			["CapLeftoverAsk"] = "Een onderbroken capaciteitstest heeft hier zijn testbestanden achtergelaten:\n\n{0}\n\n{1} bestand(en), {2}. Ze vullen de schijf en alleen deze test heeft ze gemaakt. Verwijderen en doorgaan?",
+			["ErrCopyIntoLink"] = "Een map in de bestemming is een koppeling naar een andere plek, dus er is niets naartoe gekopieerd. Kies een andere bestemming.",
+			["ErrCopyFromLink"] = "Dit item uit de Prullenbak is nu een koppeling naar een andere plek, niet het gescande item, en is dus niet gekopieerd.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

@@ -243,3 +243,33 @@ is checked against the real code before anything is changed; most "certain" labe
 - **Stop, pause and process handling** (b06 #9, b11 #7/#11/#12, b12 #7/#8/#14).
 - **Carving and recovery accuracy** (b01 #13 exFAT valid length, #15 JPEG with a thumbnail, #14 retry overwrite).
 - **Everything else**: the remainder of each batch, in the reports.
+
+### Round 7, group "links followed and files that are not ours"
+
+Fixed (this commit):
+
+| Report | Finding | State |
+|---|---|---|
+| b01 #1 | Folder recovery writes through a destination folder that is a link | Fixed: a link in the destination stops the copy with a message (17 languages) |
+| b01 #7 | A Recycle Bin source path that is itself a link is followed | Fixed: refused, with a message |
+| b02 #7 | Folders created through a junction before the link check ran | Fixed: the check now runs before the folder is made, and again after |
+| b02 #3 | ZIP staging deletes any file named `x.zip.dfnew`, even the image being recovered from | Fixed: staging uses a name nothing else has |
+| b04 #2 | Clean accepts `TMP=C:\Users` or a folder inside System32 / Program Files / Documents | Fixed: a root that contains a protected folder, or sits inside the system, Program Files or document folders, is refused |
+| b04 #9 | Empty-folder cleanup follows a root that is a link | Fixed |
+| b08 #6 | A file that appears during an ISO download is silently replaced | Fixed: only a file that was there when the person was asked can be replaced |
+| b08 #10 | BitLocker recovery key name chosen by "look, then write" | Fixed: reserved with CreateNew |
+| b09 #5 | Desktop clone report and diskpart script copy overwrite existing files | Fixed: CreateNew with a numbered fallback; the script copy never overwrites |
+| b10 #2 | Clone deletes an existing file when its own CreateFile failed | Fixed: removes only a file this call opened |
+| b10 #4 | EFS import cleanup deletes the destination when the open itself failed | Fixed: the import counts as begun only after the open succeeded |
+| b12 #5 | Answer file written through a Panther or Sysprep folder that is a link | Fixed: skipped |
+
+Left, with reasons:
+
+| Report | Finding | State |
+|---|---|---|
+| b01 #2 | Imaging into a hard link truncates the other name | Not changed: the destination is chosen in a save dialog that asks before replacing; hard-link destinations are very rare |
+| b01 #10 | Stopping imaging leaves a partial image under the old name | Not changed: the person chose to replace it; a partial image is what a stop means |
+| b02 #4, b04 #3/#4, b06 #5 | Another program swaps a file during the short window of a confirmed delete/shred | Not changed: needs another process acting on exactly that file in that window; no safe fix without holding one handle through the whole operation |
+| b07 #6, b08 #5 | A leftover `.dfnew` or `.part` file is deleted at the next run | Not changed: both are the program's own staging names for an unfinished run |
+| b10 #1 | A malformed source MFT recreates a junction, then writes through it | Open: needs a check that every parent folder in the target is a real folder before each write |
+| b05 #9, b06 #3 | Export overwrites a file that appeared after the confirmation; folder shred follows a swapped junction | Open |

@@ -462,6 +462,8 @@ public partial class MainWindow
 			["ErrExportWorkPath"] = "Folderul destinație este un punct de montare cu nume ne-ASCII, iar fișierul de lucru nu poate fi pus acolo. Alege o destinație cu cale din litere simple sau un folder de pe un volum cu literă de unitate.",
 			["MvGptBackupDiffers"] = "Copia de rezervă a tabelei de partiții de pe disc nu se potrivește cu ce tocmai s-a scris. Nimic altceva nu s-a schimbat; mutarea rămâne înregistrată, deci la următoarea pornire DriveForge oferă să o termine.",
 			["CapLeftoverAsk"] = "Un test de capacitate întrerupt a lăsat aici fișierele lui de test:\n\n{0}\n\n{1} fișier(e), {2}. Ocupă unitatea și le-a creat doar acest test. Le ștergi și continui?",
+			["ErrCopyIntoLink"] = "Un folder din destinație este o legătură către altundeva, deci nu s-a copiat nimic în el. Alege altă destinație.",
+			["ErrCopyFromLink"] = "Acest element din Coșul de reciclare este acum o legătură către alt loc, nu elementul scanat, deci nu a fost copiat.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

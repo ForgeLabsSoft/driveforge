@@ -242,6 +242,17 @@ public partial class MainWindow
 				if (string.IsNullOrEmpty(p)) continue;
 				string pf = Path.GetFullPath(p).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 				if (string.Equals(full, pf, StringComparison.OrdinalIgnoreCase)) return true;
+				// A folder that CONTAINS one of these is no temp folder either: TMP=C:\Users would walk into every profile.
+				if (pf.StartsWith(full + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return true;
+			}
+			// ...and nothing a temp sweep is for lives inside the system folder, Program Files or the person's own document folders.
+			foreach (var sf in new[] { Environment.SpecialFolder.System, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.MyDocuments,
+				Environment.SpecialFolder.Desktop, Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyVideos })
+			{
+				string p = Environment.GetFolderPath(sf);
+				if (string.IsNullOrEmpty(p)) continue;
+				string pf = Path.GetFullPath(p).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+				if (full.StartsWith(pf + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return true;
 			}
 			return false;
 		}
@@ -520,6 +531,7 @@ public partial class MainWindow
 	{
 		if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) return;
 		if (IsUnsafeCleanRoot(root)) return;   // same guard as SafeFiles: never strip the profile's folder skeleton
+		if (IsReparseDirectory(root)) return;   // a root that is a link would have the empty folders of wherever it leads removed
 		var all = new List<string>();
 		var stack = new Stack<string>(); stack.Push(root);
 		int guard = 0;

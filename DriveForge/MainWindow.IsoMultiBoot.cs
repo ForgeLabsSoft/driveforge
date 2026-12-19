@@ -187,6 +187,8 @@ public partial class MainWindow
 		string dest = Path.Combine(folder, name);
 		string part = dest + ".part"; // download here, rename to the real name only after a complete download
 
+		// Only a file that was there when the person was asked (and said yes) may be replaced at the end; one that appears meanwhile may not.
+		bool mayReplace = File.Exists(dest);
 		if (File.Exists(dest) &&
 			MessageBox.Show(string.Format(L("DlOverwrite"), name, folder), L("MbDownloadTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK)
 			return;
@@ -236,7 +238,7 @@ public partial class MainWindow
 			fs.Dispose();
 			if (total.HasValue && total.Value > 0 && done != total.Value)
 				throw new UserFacingIoException(string.Format(L("ErrDownloadIncomplete"), FormatBytes(done), FormatBytes(total.Value)));
-			File.Move(part, dest, true);
+			File.Move(part, dest, mayReplace);   // a file that turned up during the download is never silently replaced (the download stays as the .part file)
 			ProgressBar.Value = 100.0;
 			SetBusy(busy: false);
 			NotifyOperationDone(true);
