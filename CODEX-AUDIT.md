@@ -113,13 +113,22 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 3 | Junctions bypass protected folders | Fixed (this stretch): protected check repeated with junctions followed, before the shell is called; tested with a real junction |
 | 4 | Protecting a whole drive protects only the current directory | Fixed (this stretch): "C:\" stays "C:\"; tested |
 | 7 | Malformed protected-folder value disables protection silently | Fixed (this stretch): delete is refused with a message; tested |
-| 5, 6, 8, 9 | Stale duplicate results; previous selections; thumbnails; double-click opens another file | Not checked |
+| 5 | Smart Clean reuses duplicate results of another folder | Fixed (this stretch): results remember their folder; another folder means a new scan |
+| 6 | Similar-photo scan leaves the previous largest-files ticks active | Fixed (this stretch): a scan of another folder empties the other grid |
+| 8 | Cached thumbnail shows a different file | Fixed (this stretch): cache key has size and modified time |
+| 9 | Double-click opens the row of another grid | Fixed (this stretch): the row of the grid that was clicked |
 | 10 | Last-copy guard accepts a keeper that changed | Fixed (this stretch): a changed copy no longer counts as a surviving one; if none is left the whole set stays; tested |
-| 11, 12, 14 | Green keeper deletable; hash dictionary case; protection lost after a group shrinks | Not checked |
+| 11 | Green keeper deletable through Largest Files | Fixed (this stretch) |
+| 12 | Case-insensitive hash dictionaries | Fixed (this stretch): exact-path keys |
+| 14 | Last-copy protection lost after a group shrinks | Open, low: deleting the last copy needs a second explicit tick of the same file |
 | 13 | Undo restores an unrelated version | Fixed (this stretch): only the Recycle Bin item deleted by this run, of the deleted size; a path that holds something new is skipped |
-| 15, 16, 17 | Unbounded memory, decoded image size, size sums | Not checked |
+| 15 | Duplicate candidate limits do not bound folder-index memory | Not checked |
+| 16 | Decoded image dimensions | Fixed (this stretch): header read first, over 120 million pixels skipped |
+| 17 | Unchecked size accumulation | Not checked (file sizes cannot reach long.MaxValue in practice) |
 | 18 | Double-click runs scanned files | Fixed (this stretch): programs and scripts are shown in Explorer, never run |
-| 19, 20, 21 | Undo not busy-guarded; hash not cancellable; false success on failed deletes | Not checked |
+| 19 | Undo not busy-guarded | Fixed (this stretch) |
+| 20 | Stop cannot interrupt a full-file hash | Fixed (this stretch): 1 MiB pieces, Stop checked between them |
+| 21 | A permanent deletion is reported as undoable | Open: Windows asks before a permanent delete; the toast still offers Undo for it |
 
 ## r5 - disk tools (speed test, CHKDSK, SMART, health report)
 

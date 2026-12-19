@@ -138,6 +138,7 @@ public partial class MainWindow
 			StampProtected(result.Dupes);
 			if (BigFilesGrid != null) BigFilesGrid.ItemsSource = result.Big;
 			if (DupesGrid != null) DupesGrid.ItemsSource = result.Dupes;
+			_bigFilesRoot = _dupesRoot = FullFolder(root);
 			_dupesAreSimilar = false;   // byte-identical duplicates: safe to auto-select a keeper
 			string topFolder = result.Folders.Count > 0 ? $"{result.Folders[0].Name} ({FormatBytes(result.Folders[0].Size)})" : "—";
 			string msg = string.Format(L("AnalyzeResult"), result.FileCount, FormatBytes(result.TotalSize), topFolder);
@@ -387,7 +388,7 @@ public partial class MainWindow
 		{
 			progress.Report(L("AnalyzeHashing")); bar.Report(0.0);
 			// Stage A: partial hash (first 16KB + last 16KB) -> prune size-groups that only collide on size.
-			var partial = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			var partial = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.Ordinal); // exact paths: on a case-sensitive folder a.bin and A.bin are two files;
 			int pdone = 0; int pn = candidates.Count;
 			Parallel.ForEach(candidates, pOpts, c =>
 			{
@@ -404,7 +405,7 @@ public partial class MainWindow
 				.ToList();
 			// Stage B: full hash only the survivors, in parallel.
 			var survivors = afterPartial.SelectMany(g => g).Select(c => c.Path).ToList();
-			var full = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			var full = new System.Collections.Concurrent.ConcurrentDictionary<string, string>(StringComparer.Ordinal); // exact paths: on a case-sensitive folder a.bin and A.bin are two files;
 			int fdone = 0; int fn = Math.Max(1, survivors.Count);
 			Parallel.ForEach(survivors, pOpts, p =>
 			{
@@ -474,13 +475,25 @@ public partial class MainWindow
 		catch { return ""; }
 	}
 
-	private static string HashFile(string path)
+	/// <summary>SHA-256 of the file, read in 1 MiB pieces so Stop is seen between them (one call over a 100 GB file could not be interrupted). Empty on a read failure or a stop.</summary>
+	private string HashFile(string path)
 	{
 		try
 		{
 			using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, FileOptions.SequentialScan);
-			using var sha = System.Security.Cryptography.SHA256.Create();
-			return Convert.ToHexString(sha.ComputeHash(fs));
+			using var sha = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+			byte[] buffer = System.Buffers.ArrayPool<byte>.Shared.Rent(1 << 20);
+			try
+			{
+				int read;
+				while ((read = fs.Read(buffer, 0, buffer.Length)) > 0)
+				{
+					if (_analyzerStop) return "";
+					sha.AppendData(buffer, 0, read);
+				}
+			}
+			finally { System.Buffers.ArrayPool<byte>.Shared.Return(buffer); }
+			return Convert.ToHexString(sha.GetHashAndReset());
 		}
 		catch { return ""; }
 	}
@@ -589,10 +602,16 @@ public partial class MainWindow
 	}
 
 	// Beginner one-click: scan the chosen folder if needed, then auto-keep the newest copy in each set and show them.
+	private string _bigFilesRoot = "", _dupesRoot = "";   // the folder each result grid was produced from
+
+	private static string FullFolder(string path) { try { return TrimSeparator(Path.GetFullPath(path.Trim())); } catch { return path; } }
+
 	private async void AnalyzeSmartClean_Click(object sender, RoutedEventArgs e)
 	{
 		if (_analyzerBusy) return;
-		bool hasResults = DupesGrid?.ItemsSource is IEnumerable<DupRow> r0 && r0.Any();
+		// Results belong to the folder they were made from: those of another folder are not "the results" of the one named now.
+		bool hasResults = DupesGrid?.ItemsSource is IEnumerable<DupRow> r0 && r0.Any()
+			&& string.Equals(_dupesRoot, FullFolder(AnalyzePathBox?.Text ?? ""), StringComparison.OrdinalIgnoreCase);
 		if (!hasResults)
 		{
 			string root = AnalyzePathBox?.Text ?? "";
@@ -635,6 +654,11 @@ public partial class MainWindow
 		{
 			var dupes = await Task.Run(() => FindSimilarImages(root, threshold, progress, bar));
 			StampProtected(dupes);
+			// The Largest-files grid belongs to the scan that made it. Left in place under another folder's similar-photo results, its
+			// ticks would join this delete batch with nothing on screen to say so.
+			string simRoot = FullFolder(root);
+			if (!string.Equals(simRoot, _bigFilesRoot, StringComparison.OrdinalIgnoreCase)) { if (BigFilesGrid != null) BigFilesGrid.ItemsSource = null; _bigFilesRoot = ""; }
+			_dupesRoot = simRoot;
 			if (DupesGrid != null) DupesGrid.ItemsSource = dupes;
 			_dupesAreSimilar = true;   // perceptual near-duplicates: NOT identical — must stay review-only
 			if (AnalyzeDupesTab != null) AnalyzeDupesTab.IsSelected = true;
@@ -728,10 +752,16 @@ public partial class MainWindow
 	}
 
 	// 64-bit difference hash: downscale to 9x8 grayscale, set a bit where a pixel is brighter than its right neighbour.
+	private const long MaxDecodedPixels = 120_000_000;   // a 30 000 x 4 000 picture; more is a decompression bomb or not a photo
+
 	private static ulong? ComputeDHash(string path)
 	{
 		try
 		{
+			// The header says how big the picture is BEFORE it is decoded; a small file can declare a gigapixel canvas.
+			using (var header = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+			using (var probe = System.Drawing.Image.FromStream(header, false, false))
+				if ((long)probe.Width * probe.Height > MaxDecodedPixels) return null;
 			using var bmp = new System.Drawing.Bitmap(path);
 			using var small = new System.Drawing.Bitmap(9, 8, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
 			using (var g = System.Drawing.Graphics.FromImage(small))
@@ -789,7 +819,9 @@ public partial class MainWindow
 
 	private void AnalyzeRow_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
 	{
-		string? path = (DupesGrid?.SelectedItem as DupRow)?.FullPath ?? (BigFilesGrid?.SelectedItem as BigFileRow)?.FullPath;
+		string? path = ReferenceEquals(sender, BigFilesGrid) ? (BigFilesGrid?.SelectedItem as BigFileRow)?.FullPath
+			: ReferenceEquals(sender, DupesGrid) ? (DupesGrid?.SelectedItem as DupRow)?.FullPath
+			: null;   // the row of the grid that was clicked, never a selection another grid still holds
 		if (string.IsNullOrEmpty(path)) return;
 		OpenScannedFile(path);
 	}
@@ -947,6 +979,13 @@ public partial class MainWindow
 		return b;
 	}
 
+	/// <summary>A thumbnail is a picture OF a file, not of a path: the key carries the size and modified time, so a file replaced under the same name (or another disk under the same letter) is not shown with the old picture.</summary>
+	internal static string ThumbnailKey(string path)
+	{
+		try { var fi = new FileInfo(path); return path + "|" + fi.Length + "|" + fi.LastWriteTimeUtc.Ticks; }
+		catch { return path; }
+	}
+
 	// Loads shell thumbnails one at a time (serial -> avoids shell COM contention at scale) with a shared cache.
 	private async Task LoadGalleryThumbsAsync(List<(string path, Image img)> items, System.Threading.CancellationToken ct)
 	{
@@ -954,13 +993,14 @@ public partial class MainWindow
 		{
 			if (ct.IsCancellationRequested) return;
 			System.Windows.Media.ImageSource? src;
-			lock (_thumbCache) _thumbCache.TryGetValue(path, out src);
+			string cacheKey = ThumbnailKey(path);
+			lock (_thumbCache) _thumbCache.TryGetValue(cacheKey, out src);
 			if (src == null)
 			{
 				try { src = await Task.Run(() => GetShellThumbnail(path, 200)); } catch { src = null; }
 				// Bound the process-wide thumbnail cache so scanning many large folders can't grow it to multiple GB of
 				// frozen bitmaps for the whole session. When it gets large, drop it wholesale (thumbs re-generate on demand).
-				if (src != null) lock (_thumbCache) { if (_thumbCache.Count >= 3000) _thumbCache.Clear(); _thumbCache[path] = src; }
+				if (src != null) lock (_thumbCache) { if (_thumbCache.Count >= 3000) _thumbCache.Clear(); _thumbCache[cacheKey] = src; }
 			}
 			if (ct.IsCancellationRequested) return;
 			if (src != null) { var s = src; img.Dispatcher.Invoke(() => img.Source = s); }
@@ -994,6 +1034,9 @@ public partial class MainWindow
 			DupesGrid.Items.Refresh();
 		}
 		var paths = new List<(string Path, long Size)>();
+		// A copy marked as the one to keep stays, however it got ticked - including through the Largest-files grid.
+		var keptByDupes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		if (DupesGrid?.ItemsSource is IEnumerable<DupRow> drKept) foreach (var d in drKept) if (d.Keep || d.IsReference) keptByDupes.Add(d.FullPath);
 		// What the scan saw, per path: the size and modified time the confirmation is about to describe.
 		var scanned = new Dictionary<string, (long Size, DateTime Modified)>(StringComparer.OrdinalIgnoreCase);
 		if (BigFilesGrid?.ItemsSource is IEnumerable<BigFileRow> bfS) foreach (var b in bfS) scanned[b.FullPath] = (b.Size, b.Modified);
@@ -1001,7 +1044,7 @@ public partial class MainWindow
 		bool Unchanged(string path) => scanned.TryGetValue(path, out var s) && StillTheScannedFile(path, s.Size, s.Modified);
 		// Master-folder ("protected") filter for the Largest-files grid: a ticked big file inside the master folder must
 		// NEVER be deleted. BigFileRow has no IsReference flag, so filter by the LIVE master path computed above.
-		if (BigFilesGrid?.ItemsSource is IEnumerable<BigFileRow> bf) paths.AddRange(bf.Where(x => x.Selected && !IsSystemFile(x.FullPath) && (amMasterFull.Length == 0 || !UnderFolder(x.FullPath, amMasterFull))).Select(x => (x.FullPath, x.Size)));
+		if (BigFilesGrid?.ItemsSource is IEnumerable<BigFileRow> bf) paths.AddRange(bf.Where(x => x.Selected && !keptByDupes.Contains(x.FullPath) && !IsSystemFile(x.FullPath) && (amMasterFull.Length == 0 || !UnderFolder(x.FullPath, amMasterFull))).Select(x => (x.FullPath, x.Size)));
 		if (DupesGrid?.ItemsSource is IEnumerable<DupRow> dr) paths.AddRange(dr.Where(x => x.Selected && !x.IsReference).Select(x => (x.FullPath, x.Size)));
 		paths = paths.GroupBy(p => p.Path, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
 		// Cross-grid last-copy safety: a file can be in BOTH the Largest-files grid and a duplicate set. If EVERY copy of
@@ -1141,7 +1184,10 @@ public partial class MainWindow
 		var batch = _lastDeletedBatch;
 		if (batch.Count == 0) return;
 		if (AnalyzeStatusText != null) AnalyzeStatusText.Text = L("AnUndoWorking");
-		int restored = await Task.Run(() => RestoreFromRecycleBin(batch, _lastDeletedSince, _lastDeletedSizes));
+		_analyzerBusy = true;   // a scan or a delete must not start while the Recycle Bin is being walked
+		int restored;
+		try { restored = await Task.Run(() => RestoreFromRecycleBin(batch, _lastDeletedSince, _lastDeletedSizes)); }
+		finally { _analyzerBusy = false; }
 		if (AnalyzeStatusText != null)
 			AnalyzeStatusText.Text = restored >= batch.Count ? string.Format(L("AnUndoDone"), restored)
 				: restored > 0 ? string.Format(L("AnUndoPartial"), restored, batch.Count)
