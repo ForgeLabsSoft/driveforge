@@ -84,7 +84,9 @@ public partial class MainWindow
 			SetBusy(busy: true, L("MvWorking"));
 			ProgressBar.Value = j.PercentDone;
 			operationStopwatch.Restart(); operationTimer.Start();
-			await RunDiskpartAsync(DiskpartScript.OfflineDisk(disk.Number));
+			// the disk was taken offline by the interrupted run and stays so across a replug; diskpart refuses to offline it twice
+			var state = await RunPowerShellScriptAsync("$ErrorActionPreference='Stop'\r\n(Get-Disk -Number " + disk.Number + ").IsOffline\r\n");
+			if (state.ExitCode != 0 || !state.Output.Trim().Equals("True", StringComparison.OrdinalIgnoreCase)) await RunDiskpartAsync(DiskpartScript.OfflineDisk(disk.Number));
 			ok = await Task.Run(() => RunJournaledMove(j, pr => Dispatcher.Invoke(() => ProgressBar.Value = pr)));
 			await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number));
 			ProgressBar.Value = 100.0; SetBusy(busy: false);
