@@ -444,6 +444,8 @@ public partial class MainWindow
 			["PtUnconfirmed"] = "La operación se ejecutó, pero DriveForge no pudo volver a leer el disco para confirmar el resultado. No confíes en ella: actualiza la lista de discos y comprueba antes de seguir.",
 			["AnSkippedChanged"] = "Se dejaron {0} archivo(s) sin tocar: ya no son el archivo analizado (modificado, reemplazado o en otro disco).",
 			["AnProtectedBad"] = "La carpeta protegida no es una ruta completa (por ejemplo D:\\Fotos), así que no se puede comprobar nada con ella. Corrígela o vacíala e inténtalo de nuevo. No se eliminó nada.",
+			["MvNotPlainMbr"] = "El primer sector de este disco no es una tabla de particiones MBR válida (o el disco usa GPT). DriveForge no moverá particiones en él.",
+			["MvSectorUnknown"] = "DriveForge no pudo leer el tamaño de sector de este disco, por lo que no moverá particiones en él.",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

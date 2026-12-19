@@ -444,6 +444,8 @@ public partial class MainWindow
 			["PtUnconfirmed"] = "L'opération s'est exécutée, mais DriveForge n'a pas pu relire le disque pour confirmer le résultat. Ne vous y fiez pas : actualisez la liste des disques et vérifiez avant de continuer.",
 			["AnSkippedChanged"] = "{0} fichier(s) ont été laissés intacts : ce n'est plus le fichier analysé (modifié, remplacé ou sur un autre disque).",
 			["AnProtectedBad"] = "Le dossier protégé n'est pas un chemin complet (par exemple D:\\Photos), rien ne peut donc être vérifié par rapport à lui. Corrigez-le ou videz-le, puis réessayez. Rien n'a été supprimé.",
+			["MvNotPlainMbr"] = "Le premier secteur de ce disque n'est pas une table de partitions MBR valide (ou le disque utilise GPT). DriveForge ne déplacera pas de partitions dessus.",
+			["MvSectorUnknown"] = "DriveForge n'a pas pu lire la taille de secteur de ce disque et ne déplacera donc pas de partitions dessus.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

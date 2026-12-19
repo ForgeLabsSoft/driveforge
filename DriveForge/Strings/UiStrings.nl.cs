@@ -443,6 +443,8 @@ public partial class MainWindow
 			["PtUnconfirmed"] = "De bewerking is uitgevoerd, maar DriveForge kon de schijf niet teruglezen om het resultaat te bevestigen. Vertrouw er niet op: vernieuw de schijflijst en controleer voordat u verdergaat.",
 			["AnSkippedChanged"] = "{0} bestand(en) zijn met rust gelaten: het is niet meer het gescande bestand (gewijzigd, vervangen of op een andere schijf).",
 			["AnProtectedBad"] = "De beschermde map is geen volledig pad (bijvoorbeeld D:\\Foto's), dus er kan niets tegen gecontroleerd worden. Corrigeer of wis het veld en probeer het opnieuw. Er is niets verwijderd.",
+			["MvNotPlainMbr"] = "De eerste sector van deze schijf is geen geldige MBR-partitietabel (of de schijf gebruikt GPT). DriveForge verplaatst er geen partities op.",
+			["MvSectorUnknown"] = "DriveForge kon de sectorgrootte van deze schijf niet lezen en verplaatst er daarom geen partities op.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

@@ -443,6 +443,8 @@ public partial class MainWindow
 			["PtUnconfirmed"] = "İşlem çalıştı, ancak DriveForge sonucu doğrulamak için diski geri okuyamadı. Buna güvenmeyin: devam etmeden önce disk listesini yenileyin ve kontrol edin.",
 			["AnSkippedChanged"] = "{0} dosyaya dokunulmadı: artık taranan dosya değil (değiştirilmiş, yerine başkası konmuş veya başka bir diskte).",
 			["AnProtectedBad"] = "Korumalı klasör tam bir yol değil (örneğin D:\\Fotoğraflar), bu yüzden onunla karşılaştırma yapılamaz. Düzeltin veya boşaltın ve tekrar deneyin. Hiçbir şey silinmedi.",
+			["MvNotPlainMbr"] = "Bu diskin ilk sektörü geçerli bir MBR bölüm tablosu değil (veya disk GPT kullanıyor). DriveForge bu diskte bölüm taşımayacak.",
+			["MvSectorUnknown"] = "DriveForge bu diskin sektör boyutunu okuyamadı, bu nedenle üzerinde bölüm taşımayacak.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

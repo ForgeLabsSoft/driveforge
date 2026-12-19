@@ -102,9 +102,14 @@ The reports are kept outside the repository; numbers below are the ones in their
 | F09, F10, F11 | Interrupted overlapping moves destroy data; failed move brings a damaged disk online; no offline check | **Open - the most serious** |
 | F12 - F17 | Flush failures ignored, GPT copies out of step, interrupted init, ambiguous API result, boot-sector correction, 32-bit hidden sectors | **Open** |
 | F18 - F21 | GPT bounds, metadata overwrite, sector-to-byte wrap, invalid entries | Fixed (74cc1be) |
-| F22 - F25 | MBR parser, sector-size detection, GPT detection errors, VBR backup location | Not checked |
-| F26, F27 | Resize arithmetic wraps; move distance wraps | Not checked |
-| F28 - F30 | VBR lengths, lost-partition extents, extended containers | Not checked |
+| F22 | MBR parser accepts a boot sector as a table | Fixed (this stretch): signature, 00/80 flags, no GPT entry or header; 8 tests |
+| F23 | Unknown sector size treated as 512 | Fixed (this stretch): refused, message in 17 languages |
+| F24 | GPT detection error routes into the MBR writer | Fixed (this stretch): the parser itself refuses a GPT protective entry or header |
+| F25 | Boot-sector repair trusts an unvalidated backup location | Open |
+| F26, F27 | Resize arithmetic wraps; move distance wraps | Fixed (this stretch): every amount is capped at 64 TiB before any multiplication |
+| F28 | VBR lengths overflow | Fixed (this stretch): NTFS and exFAT lengths checked against the wrap |
+| F29 | Lost-partition extents past the disk | Fixed (this stretch) |
+| F30 | Extended containers movable | Fixed (this stretch): extended types are not offered |
 | F31 | Command construction from drive letters | Not checked |
 | F32 | Stop ignored during destructive raw moves | **Open** (deliberate: stopping mid-move is worse; needs a recovery journal) |
 | F33, F34 | Lost-partition cancellation flag; results from two disks | Not checked |

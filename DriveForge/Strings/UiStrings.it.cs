@@ -444,6 +444,8 @@ public partial class MainWindow
 			["PtUnconfirmed"] = "L'operazione è stata eseguita, ma DriveForge non è riuscito a rileggere il disco per confermare il risultato. Non fidarti: aggiorna l'elenco dei dischi e controlla prima di proseguire.",
 			["AnSkippedChanged"] = "{0} file sono stati lasciati intatti: non sono più il file analizzato (modificato, sostituito o su un altro disco).",
 			["AnProtectedBad"] = "La cartella protetta non è un percorso completo (ad esempio D:\\Foto), quindi non si può verificare nulla rispetto ad essa. Correggila o svuotala e riprova. Non è stato eliminato nulla.",
+			["MvNotPlainMbr"] = "Il primo settore di questo disco non è una tabella delle partizioni MBR valida (oppure il disco usa GPT). DriveForge non sposterà partizioni su di esso.",
+			["MvSectorUnknown"] = "DriveForge non è riuscito a leggere la dimensione del settore di questo disco, quindi non sposterà partizioni su di esso.",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

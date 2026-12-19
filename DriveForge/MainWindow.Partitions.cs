@@ -149,6 +149,9 @@ public partial class MainWindow
 	}
 
 	// 0 when it cannot be read.
+	// 64 TiB, in MB: far past any real disk, small enough that no size or sector count computed from it can wrap.
+	private const long MaxPartitionMegabytes = 1L << 26;
+
 	private async Task<int> LogicalSectorSizeAsync(int diskNumber)
 	{
 		try
@@ -438,7 +441,7 @@ public partial class MainWindow
 				: 0;
 			string? amt = ShowInputDialog(L("PtShrink"), string.Format(L("PtShrinkPrompt"), letter, maxMb), maxMb > 0 ? maxMb.ToString() : "1024");
 			if (amt == null) return;
-			if (!long.TryParse(amt.Trim(), out long mb) || mb <= 0) { MessageBox.Show(L("PtBadAmount"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+			if (!long.TryParse(amt.Trim(), out long mb) || mb <= 0 || mb > MaxPartitionMegabytes) { MessageBox.Show(L("PtBadAmount"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 			if (MessageBox.Show(string.Format(L("PtShrinkConfirm"), letter, mb), "DriveForge", MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
 			if (nowBytes > 0) targetBytes = nowBytes - mb * 1024L * 1024L;
 			cmd = DiskpartScript.ShrinkVolume(letter, mb);
@@ -464,12 +467,12 @@ public partial class MainWindow
 			amt = amt.Trim();
 			string extend;
 			if (amt.Length == 0) extend = "extend";
-			else if (long.TryParse(amt, out long mb) && mb > 0) extend = $"extend size={mb}";
+			else if (long.TryParse(amt, out long mb) && mb > 0 && mb <= MaxPartitionMegabytes) extend = $"extend size={mb}";
 			else { MessageBox.Show(L("PtBadAmount"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 			if (MessageBox.Show(string.Format(L("PtGrowConfirm"), letter), "DriveForge", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
 			// Empty means "all the free space right after it", which is exactly the API's SizeMax.
 			if (amt.Length == 0) { if (growMax > 0) targetBytes = growMax; }
-			else if (growNow > 0 && long.TryParse(amt, out long addMb)) targetBytes = growNow + addMb * 1024L * 1024L;
+			else if (growNow > 0 && long.TryParse(amt, out long addMb) && addMb > 0 && addMb <= MaxPartitionMegabytes) targetBytes = growNow + addMb * 1024L * 1024L;
 			cmd = DiskpartScript.ExtendVolume(letter, extend);
 			working = string.Format(L("PtResizeWorking"), letter);
 		}
@@ -541,6 +544,34 @@ public partial class MainWindow
 		0x07 => "NTFS/exFAT", 0x0B or 0x0C => "FAT32", 0x06 or 0x0E or 0x04 or 0x01 => "FAT", 0x83 => "Linux", 0x82 => "Linux swap", _ => $"type 0x{t:X2}"
 	};
 
+	/// <summary>
+	/// The partitions of a plain MBR disk, or null when sector 0 is not a plain MBR partition table. Moving a partition rewrites
+	/// bytes of sector 0 as though they were a table entry, so "it looks like one" is not enough: the 55 AA signature must be
+	/// there, every boot flag must be 00 or 80 (a boot sector's bytes at 446 are not), a GPT protective entry (EE) or a GPT
+	/// header at LBA 1 means the disk is not plain MBR, and an extended container (05, 0F, 85) is not a partition that can be
+	/// moved by itself - its logical partitions keep absolute positions.
+	/// </summary>
+	internal static List<MbrEntry>? ParseMbrTable(byte[] sector0, byte[] sector1)
+	{
+		if (sector0.Length < 512 || sector0[510] != 0x55 || sector0[511] != 0xAA) return null;
+		if (sector1.Length >= 8 && Encoding.ASCII.GetString(sector1, 0, 8) == "EFI PART") return null;
+		var list = new List<MbrEntry>();
+		for (int i = 0; i < 4; i++)
+		{
+			int eo = 446 + i * 16;
+			byte flag = sector0[eo];
+			if (flag != 0x00 && flag != 0x80) return null;
+			byte type = sector0[eo + 4];
+			if (type == 0xEE || type == 0xEF) return null;
+			long start = BitConverter.ToUInt32(sector0, eo + 8);
+			long cnt = BitConverter.ToUInt32(sector0, eo + 12);
+			if (type == 0 || cnt == 0) continue;
+			if (type == 0x05 || type == 0x0F || type == 0x85) continue;
+			list.Add(new MbrEntry { Index = i, Type = type, StartLBA = start, Sectors = cnt, Fs = "" });
+		}
+		return list;
+	}
+
 	private List<MbrEntry> ReadMbrEntries(int diskNumber)
 	{
 		var list = new List<MbrEntry>();
@@ -548,13 +579,10 @@ public partial class MainWindow
 		if (h.IsInvalid) throw new UserFacingIoException(L("ErrOpenDiskRead"));
 		using var fs = new FileStream(h, FileAccess.Read);
 		byte[] mbr = new byte[512]; fs.Seek(0, SeekOrigin.Begin); ReadFull(fs, mbr, 512);
-		for (int i = 0; i < 4; i++)
+		byte[] lba1 = new byte[512]; fs.Seek(512, SeekOrigin.Begin); ReadFull(fs, lba1, 512);
+		foreach (var raw in ParseMbrTable(mbr, lba1) ?? throw new UserFacingIoException(L("MvNotPlainMbr")))
 		{
-			int eo = 446 + i * 16;
-			byte type = mbr[eo + 4];
-			long start = BitConverter.ToUInt32(mbr, eo + 8);
-			long cnt = BitConverter.ToUInt32(mbr, eo + 12);
-			if (type == 0 || cnt == 0) continue;
+			int i = raw.Index; byte type = raw.Type; long start = raw.StartLBA; long cnt = raw.Sectors;
 			string fsName;
 			try { byte[] vbr = new byte[512]; fs.Seek(start * 512L, SeekOrigin.Begin); ReadFull(fs, vbr, 512); fsName = IdentifyVbr(vbr, 0)?.Fs ?? PartTypeName(type); }
 			catch { fsName = PartTypeName(type); }
@@ -681,6 +709,7 @@ public partial class MainWindow
 
 		// Everything below counts in 512-byte sectors; on another size it would move the wrong bytes.
 		int sector = await LogicalSectorSizeAsync(disk.Number);
+		if (sector <= 0) { MessageBox.Show(L("MvSectorUnknown"), L("MvTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }   // unknown is not 512: the offsets below would be off by the real size
 		if (sector > 512) { MessageBox.Show(string.Format(L("MvMbrSector"), sector), L("MvTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 
 		List<MbrEntry> entries;
@@ -697,7 +726,7 @@ public partial class MainWindow
 		if (dir == null) return;
 		string? amt = ShowInputDialog(L("MvTitle"), L("MvAmountPrompt"), "1024");
 		if (amt == null) return;
-		if (!long.TryParse(amt.Trim(), out long mb) || mb <= 0) { MessageBox.Show(L("PtBadAmount"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		if (!long.TryParse(amt.Trim(), out long mb) || mb <= 0 || mb > MaxPartitionMegabytes) { MessageBox.Show(L("PtBadAmount"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 
 		long shift = mb * 2048; // MB -> 512-byte sectors
 		long total = disk.Size / 512;
@@ -986,7 +1015,7 @@ public partial class MainWindow
 		if (dir == null) return;
 		string? amt = ShowInputDialog(L("MvTitle"), L("MvAmountPrompt"), "1024");
 		if (amt == null) return;
-		if (!long.TryParse(amt.Trim(), out long mb) || mb <= 0) { MessageBox.Show(L("PtBadAmount"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		if (!long.TryParse(amt.Trim(), out long mb) || mb <= 0 || mb > MaxPartitionMegabytes) { MessageBox.Show(L("PtBadAmount"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 
 		long perMb = 1048576L / g.SectorSize;
 		long shift = mb * perMb;
@@ -1078,7 +1107,7 @@ public partial class MainWindow
 		string sizeClause;
 		long requestedMb = 0;
 		if (amt.Length == 0) sizeClause = "";
-		else if (long.TryParse(amt, out long mb) && mb > 0) { sizeClause = $" size={mb}"; requestedMb = mb; }
+		else if (long.TryParse(amt, out long mb) && mb > 0 && mb <= MaxPartitionMegabytes) { sizeClause = $" size={mb}"; requestedMb = mb; }
 		else { MessageBox.Show(L("PtBadAmount"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		int? fsSel = ShowActionMenu(L("PtCreate"), L("PtFsPrompt"), new[] { "NTFS", "exFAT", "FAT32" },
 			new[] { 0xEDA2, 0xEDA2, 0xEDA2 }, null, 0);
@@ -1420,7 +1449,7 @@ public partial class MainWindow
 			if (got >= 512)
 			{
 				var fp = IdentifyVbr(sec, pos);
-				if (fp != null && fp.Bytes > 0 && fp.Bytes <= total && seen.Add(pos)) list.Add(fp);
+				if (fp != null && fp.Bytes > 0 && fp.Bytes <= total - pos && seen.Add(pos)) list.Add(fp);
 			}
 			if ((pos & ((1L << 30) - 1)) == 0) progress(total > 0 ? (int)Math.Min(99, pos * 100 / total) : 0);
 		}
@@ -1436,13 +1465,13 @@ public partial class MainWindow
 		if (b[3] == 'N' && b[4] == 'T' && b[5] == 'F' && b[6] == 'S')
 		{
 			long sectors = BitConverter.ToInt64(b, 0x28);
-			return new FoundPart { Offset = offset, Bytes = sectors > 0 ? sectors * bps : 0, Fs = "NTFS" };
+			return new FoundPart { Offset = offset, Bytes = sectors > 0 && sectors <= long.MaxValue / bps ? sectors * bps : 0, Fs = "NTFS" };
 		}
 		if (b[3] == 'E' && b[4] == 'X' && b[5] == 'F' && b[6] == 'A' && b[7] == 'T')
 		{
 			long vol = BitConverter.ToInt64(b, 0x48);
 			int shift = b[0x6C]; int xbps = shift >= 9 && shift <= 12 ? (1 << shift) : 512;
-			return new FoundPart { Offset = offset, Bytes = vol > 0 ? vol * xbps : 0, Fs = "exFAT" };
+			return new FoundPart { Offset = offset, Bytes = vol > 0 && vol <= long.MaxValue / xbps ? vol * xbps : 0, Fs = "exFAT" };
 		}
 		if (b[0x52] == 'F' && b[0x53] == 'A' && b[0x54] == 'T' && b[0x55] == '3' && b[0x56] == '2')
 		{

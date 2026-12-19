@@ -444,6 +444,8 @@ public partial class MainWindow
 			["PtUnconfirmed"] = "Der Vorgang lief, aber DriveForge konnte den Datenträger nicht zurücklesen, um das Ergebnis zu bestätigen. Verlassen Sie sich nicht darauf: Aktualisieren Sie die Datenträgerliste und prüfen Sie, bevor Sie fortfahren.",
 			["AnSkippedChanged"] = "{0} Datei(en) wurden nicht angetastet: Es ist nicht mehr die gescannte Datei (geändert, ersetzt oder auf einem anderen Datenträger).",
 			["AnProtectedBad"] = "Der geschützte Ordner ist kein vollständiger Pfad (zum Beispiel D:\\Fotos), daher kann nichts dagegen geprüft werden. Korrigieren oder leeren Sie ihn und versuchen Sie es erneut. Es wurde nichts gelöscht.",
+			["MvNotPlainMbr"] = "Der erste Sektor dieser Festplatte ist keine gültige MBR-Partitionstabelle (oder die Festplatte verwendet GPT). DriveForge verschiebt darauf keine Partitionen.",
+			["MvSectorUnknown"] = "DriveForge konnte die Sektorgröße dieser Festplatte nicht lesen und verschiebt daher keine Partitionen darauf.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

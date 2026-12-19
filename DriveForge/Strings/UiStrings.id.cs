@@ -444,6 +444,8 @@ public partial class MainWindow
 			["PtUnconfirmed"] = "Operasi berjalan, tetapi DriveForge tidak dapat membaca ulang disk untuk memastikan hasilnya. Jangan mengandalkannya: segarkan daftar disk dan periksa sebelum melanjutkan.",
 			["AnSkippedChanged"] = "{0} berkas dibiarkan: bukan lagi berkas yang dipindai (diubah, diganti, atau di disk lain).",
 			["AnProtectedBad"] = "Folder yang dilindungi bukan jalur lengkap (misalnya D:\\Foto), jadi tidak ada yang dapat diperiksa terhadapnya. Perbaiki atau kosongkan lalu coba lagi. Tidak ada yang dihapus.",
+			["MvNotPlainMbr"] = "Sektor pertama disk ini bukan tabel partisi MBR yang valid (atau disk memakai GPT). DriveForge tidak akan memindahkan partisi di disk ini.",
+			["MvSectorUnknown"] = "DriveForge tidak dapat membaca ukuran sektor disk ini, sehingga tidak akan memindahkan partisi di disk ini.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

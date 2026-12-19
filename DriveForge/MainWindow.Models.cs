@@ -285,7 +285,7 @@ public partial class MainWindow
 
 	// ---- Move a partition (MBR data disks): relocate its sectors and rewrite the table entry ----
 	// Windows can't move partitions; this is the "dedicated manager" piece. Experimental, MBR-only, heavily gated.
-	private sealed class MbrEntry { public int Index; public byte Type; public long StartLBA; public long Sectors; public string Fs = ""; }
+	internal sealed class MbrEntry { public int Index; public byte Type; public long StartLBA; public long Sectors; public string Fs = ""; }
 
 	private sealed class GptInfo
 	{

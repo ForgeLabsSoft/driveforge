@@ -444,6 +444,8 @@ public partial class MainWindow
 			["PtUnconfirmed"] = "Operația a rulat, dar DriveForge nu a putut citi discul înapoi ca să confirme rezultatul. Nu te baza pe ea: reîmprospătează lista de discuri și verifică înainte să continui.",
 			["AnSkippedChanged"] = "{0} fișier(e) au fost lăsate neatinse: nu mai sunt fișierul care a fost scanat (modificat, înlocuit sau pe alt disc).",
 			["AnProtectedBad"] = "Folderul protejat nu este o cale completă (de exemplu D:\\Poze), deci nu se poate verifica nimic față de el. Corectează-l sau golește-l și încearcă din nou. Nu s-a șters nimic.",
+			["MvNotPlainMbr"] = "Primul sector al acestui disc nu este o tabelă de partiții MBR validă (sau discul folosește GPT). DriveForge nu va muta partiții pe el.",
+			["MvSectorUnknown"] = "DriveForge nu a putut citi dimensiunea sectorului acestui disc, deci nu va muta partiții pe el.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

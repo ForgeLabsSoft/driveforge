@@ -441,6 +441,8 @@ public partial class MainWindow
 			["PtUnconfirmed"] = "The operation ran, but DriveForge could not read the disk back to confirm the result. Do not rely on it: refresh the disk list and check before going on.",
 			["AnSkippedChanged"] = "{0} file(s) were left alone: they are no longer the file that was scanned (changed, replaced, or on another disk).",
 			["AnProtectedBad"] = "The protected folder is not a full path (for example D:\\Photos), so nothing can be checked against it. Fix it or clear it, then try again. Nothing was deleted.",
+			["MvNotPlainMbr"] = "The first sector of this disk is not a valid MBR partition table (or the disk uses GPT). DriveForge will not move partitions on it.",
+			["MvSectorUnknown"] = "DriveForge could not read this disk's sector size, so it will not move partitions on it.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",
