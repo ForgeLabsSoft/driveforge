@@ -65,7 +65,7 @@ confirmation) and `tools/capture-chkdsk-locale.ps1` (records chkdsk output on a 
 
 ## Releasing
 
-`tools/release.ps1 prepare|packaging <version>` updates the version everywhere and never commits, tags or pushes.
+`tools/release.ps1 prepare|packaging <version>` updates the version everywhere and never commits, tags or pushes. `check <version>` is a read-only rehearsal. What needs a machine is listed in HARDWARE-TESTS.md.
 CI (`.github/workflows/build.yml`) builds from the tag, runs the tests, attests the build and creates the Release,
 taking its notes from the changelog. See "Cutting a release" in CONTRIBUTING.
 

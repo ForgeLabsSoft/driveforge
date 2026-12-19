@@ -87,6 +87,7 @@ against a disposable USB disk (it refuses anything else and asks you to type a c
 One script knows every file a release touches, so nothing is bumped by hand:
 
 ```powershell
+.\tools\release.ps1 check 4.6.0                  # read-only rehearsal: reports each step as done, todo or WRONG, changes nothing
 .\tools\release.ps1 prepare 4.6.0 -DryRun        # shows what would change, writes nothing
 .\tools\release.ps1 prepare 4.6.0                # AssemblyInfo (3 versions) + CHANGELOG "Unreleased" -> "v4.6.0 - date"
 # run the tests, read git diff, commit, open the PR, merge, then tag v4.6.0; CI builds the release
