@@ -93,7 +93,11 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 6.3 | Bitmap failure or short read gives optimistic percentages | Fixed: a short bitmap read is not trusted as free space; `BitmapUnavailable` is shown |
 | 6.5, 6.10 | Recycle Bin access errors look empty; MFT fallback silent | Fixed: `RecycleBinIssue` and `MftGuessed` are flagged and shown (a missing bin is still just empty) |
 | 6.4, 6.6 | Live FAT/exFAT rows always 100%; directory copy omits junctions without saying | Open: a live row is not a recovery candidate and a copy skipping a junction on purpose is not reported |
-| 5.1 - 5.6 | Token vs flag cancellation, imaging retries after Stop, post-processing after cancel, snapshot | Open: the flag `stopRequested` is the one real mechanism; the rest are secondary |
+| 5.1 | Deep scans ignore their cancellation token | Not changed: the scans already stop on the `stopRequested` flag, which is what the Stop button sets; the token is not used by the app |
+| 5.2 | A single recovery cannot be stopped | Fixed: a Recycle Bin file is copied in 4 MiB pieces and a folder between files, both checking Stop; the short length that comes back is how the caller sees it. (Disk-read recovery already checked Stop between pieces) |
+| 5.3 | Imaging keeps retrying after Stop | Fixed: Stop is checked before each sector retry, and a block cut short in the middle of its retries is not written as if it were whole |
+| 5.4, 5.5 | Post-processing after a cancelled NTFS scan; FAT chain readers use a separate flag | Open: costs time after Stop, does not damage data |
+| 5.6 | Session saved from changing scan state | Open: not shown on a real path; saving and scanning run on the interface thread |
 
 ## r3 - partitions
 

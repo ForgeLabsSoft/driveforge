@@ -1538,6 +1538,7 @@ public partial class MainWindow
 				// area is usually a handful of sectors, and everything around them is still perfectly good data.
 				for (int off = 0; off < want; off += sector)
 				{
+					if (stopRequested) break;   // up to 2048 slow retries per block: Stop must not wait for all of them
 					int len = Math.Min(sector, want - off);
 					byte[] one;
 					int oneGot;
@@ -1552,6 +1553,7 @@ public partial class MainWindow
 				}
 			}
 
+			if (stopRequested) break;   // a block cut short in the middle of its retries is not written as if it were whole
 			outFs.Write(data, 0, want);
 			pos += want;
 			if (totalSize > 0) progress((int)Math.Min(100, pos * 100 / totalSize));
@@ -1924,19 +1926,43 @@ public partial class MainWindow
 		catch { return false; }
 	}
 
-	internal static void CopyDirectory(string src, string destDir, string? outputRoot = null)
+	// Copies one file in pieces so Stop is heard between them: File.Copy is one call that cannot be interrupted, and a Recycle Bin file can
+	// be hundreds of GB. Returns false when it stopped early (the destination then holds what had been copied). Without a stop check it is File.Copy.
+	internal static bool CopyFileStoppable(string src, string dest, bool overwrite, Func<bool>? stop)
+	{
+		if (stop == null) { File.Copy(src, dest, overwrite); return true; }
+		using (var input = new FileStream(src, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 20))
+		using (var output = new FileStream(dest, overwrite ? FileMode.Create : FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 20))
+		{
+			var buf = new byte[4 << 20];
+			int n;
+			while ((n = input.Read(buf, 0, buf.Length)) > 0)
+			{
+				output.Write(buf, 0, n);
+				if (stop()) return false;
+			}
+		}
+		try { File.SetAttributes(dest, File.GetAttributes(src)); File.SetLastWriteTimeUtc(dest, File.GetLastWriteTimeUtc(src)); } catch { }   // what File.Copy keeps
+		return true;
+	}
+
+	// True when the whole folder was copied, false when Stop ended it early.
+	internal static bool CopyDirectory(string src, string destDir, string? outputRoot = null, Func<bool>? stop = null)
 	{
 		Directory.CreateDirectory(destDir);
 		outputRoot ??= Path.TrimEndingDirectorySeparator(Path.GetFullPath(destDir));   // the folder the whole copy writes into, fixed at the top
-		foreach (var file in Directory.GetFiles(src)) File.Copy(file, Path.Combine(destDir, Path.GetFileName(file)), true);
+		foreach (var file in Directory.GetFiles(src))
+			if (stop?.Invoke() == true || !CopyFileStoppable(file, Path.Combine(destDir, Path.GetFileName(file)), true, stop)) return false;
 		foreach (var sub in Directory.GetDirectories(src))
 		{
+			if (stop?.Invoke() == true) return false;
 			// Recovering a folder into itself would find the output folder while walking the source and copy it into itself forever.
 			string subFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sub));
 			if (string.Equals(subFull, outputRoot, StringComparison.OrdinalIgnoreCase) || subFull.StartsWith(outputRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
 			// A junction would pull in whatever it points at - possibly a whole drive, or itself.
-			if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) == 0) CopyDirectory(sub, Path.Combine(destDir, Path.GetFileName(sub)), outputRoot);
+			if ((File.GetAttributes(sub) & FileAttributes.ReparsePoint) == 0 && !CopyDirectory(sub, Path.Combine(destDir, Path.GetFileName(sub)), outputRoot, stop)) return false;
 		}
+		return true;
 	}
 
 	// `allZero` is true when every byte that came back was zero. The file name, the size and the path can all
@@ -1951,8 +1977,9 @@ public partial class MainWindow
 		if (!string.IsNullOrEmpty(f.SourcePath))
 		{
 			// A folder copy is complete or it throws — report the full size so the caller doesn't read 0 as "truncated".
-			if (Directory.Exists(f.SourcePath)) { CopyDirectory(f.SourcePath, outPath); return f.Size; }
-			File.Copy(f.SourcePath, outPath, false);
+			// A Stop ends the copy early; the short length that comes back is how the caller sees it (0 for a folder cut short).
+			if (Directory.Exists(f.SourcePath)) return CopyDirectory(f.SourcePath, outPath, null, () => stopRequested) ? f.Size : 0;
+			CopyFileStoppable(f.SourcePath, outPath, false, () => stopRequested);
 			return new FileInfo(outPath).Length;   // if the copy cannot be measured it cannot be called a success: let the failure show
 		}
 		// No recovery payload at all — e.g. a Recycle Bin row reloaded from a v1 .dfscan, which stored no SourcePath.

@@ -326,3 +326,72 @@ public sealed class ExportAndCapacityHardeningTests
 		Assert.Contains("++readFail >= 4096", s);
 	}
 }
+
+public sealed class StopIsHeardTests
+{
+	private static object Static(string name, params object?[] args) =>
+		typeof(MainWindow).GetMethod(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!.Invoke(null, args)!;
+
+	private static string TempDir()
+	{
+		string d = Path.Combine(Path.GetTempPath(), "df-stop-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(d);
+		return d;
+	}
+
+	[Fact]
+	public void ACopiedFileStopsBetweenPiecesAndKeepsWhatWasCopied()
+	{
+		string d = TempDir();
+		try
+		{
+			string src = Path.Combine(d, "src.bin"), dst = Path.Combine(d, "dst.bin");
+			File.WriteAllBytes(src, new byte[10 << 20]);   // three 4 MiB pieces
+			int calls = 0;
+			Func<bool> stopAfterFirst = () => ++calls >= 1;
+			Assert.False((bool)Static("CopyFileStoppable", src, dst, false, stopAfterFirst));
+			Assert.Equal(4L << 20, new FileInfo(dst).Length);   // one piece, then it heard Stop
+			string full = Path.Combine(d, "full.bin");
+			Assert.True((bool)Static("CopyFileStoppable", src, full, false, (Func<bool>)(() => false)));
+			Assert.Equal(10L << 20, new FileInfo(full).Length);
+			Assert.Equal(File.GetLastWriteTimeUtc(src), File.GetLastWriteTimeUtc(full));
+		}
+		finally { Directory.Delete(d, true); }
+	}
+
+	[Fact]
+	public void AFolderCopyStopsBetweenFilesAndSaysItDidNotFinish()
+	{
+		string d = TempDir();
+		try
+		{
+			string src = Path.Combine(d, "s"), dst = Path.Combine(d, "d");
+			Directory.CreateDirectory(Path.Combine(src, "sub"));
+			for (int i = 0; i < 4; i++) File.WriteAllText(Path.Combine(src, $"f{i}.txt"), "x");
+			File.WriteAllText(Path.Combine(src, "sub", "g.txt"), "x");
+			int seen = 0;
+			Func<bool> stopAfterTwoChecks = () => ++seen > 2;
+			Assert.False((bool)Static("CopyDirectory", src, dst, null, stopAfterTwoChecks));
+			Assert.True(Directory.GetFiles(dst).Length < 4, "it did not carry on to the end");
+			string whole = Path.Combine(d, "w");
+			Assert.True((bool)Static("CopyDirectory", src, whole, null, null));
+			Assert.Equal(4, Directory.GetFiles(whole).Length);
+			Assert.Single(Directory.GetFiles(Path.Combine(whole, "sub")));
+		}
+		finally { Directory.Delete(d, true); }
+	}
+
+	[Fact]
+	public void ImagingHearsStopInsideTheSectorRetriesAndDoesNotWriteAHalfNarrowedBlock()
+	{
+		string s = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "NtfsRecovery.cs"));
+		int m = s.IndexOf("private long CreateImageFromReader(", StringComparison.Ordinal);
+		string body = s.Substring(m, 2200);
+		int retry = body.IndexOf("for (int off = 0; off < want; off += sector)", StringComparison.Ordinal);
+		int write = body.IndexOf("outFs.Write(data, 0, want);", StringComparison.Ordinal);
+		Assert.True(retry > 0 && write > retry);
+		Assert.Contains("if (stopRequested) break;", body.Substring(retry, 220));
+		Assert.Contains("if (stopRequested) break;", body.Substring(write - 160, 160));
+		Assert.Contains("CopyFileStoppable(f.SourcePath, outPath, false, () => stopRequested)", s);
+	}
+}
