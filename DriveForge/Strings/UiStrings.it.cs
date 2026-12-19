@@ -460,6 +460,8 @@ public partial class MainWindow
 			["MbExportPermsWarn"] = "\n\n⚠ Proprietari e autorizzazioni dei file non si sono potuti copiare: l'immagine si avvia, ma i diritti di accesso possono differire dall'origine.",
 			["ErrExportDiskMoved"] = "Il disco virtuale in costruzione non è più collegato dove era. L'esportazione è stata fermata prima di scrivere altrove. Riavviala.",
 			["ErrExportWorkPath"] = "La cartella di destinazione è un punto di montaggio con nome non ASCII e il file di lavoro non può essere messo lì. Scegli una destinazione con percorso semplice o una cartella su un volume con lettera di unità.",
+			["MvGptBackupDiffers"] = "La copia di riserva della tabella delle partizioni sul disco non corrisponde a quanto appena scritto. Nient'altro è stato modificato; lo spostamento resta registrato, quindi al prossimo avvio DriveForge offre di completarlo.",
+			["CapLeftoverAsk"] = "Un test di capacità interrotto ha lasciato qui i suoi file di prova:\n\n{0}\n\n{1} file, {2}. Riempiono l'unità e li ha creati solo questo test. Eliminarli e continuare?",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

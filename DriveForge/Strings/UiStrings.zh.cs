@@ -460,6 +460,8 @@ public partial class MainWindow
 			["MbExportPermsWarn"] = "\n\n⚠ 无法复制文件的所有者和权限——镜像可以启动，但访问权限可能与源不同。",
 			["ErrExportDiskMoved"] = "正在创建的虚拟磁盘已不再连接在原来的位置。导出已在写入其他位置之前停止。请重新开始。",
 			["ErrExportWorkPath"] = "目标文件夹是名称含非 ASCII 字符的挂载点，工作文件无法放在那里。请选择路径为普通字符的目标，或带驱动器号的卷上的文件夹。",
+			["MvGptBackupDiffers"] = "磁盘上分区表的备份副本与刚写入的内容不一致。其他内容均未更改；移动仍保留在记录中，下次启动 DriveForge 时会提示完成它。",
+			["CapLeftoverAsk"] = "被中断的容量测试在此留下了测试文件:\n\n{0}\n\n{1} 个文件，{2}。它们占满了驱动器，且只有此测试创建过。要删除并继续吗？",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

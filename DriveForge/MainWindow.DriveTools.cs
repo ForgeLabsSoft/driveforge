@@ -259,7 +259,7 @@ public partial class MainWindow
 			{ MessageBox.Show(string.Format(L("PtIdentityChanged"), letter), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 		}
 		// A folder with this name that is not ours (or a junction to another volume) is never written into or deleted.
-		if (Directory.Exists(dir) || File.Exists(dir)) { MessageBox.Show(string.Format(L("CapDirExists"), dir), L("MbCapacityTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+		if ((Directory.Exists(dir) || File.Exists(dir)) && !ClearLeftoverCapacityFolder(dir)) return;
 		bool ownsDir = false, busyOn = false;
 		async Task CleanUpAsync()
 		{
@@ -335,6 +335,31 @@ public partial class MainWindow
 		}
 		}
 		finally { _toolOpStarting = false; }
+	}
+
+	// A capacity test that was cut short (a crash, a power cut) leaves its test files on the drive, filling it, and the next test refuses to
+	// start on top of them. When the folder holds nothing but files with the names this test gives its own, the person is asked whether to
+	// remove them; anything else in that folder is not ours and is left alone, as before. True = the way is clear.
+	internal static bool IsLeftoverCapacityFolder(string dir)
+	{
+		try
+		{
+			var folder = new DirectoryInfo(dir);
+			if (!folder.Exists || folder.Attributes.HasFlag(FileAttributes.ReparsePoint) || folder.GetDirectories().Length > 0) return false;
+			return folder.GetFiles().All(f => !f.Attributes.HasFlag(FileAttributes.ReparsePoint) && System.Text.RegularExpressions.Regex.IsMatch(f.Name, @"^cap\d{5}\.bin$"));
+		}
+		catch { return false; }
+	}
+
+	private bool ClearLeftoverCapacityFolder(string dir)
+	{
+		if (File.Exists(dir) || !IsLeftoverCapacityFolder(dir))
+		{ MessageBox.Show(string.Format(L("CapDirExists"), dir), L("MbCapacityTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return false; }
+		var files = new DirectoryInfo(dir).GetFiles();
+		if (MessageBox.Show(string.Format(L("CapLeftoverAsk"), dir, files.Length, FormatBytes(files.Sum(f => f.Length))), L("MbCapacityTitle"),
+				MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
+		try { Directory.Delete(dir, true); return true; }
+		catch (Exception ex) { ShowError(string.Format(L("CapDirExists"), dir), ex); return false; }
 	}
 
 	// One page of the capacity test: 512 words from a xorshift sequence seeded by the page's own index, so no two pages are equal and every

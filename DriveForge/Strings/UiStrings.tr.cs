@@ -459,6 +459,8 @@ public partial class MainWindow
 			["MbExportPermsWarn"] = "\n\n⚠ Dosya sahipleri ve izinleri kopyalanamadı — görüntü açılır, ancak erişim hakları kaynaktan farklı olabilir.",
 			["ErrExportDiskMoved"] = "Oluşturulan sanal disk artık olduğu yere bağlı değil. Dışa aktarma başka bir yere yazmadan durduruldu. Yeniden başlatın.",
 			["ErrExportWorkPath"] = "Hedef klasör ASCII olmayan adlı bir bağlama noktası ve çalışma dosyası oraya konamaz. Düz harfli yola sahip bir hedef ya da sürücü harfli bir birimdeki klasör seçin.",
+			["MvGptBackupDiffers"] = "Diskteki bölüm tablosunun yedek kopyası az önce yazılanla eşleşmiyor. Başka hiçbir şey değiştirilmedi; taşıma kayıtlı kalır, bu yüzden DriveForge bir sonraki açılışta onu bitirmeyi önerir.",
+			["CapLeftoverAsk"] = "Yarıda kesilen bir kapasite testi test dosyalarını burada bıraktı:\n\n{0}\n\n{1} dosya, {2}. Sürücüyü doldururlar ve onları yalnızca bu test oluşturdu. Silinip devam edilsin mi?",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

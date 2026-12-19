@@ -460,6 +460,8 @@ public partial class MainWindow
 			["MbExportPermsWarn"] = "\n\n⚠ Nie udało się skopiować właścicieli i uprawnień plików — obraz się uruchamia, ale prawa dostępu mogą różnić się od źródła.",
 			["ErrExportDiskMoved"] = "Budowany dysk wirtualny nie jest już podłączony tam, gdzie był. Eksport zatrzymano, zanim zapisał gdzie indziej. Uruchom go ponownie.",
 			["ErrExportWorkPath"] = "Folder docelowy jest punktem montowania o nazwie spoza ASCII i nie można w nim umieścić pliku roboczego. Wybierz lokalizację o prostej ścieżce lub folder na woluminie z literą dysku.",
+			["MvGptBackupDiffers"] = "Kopia zapasowa tablicy partycji na dysku nie zgadza się z tym, co właśnie zapisano. Nic innego nie zostało zmienione; przeniesienie pozostaje w zapisie, więc przy następnym uruchomieniu DriveForge zaproponuje jego dokończenie.",
+			["CapLeftoverAsk"] = "Przerwany test pojemności zostawił tu swoje pliki testowe:\n\n{0}\n\n{1} plik(ów), {2}. Zapełniają dysk i utworzył je tylko ten test. Usunąć je i kontynuować?",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

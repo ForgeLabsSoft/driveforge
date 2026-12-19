@@ -457,6 +457,8 @@ public partial class MainWindow
 			["MbExportPermsWarn"] = "\n\n⚠ The file owners and permissions could not be copied — the image boots, but access rights may differ from the source.",
 			["ErrExportDiskMoved"] = "The virtual disk being built is no longer attached where it was. The export was stopped before it could write anywhere else. Start it again.",
 			["ErrExportWorkPath"] = "The destination folder is a mount point with a non-ASCII name, and the work file cannot be placed there. Choose a destination with a plain-letter path, or a folder on a drive-letter volume.",
+			["MvGptBackupDiffers"] = "The backup copy of the partition table on the disk does not match what was just written. Nothing else was changed; the move is kept on record, so starting DriveForge again offers to finish it.",
+			["CapLeftoverAsk"] = "A capacity test that was cut short left its test files here:\n\n{0}\n\n{1} file(s), {2}. They fill the drive and only this test created them. Delete them and continue?",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

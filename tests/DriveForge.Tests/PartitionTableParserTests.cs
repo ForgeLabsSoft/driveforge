@@ -340,7 +340,13 @@ public sealed class CapacityTestSafetyTests
 		int h = c.IndexOf("private async void CapacityTest_Click", StringComparison.Ordinal);
 		string body = c.Substring(h, 7000);
 		Assert.Contains("Directory.Exists(dir) || File.Exists(dir)", body);
-		Assert.Contains("CapDirExists", body);
+		// A folder that is not the test's own is still refused (the refusal now lives in the helper); the test's OWN leftovers are removed only after a Yes.
+		Assert.Contains("ClearLeftoverCapacityFolder(dir)", body);
+		int helper = c.IndexOf("private bool ClearLeftoverCapacityFolder", StringComparison.Ordinal);
+		Assert.True(helper > 0);
+		string helperBody = c.Substring(helper, 1200);
+		Assert.Contains("CapDirExists", helperBody);
+		Assert.True(helperBody.IndexOf("IsLeftoverCapacityFolder(dir)", StringComparison.Ordinal) < helperBody.IndexOf("Directory.Delete(dir, true)", StringComparison.Ordinal));
 		Assert.Contains("ownsDir = true;", body);
 		Assert.DoesNotContain("try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { }", body);
 		Assert.True(body.IndexOf("await CleanUpAsync();", StringComparison.Ordinal) < body.IndexOf("MbCapacityTitle), MessageBoxButton.OK, fake", StringComparison.Ordinal) || body.IndexOf("await CleanUpAsync();", StringComparison.Ordinal) < body.IndexOf("MessageBox.Show(verdict", StringComparison.Ordinal));

@@ -460,6 +460,8 @@ public partial class MainWindow
 			["MbExportPermsWarn"] = "\n\n⚠ Pemilik dan izin berkas tidak dapat disalin — image dapat boot, tetapi hak akses mungkin berbeda dari sumbernya.",
 			["ErrExportDiskMoved"] = "Disk virtual yang sedang dibuat tidak lagi terpasang di tempatnya. Ekspor dihentikan sebelum menulis ke tempat lain. Mulai lagi.",
 			["ErrExportWorkPath"] = "Folder tujuan adalah titik pemasangan dengan nama non-ASCII dan berkas kerja tidak dapat ditempatkan di sana. Pilih tujuan dengan jalur huruf biasa atau folder pada volume berhuruf drive.",
+			["MvGptBackupDiffers"] = "Salinan cadangan tabel partisi di disk tidak cocok dengan yang baru ditulis. Tidak ada hal lain yang diubah; pemindahan tetap tercatat, jadi saat DriveForge dibuka lagi akan menawarkan untuk menyelesaikannya.",
+			["CapLeftoverAsk"] = "Uji kapasitas yang terhenti meninggalkan berkas ujinya di sini:\n\n{0}\n\n{1} berkas, {2}. Berkas itu memenuhi drive dan hanya dibuat oleh uji ini. Hapus dan lanjutkan?",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

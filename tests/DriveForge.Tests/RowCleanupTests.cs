@@ -395,3 +395,63 @@ public sealed class StopIsHeardTests
 		Assert.Contains("CopyFileStoppable(f.SourcePath, outPath, false, () => stopRequested)", s);
 	}
 }
+
+public sealed class GptReadBackAndLeftoverTests
+{
+	private static object? Static(string name, params object?[] args) =>
+		typeof(MainWindow).GetMethod(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!.Invoke(null, args);
+
+	[Fact]
+	public void TheBackupCopyIsReadBackAndComparedWithWhatWasWritten()
+	{
+		string path = Path.GetTempFileName();
+		try
+		{
+			var data = new byte[512 * 8];
+			for (int i = 0; i < data.Length; i++) data[i] = (byte)(i * 31 + 7);
+			File.WriteAllBytes(path, data);
+			using var h = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+			var sector3 = data.AsSpan(512 * 3, 512).ToArray();
+			Assert.Equal(true, Static("GptCopyMatches", h, 3L, sector3, 512, 512));
+			var other = (byte[])sector3.Clone(); other[200] ^= 0x01;
+			Assert.Equal(false, Static("GptCopyMatches", h, 3L, other, 512, 512));
+			Assert.Null(Static("GptCopyMatches", h, 500L, sector3, 512, 512));   // past the end: could not be read, which is not the same as "differs"
+		}
+		finally { File.Delete(path); }
+	}
+
+	[Fact]
+	public void AGptWriteChecksTheBackupAfterItsLastFlushAndADifferenceStopsTheMove()
+	{
+		string s = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.Partitions.cs"));
+		int w = s.IndexOf("private void WriteGpt(", StringComparison.Ordinal);
+		string body = s.Substring(w, 2600);
+		int lastFlush = body.LastIndexOf("Flush();", StringComparison.Ordinal);
+		int check = body.IndexOf("GptCopyMatches(h, g.BackupHeaderLBA", StringComparison.Ordinal);
+		Assert.True(lastFlush > 0 && check > lastFlush, "the read-back comes after the final flush");
+		Assert.Contains("L(\"MvGptBackupDiffers\")", body);
+	}
+
+	[Fact]
+	public void OnlyAFolderHoldingNothingButTheTestsOwnFilesCountsAsItsLeftover()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "df-left-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			string ours = Path.Combine(root, "ours"), mixed = Path.Combine(root, "mixed"), nested = Path.Combine(root, "nested"), empty = Path.Combine(root, "empty");
+			foreach (var d in new[] { ours, mixed, nested, empty }) Directory.CreateDirectory(d);
+			File.WriteAllText(Path.Combine(ours, "cap00000.bin"), "x"); File.WriteAllText(Path.Combine(ours, "cap00001.bin"), "x");
+			File.WriteAllText(Path.Combine(mixed, "cap00000.bin"), "x"); File.WriteAllText(Path.Combine(mixed, "holiday.jpg"), "x");
+			Directory.CreateDirectory(Path.Combine(nested, "sub"));
+			Assert.True((bool)Static("IsLeftoverCapacityFolder", ours)!);
+			Assert.True((bool)Static("IsLeftoverCapacityFolder", empty)!);
+			Assert.False((bool)Static("IsLeftoverCapacityFolder", mixed)!, "a file that is not ours keeps the folder untouchable");
+			Assert.False((bool)Static("IsLeftoverCapacityFolder", nested)!);
+			Assert.False((bool)Static("IsLeftoverCapacityFolder", Path.Combine(root, "missing"))!);
+		}
+		finally { Directory.Delete(root, true); }
+		string tools = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.DriveTools.cs"));
+		Assert.Contains("MessageBoxResult.No) != MessageBoxResult.Yes) return false;", tools);   // the safe answer is the default
+		Assert.Contains("&& !ClearLeftoverCapacityFolder(dir)) return;", tools);
+	}
+}

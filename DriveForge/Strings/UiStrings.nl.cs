@@ -459,6 +459,8 @@ public partial class MainWindow
 			["MbExportPermsWarn"] = "\n\n⚠ De eigenaars en machtigingen van de bestanden konden niet worden gekopieerd — de image start, maar de toegangsrechten kunnen van de bron afwijken.",
 			["ErrExportDiskMoved"] = "De virtuele schijf die werd gebouwd is niet meer gekoppeld waar hij was. De export is gestopt voordat er ergens anders werd geschreven. Start hem opnieuw.",
 			["ErrExportWorkPath"] = "De doelmap is een koppelpunt met een niet-ASCII-naam en het werkbestand kan daar niet worden geplaatst. Kies een doel met een eenvoudig pad of een map op een volume met stationsletter.",
+			["MvGptBackupDiffers"] = "De reservekopie van de partitietabel op de schijf komt niet overeen met wat zojuist is geschreven. Verder is niets gewijzigd; de verplaatsing blijft vastgelegd, dus bij de volgende start biedt DriveForge aan haar af te maken.",
+			["CapLeftoverAsk"] = "Een onderbroken capaciteitstest heeft hier zijn testbestanden achtergelaten:\n\n{0}\n\n{1} bestand(en), {2}. Ze vullen de schijf en alleen deze test heeft ze gemaakt. Verwijderen en doorgaan?",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

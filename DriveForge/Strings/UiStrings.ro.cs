@@ -460,6 +460,8 @@ public partial class MainWindow
 			["MbExportPermsWarn"] = "\n\n⚠ Proprietarii și permisiunile fișierelor nu au putut fi copiați — imaginea pornește, dar drepturile de acces pot diferi de sursă.",
 			["ErrExportDiskMoved"] = "Discul virtual care se construia nu mai este atașat unde era. Exportul s-a oprit înainte să scrie în altă parte. Pornește-l din nou.",
 			["ErrExportWorkPath"] = "Folderul destinație este un punct de montare cu nume ne-ASCII, iar fișierul de lucru nu poate fi pus acolo. Alege o destinație cu cale din litere simple sau un folder de pe un volum cu literă de unitate.",
+			["MvGptBackupDiffers"] = "Copia de rezervă a tabelei de partiții de pe disc nu se potrivește cu ce tocmai s-a scris. Nimic altceva nu s-a schimbat; mutarea rămâne înregistrată, deci la următoarea pornire DriveForge oferă să o termine.",
+			["CapLeftoverAsk"] = "Un test de capacitate întrerupt a lăsat aici fișierele lui de test:\n\n{0}\n\n{1} fișier(e), {2}. Ocupă unitatea și le-a creat doar acest test. Le ștergi și continui?",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

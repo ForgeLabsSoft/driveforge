@@ -900,6 +900,22 @@ public partial class MainWindow
 		return g;
 	}
 
+	// true = the sectors at `lba` hold exactly `expected`; false = they hold something else; null = they could not be read.
+	private static bool? GptCopyMatches(SafeFileHandle h, long lba, byte[] expected, int len, int sectorSize)
+	{
+		int readLen = (len + sectorSize - 1) / sectorSize * sectorSize;
+		var buf = new byte[readLen];
+		var pin = GCHandle.Alloc(buf, GCHandleType.Pinned);
+		try
+		{
+			if (!SetFilePointerEx(h, checked(lba * sectorSize), out _, 0)) return null;
+			if (!ReadFile(h, pin.AddrOfPinnedObject(), (uint)readLen, out uint got, IntPtr.Zero) || got != readLen) return null;
+			return buf.AsSpan(0, len).SequenceEqual(expected.AsSpan(0, len));
+		}
+		catch { return null; }
+		finally { pin.Free(); }
+	}
+
 	private void WriteGpt(int diskNumber, GptInfo g)
 	{
 		using var h = CreateFile($"\\\\.\\PhysicalDrive{diskNumber}", 0xC0000000u, 0x3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero);
@@ -918,6 +934,12 @@ public partial class MainWindow
 		W(g.BackupEntriesLBA, g.Entries, g.Entries.Length, "backup-entries");
 		W(g.BackupHeaderLBA, g.BackupHeader, ss, "backup-header");
 		Flush();
+		// Read the backup copy BACK, straight through the handle (the FileStream's own buffer would answer from memory): it is the one copy nothing
+		// else ever reads, and a bridge that quietly dropped it would leave a disk whose two tables disagree. A read the bridge refuses is only logged.
+		bool? hdrOk = GptCopyMatches(h, g.BackupHeaderLBA, g.BackupHeader, ss, ss);
+		bool? entOk = GptCopyMatches(h, g.BackupEntriesLBA, g.Entries, g.Entries.Length, ss);
+		if (hdrOk == false || entOk == false) throw new UserFacingIoException(L("MvGptBackupDiffers"));
+		if (hdrOk == null || entOk == null) Log("Note: the backup GPT could not be read back to confirm it (this drive's bridge refuses reads at its end).");
 	}
 
 	// Saves the disk's CURRENT (pre-move) GPT structures as separate named-by-LBA files, so a technician can
