@@ -449,6 +449,7 @@ public partial class MainWindow
 			["MvResumeAsk"] = "Op schijf {0} ({1}) is een onderbroken partitieverplaatsing gevonden. {2}% van de gegevens was al verplaatst. De schijf mag pas worden gebruikt als de verplaatsing klaar is. Nu afronden?",
 			["MvResumeNoDisk"] = "Er is een onderbroken partitieverplaatsing gevonden voor een schijf die niet is aangesloten ({0}). Sluit hem weer aan en start DriveForge opnieuw. Er is niets gewijzigd.",
 			["MvResumeKept"] = "De verplaatsing is onderbroken. DriveForge heeft bijgehouden hoe ver die was en biedt aan het af te ronden bij de volgende start of als u opnieuw Verplaatsen kiest. Gebruik deze schijf tot dan niet.",
+			["RfTornSuffix"] = "({0} beschadigde bestandsrecords zijn overgeslagen, sommige bestanden kunnen ontbreken)",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

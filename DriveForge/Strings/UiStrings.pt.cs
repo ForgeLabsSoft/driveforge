@@ -450,6 +450,7 @@ public partial class MainWindow
 			["MvResumeAsk"] = "Foi encontrada uma movimentação de partição interrompida no Disco {0} ({1}). {2}% dos dados já tinham sido movidos. O disco não deve ser usado até a movimentação terminar. Concluir agora?",
 			["MvResumeNoDisk"] = "Foi encontrada uma movimentação de partição interrompida para um disco não conectado ({0}). Reconecte-o e inicie o DriveForge novamente. Nada foi alterado.",
 			["MvResumeKept"] = "A movimentação foi interrompida. O DriveForge guardou até onde chegou e oferecerá concluí-la na próxima inicialização ou quando você escolher Mover novamente. Não use este disco até lá.",
+			["RfTornSuffix"] = "({0} registros de arquivo danificados foram ignorados, alguns arquivos podem estar faltando)",
 			["ProgSizeData"] = "dados: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificados: {0} de {1} GiB",
 			["StKitCreating"] = "A criar kit de diagnóstico...",

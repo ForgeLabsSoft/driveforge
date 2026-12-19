@@ -450,6 +450,7 @@ public partial class MainWindow
 			["MvResumeAsk"] = "在磁盘 {0} ({1}) 上发现了被中断的分区移动。已移动 {2}% 的数据。移动完成前不得使用该磁盘。现在完成吗？",
 			["MvResumeNoDisk"] = "发现了一个未连接磁盘 ({0}) 的被中断的分区移动。请重新连接并再次启动 DriveForge。未做任何更改。",
 			["MvResumeKept"] = "移动已中断。DriveForge 已记录进度，将在下次启动或你再次选择“移动”时提示完成。在此之前请勿使用该磁盘。",
+			["RfTornSuffix"] = "(已跳过 {0} 条损坏的文件记录，部分文件可能缺失)",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

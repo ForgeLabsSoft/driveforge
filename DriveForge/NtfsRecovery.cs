@@ -91,6 +91,9 @@ public partial class MainWindow
 		// 512-byte boot sector captured at scan time — used to detect a stale session whose drive letter now points at a
 		// different disk (removable letters get reused), so recovery/resume doesn't touch the wrong volume.
 		public byte[]? BootSig;
+		// File records whose update-sequence check failed (torn or half-written): their sector tails hold stale bytes, so what they
+		// say about a file's data cannot be trusted. They are skipped and counted, never offered as recoverable.
+		public int TornRecords;
 	}
 
 	private NtfsScanResult? _lastScan;
@@ -150,6 +153,7 @@ public partial class MainWindow
 		public long FatOffset { get; set; }
 		public long ResumeOffset { get; set; }
 		public bool DeepPartial { get; set; }
+		public int TornRecords { get; set; }
 		// Truncated is DERIVED from Files.Count in memory, so a reload recomputes it by itself for as long as
 		// the cap is still visible in the count. It is stored anyway for the one case the derivation cannot
 		// see: the NTFS scanner's de-duplication pass can take the count back BELOW the cap after the
@@ -173,7 +177,7 @@ public partial class MainWindow
 			ImagePath = _lastScan.ImagePath, IsExFat = _lastScan.IsExFat,
 			ClusterSize = _lastScan.ClusterSize, BytesPerSector = _lastScan.BytesPerSector,
 			DataAreaOffset = _lastScan.DataAreaOffset, FatOffset = _lastScan.FatOffset,
-			ResumeOffset = _lastScan.ResumeOffset, DeepPartial = _lastScan.DeepPartial, Truncated = _lastScan.Truncated,
+			ResumeOffset = _lastScan.ResumeOffset, DeepPartial = _lastScan.DeepPartial, Truncated = _lastScan.Truncated, TornRecords = _lastScan.TornRecords,
 			BootSig = _lastScan.BootSig != null ? Convert.ToBase64String(_lastScan.BootSig) : "",
 		};
 		foreach (var f in _lastScan.Files)
@@ -211,7 +215,7 @@ public partial class MainWindow
 			ImagePath = dto.ImagePath ?? "", IsExFat = dto.IsExFat,
 			ClusterSize = dto.ClusterSize, BytesPerSector = dto.BytesPerSector,
 			DataAreaOffset = dto.DataAreaOffset, FatOffset = dto.FatOffset,
-			ResumeOffset = dto.ResumeOffset, DeepPartial = dto.DeepPartial, Truncated = dto.Truncated,
+			ResumeOffset = dto.ResumeOffset, DeepPartial = dto.DeepPartial, Truncated = dto.Truncated, TornRecords = dto.TornRecords,
 			BootSig = string.IsNullOrEmpty(dto.BootSig) ? null : Convert.FromBase64String(dto.BootSig),
 		};
 		if (dto.Files.Count > MaxRecoverEntries) scan.Truncated = true;   // the cap the scans obey; a file past it is not read
@@ -540,7 +544,7 @@ public partial class MainWindow
 					int off = r * recSize;
 					if (off + 0x30 > buf.Length) break;
 					if (buf[off] != (byte)'F' || buf[off + 1] != (byte)'I' || buf[off + 2] != (byte)'L' || buf[off + 3] != (byte)'E') continue;
-					ApplyFixup(buf, off, recSize, bytesPerSector);
+					if (!ApplyFixup(buf, off, recSize, bytesPerSector)) { result.TornRecords++; continue; }
 					ushort flags = BitConverter.ToUInt16(buf, off + 0x16);
 					bool inUse = (flags & 0x01) != 0;
 					bool isDir = (flags & 0x02) != 0;
@@ -1995,6 +1999,9 @@ public partial class MainWindow
 			if (lcn < 0)
 			{
 				long z = Math.Min(runBytes, left);
+				// A sparse run is written out as real zeros. A damaged record can claim an enormous one; filling the destination with
+				// zeros until it is full would take the person's drive with it. Refuse a run the destination cannot hold.
+				if (z > FreeBytesAt(outPath) - (64L << 20)) throw new UserFacingIoException(L("ErrOutOfSpaceTarget"));
 				byte[] zeros = new byte[(int)Math.Min(1 << 20, z)];
 				long rem = z; while (rem > 0) { int w = (int)Math.Min(zeros.Length, rem); outFs.Write(zeros, 0, w); rem -= w; }
 				written += z; left -= z; continue;
@@ -2016,6 +2023,13 @@ public partial class MainWindow
 		}
 		allZero = written > 0 && !sawData;
 		return written;
+	}
+
+	/// <summary>Free bytes on the volume that holds <paramref name="path"/>; unlimited when that cannot be read.</summary>
+	internal static long FreeBytesAt(string path)
+	{
+		try { return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(path))!).AvailableFreeSpace; }
+		catch { return long.MaxValue; }
 	}
 
 	// Vectorised: IndexOfAnyExcept walks the span with SIMD, so this costs a fraction of the read it follows.

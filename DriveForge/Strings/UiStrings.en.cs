@@ -447,6 +447,7 @@ public partial class MainWindow
 			["MvResumeAsk"] = "An interrupted partition move was found on Disk {0} ({1}). {2}% of the data had been moved. The disk must not be used until the move is finished. Finish it now?",
 			["MvResumeNoDisk"] = "An interrupted partition move was found for a disk that is not connected ({0}). Reconnect it and start DriveForge again. Nothing was changed.",
 			["MvResumeKept"] = "The move was interrupted. DriveForge kept a record of how far it got and will offer to finish it the next time it starts, or when you choose Move again. Do not use this disk until then.",
+			["RfTornSuffix"] = "({0} damaged file records were skipped, so some files may be missing)",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

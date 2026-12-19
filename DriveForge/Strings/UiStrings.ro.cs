@@ -450,6 +450,7 @@ public partial class MainWindow
 			["MvResumeAsk"] = "A fost găsită o mutare de partiție întreruptă pe Discul {0} ({1}). {2}% din date fuseseră mutate. Discul nu trebuie folosit până se termină mutarea. O termin acum?",
 			["MvResumeNoDisk"] = "A fost găsită o mutare de partiție întreruptă pentru un disc care nu este conectat ({0}). Reconectează-l și pornește din nou DriveForge. Nu s-a modificat nimic.",
 			["MvResumeKept"] = "Mutarea a fost întreruptă. DriveForge a păstrat o evidență a punctului până la care a ajuns și îți va propune să o termine la următoarea pornire sau când alegi din nou Mută. Nu folosi acest disc până atunci.",
+			["RfTornSuffix"] = "({0} înregistrări de fișier deteriorate au fost sărite, deci unele fișiere pot lipsi)",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

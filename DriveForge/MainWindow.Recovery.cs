@@ -414,6 +414,7 @@ public partial class MainWindow
 		// Same reasoning, same line: a result that stopped at the entry cap has an unknown amount missing,
 		// and "200000 files found." reads as "that is all there is" just as loudly as a stopped scan would.
 		if (_lastScan.Truncated) txt += " " + string.Format(L("RfCappedSuffix"), MaxRecoverEntries);
+		if (_lastScan.TornRecords > 0) txt += " " + string.Format(L("RfTornSuffix"), _lastScan.TornRecords);
 		if (_recoverShown >= 0) txt += " " + string.Format(L("RfFilterShown"), _recoverShown, _lastScan.Files.Count);
 		RecoverStatusText.Text = txt;
 	}
@@ -654,6 +655,21 @@ public partial class MainWindow
 
 	// Show a thumbnail of the selected file when it is an image, or the first lines when it is a text file —
 	// invaluable for identifying deep-scan results that have no original name.
+	/// <summary>
+	/// Bounds the decoded picture on BOTH sides. Setting only the width lets the height follow the image's own proportions, so a
+	/// one-pixel-wide, billion-pixel-tall header (a damaged or hostile file) decodes to a huge bitmap. The larger side is fixed
+	/// instead, so the other can only be smaller. Reads the size from the header; the stream is left at its start.
+	/// </summary>
+	internal static void FitDecodeTo(System.Windows.Media.Imaging.BitmapImage bmp, Stream data, int side)
+	{
+		var frame = System.Windows.Media.Imaging.BitmapDecoder.Create(data, System.Windows.Media.Imaging.BitmapCreateOptions.DelayCreation | System.Windows.Media.Imaging.BitmapCreateOptions.IgnoreColorProfile,
+			System.Windows.Media.Imaging.BitmapCacheOption.None).Frames[0];
+		int w = frame.PixelWidth, h = frame.PixelHeight;
+		data.Position = 0;
+		if (w <= 0 || h <= 0) throw new InvalidDataException();
+		if (h > w) bmp.DecodePixelHeight = side; else bmp.DecodePixelWidth = side;
+	}
+
 	private async void RecoverGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
 	{
 		if (RecoverPreviewImage == null) return;
@@ -705,7 +721,7 @@ public partial class MainWindow
 				bmp.BeginInit();
 				bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
 				bmp.CreateOptions = System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat;
-				bmp.DecodePixelWidth = 480;
+				FitDecodeTo(bmp, ms, 480);
 				bmp.StreamSource = ms;
 				bmp.EndInit();
 			}
@@ -995,7 +1011,7 @@ public partial class MainWindow
 					bmp.BeginInit();
 					bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
 					bmp.CreateOptions = System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat;
-					bmp.DecodePixelWidth = 160;
+					FitDecodeTo(bmp, ms, 160);
 					bmp.StreamSource = ms;
 					bmp.EndInit();
 				}

@@ -450,6 +450,7 @@ public partial class MainWindow
 			["MvResumeAsk"] = "È stato trovato uno spostamento di partizione interrotto sul disco {0} ({1}). Era stato spostato il {2}% dei dati. Il disco non va usato finché lo spostamento non è finito. Completarlo ora?",
 			["MvResumeNoDisk"] = "È stato trovato uno spostamento di partizione interrotto per un disco non collegato ({0}). Ricollegalo e riavvia DriveForge. Non è stato modificato nulla.",
 			["MvResumeKept"] = "Lo spostamento è stato interrotto. DriveForge ha registrato a che punto era arrivato e proporrà di completarlo al prossimo avvio o quando sceglierai di nuovo Sposta. Non usare questo disco fino ad allora.",
+			["RfTornSuffix"] = "({0} record di file danneggiati sono stati saltati, alcuni file potrebbero mancare)",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

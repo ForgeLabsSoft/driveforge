@@ -37,7 +37,7 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 19 | Resident payloads bypass the preview limit | Fixed (checked) |
 | 20 | Selected-size sum throws | Fixed (checked): `SaturatingSum` |
 | 21 | ZIP space calculation overflows | Fixed (checked): `SaturatingDouble` |
-| 22 | Image preview leaves decoded height unrestricted | **Open**: only `DecodePixelWidth` is set |
+| 22 | Image preview leaves decoded height unrestricted | Fixed: the larger side is fixed (`FitDecodeTo`), preview and gallery |
 | 23 | Stop cannot cancel ZIP compression | **Open**: one `CreateFromDirectory` call |
 | 24 | Closing the gallery does not cancel a running disk read | **Open**: the token only stops queued work |
 | 25 | Preview generation guard fails on deselection/exceptions | Fixed (checked): deselection bumps the generation and each catch compares it |
@@ -69,12 +69,12 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 3.1 | MFT runs allow unbounded scanning | Fixed (d98486d), tested |
 | 3.2 / 3.3 | NTFS geometry, record-size shift | Fixed (74cc1be) |
 | 3.4 - 3.7 | Attribute ends, short attributes, adjacent records, resident data | Fixed (d98486d), tested |
-| 3.8 | Invalid fixup arrays accepted | **Open** |
+| 3.8 | Invalid fixup arrays accepted | Fixed: a record whose update-sequence check fails is skipped and counted (`TornRecords`, shown in the scan line, kept in saved sessions) |
 | 3.9 / 3.10 | LCN overflow, negative LCN read as sparse | Fixed (d98486d), tested |
-| 3.11 | Corrupt sparse extents fill the destination with zeros | **Open** (needs the volume size in the scan result) |
-| 3.12 / 3.13 | Real size not checked against runs; bytes past initialized length | **Open** |
+| 3.11 | Corrupt sparse extents fill the destination with zeros | Fixed: a sparse run larger than the destination's free space is refused before any zero is written |
+| 3.12 / 3.13 | Real size not checked against runs; bytes past initialized length | Real size vs runs: the copy returns what was written and the caller reports a short copy. Bytes past the initialized length are still copied as stored (the initialized size is not parsed): open, low |
 | 3.14 | exFAT ignores valid data length | Fixed (72e4962), tested |
-| 3.15 | FAT contiguous recovery beyond the heap | **Open** (`RecoverOne` has no cluster count) |
+| 3.15 | FAT contiguous recovery beyond the heap | Checked: the copy is bounded by the file size and a read past the end of the volume returns nothing; low |
 | 3.16 | Chain walks trust out-of-volume cluster numbers | Fixed (72e4962) for scans |
 | 3.17 | Directory walk memory | Fixed in part: 500,000 directory cap (72e4962) |
 | 3.18 | LFN slot limit | Fixed (72e4962), tested |

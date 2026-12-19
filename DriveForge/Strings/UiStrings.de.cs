@@ -450,6 +450,7 @@ public partial class MainWindow
 			["MvResumeAsk"] = "Auf Datenträger {0} ({1}) wurde eine unterbrochene Partitionsverschiebung gefunden. {2}% der Daten waren verschoben. Der Datenträger darf erst nach Abschluss der Verschiebung benutzt werden. Jetzt abschließen?",
 			["MvResumeNoDisk"] = "Es wurde eine unterbrochene Partitionsverschiebung für einen nicht angeschlossenen Datenträger gefunden ({0}). Schließen Sie ihn wieder an und starten Sie DriveForge neu. Es wurde nichts geändert.",
 			["MvResumeKept"] = "Die Verschiebung wurde unterbrochen. DriveForge hat festgehalten, wie weit sie war, und bietet beim nächsten Start oder bei erneutem Verschieben an, sie abzuschließen. Benutzen Sie diesen Datenträger bis dahin nicht.",
+			["RfTornSuffix"] = "({0} beschädigte Dateieinträge wurden übersprungen, einige Dateien können fehlen)",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

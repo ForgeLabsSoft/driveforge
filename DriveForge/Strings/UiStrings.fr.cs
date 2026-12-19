@@ -450,6 +450,7 @@ public partial class MainWindow
 			["MvResumeAsk"] = "Un déplacement de partition interrompu a été trouvé sur le disque {0} ({1}). {2} % des données avaient été déplacées. Le disque ne doit pas être utilisé avant la fin du déplacement. Le terminer maintenant ?",
 			["MvResumeNoDisk"] = "Un déplacement de partition interrompu a été trouvé pour un disque non connecté ({0}). Reconnectez-le et relancez DriveForge. Rien n'a été modifié.",
 			["MvResumeKept"] = "Le déplacement a été interrompu. DriveForge a noté où il en était et proposera de le terminer au prochain démarrage, ou quand vous choisirez Déplacer à nouveau. N'utilisez pas ce disque d'ici là.",
+			["RfTornSuffix"] = "({0} enregistrements de fichier endommagés ont été ignorés, certains fichiers peuvent manquer)",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

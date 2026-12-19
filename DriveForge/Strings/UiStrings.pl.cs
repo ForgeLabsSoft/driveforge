@@ -450,6 +450,7 @@ public partial class MainWindow
 			["MvResumeAsk"] = "Znaleziono przerwane przenoszenie partycji na dysku {0} ({1}). Przeniesiono {2}% danych. Dysku nie wolno używać, dopóki przenoszenie nie zostanie ukończone. Ukończyć teraz?",
 			["MvResumeNoDisk"] = "Znaleziono przerwane przenoszenie partycji dla niepodłączonego dysku ({0}). Podłącz go ponownie i uruchom DriveForge jeszcze raz. Nic nie zostało zmienione.",
 			["MvResumeKept"] = "Przenoszenie zostało przerwane. DriveForge zapisał, dokąd doszło, i zaproponuje ukończenie go przy następnym uruchomieniu lub po ponownym wybraniu Przenieś. Do tego czasu nie używaj tego dysku.",
+			["RfTornSuffix"] = "(pominięto {0} uszkodzonych rekordów plików, niektórych plików może brakować)",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

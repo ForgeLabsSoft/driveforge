@@ -449,6 +449,7 @@ public partial class MainWindow
 			["MvResumeAsk"] = "Disk {0} ({1}) üzerinde yarım kalmış bir bölüm taşıma bulundu. Verilerin %{2} kadarı taşınmıştı. Taşıma bitene kadar disk kullanılmamalıdır. Şimdi tamamlansın mı?",
 			["MvResumeNoDisk"] = "Bağlı olmayan bir disk ({0}) için yarım kalmış bir bölüm taşıma bulundu. Diski yeniden bağlayın ve DriveForge'u tekrar başlatın. Hiçbir şey değiştirilmedi.",
 			["MvResumeKept"] = "Taşıma yarıda kesildi. DriveForge nereye kadar geldiğini kaydetti ve bir sonraki açılışta ya da yeniden Taşı seçtiğinizde tamamlamayı önerecek. O zamana kadar bu diski kullanmayın.",
+			["RfTornSuffix"] = "({0} hasarlı dosya kaydı atlandı, bazı dosyalar eksik olabilir)",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

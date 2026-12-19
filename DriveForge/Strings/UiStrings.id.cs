@@ -450,6 +450,7 @@ public partial class MainWindow
 			["MvResumeAsk"] = "Ditemukan pemindahan partisi yang terputus pada Disk {0} ({1}). {2}% data sudah dipindahkan. Disk tidak boleh dipakai sampai pemindahan selesai. Selesaikan sekarang?",
 			["MvResumeNoDisk"] = "Ditemukan pemindahan partisi yang terputus untuk disk yang tidak tersambung ({0}). Sambungkan kembali dan jalankan DriveForge lagi. Tidak ada yang diubah.",
 			["MvResumeKept"] = "Pemindahan terputus. DriveForge mencatat sejauh mana prosesnya dan akan menawarkan untuk menyelesaikannya saat dijalankan berikutnya atau saat Anda memilih Pindahkan lagi. Jangan pakai disk ini sampai saat itu.",
+			["RfTornSuffix"] = "({0} catatan berkas yang rusak dilewati, beberapa berkas mungkin tidak ada)",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",
