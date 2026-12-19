@@ -396,8 +396,11 @@ public partial class MainWindow
 		};
 		psi.EnvironmentVariables["WUM_BLPW"] = password;
 		using var proc = Process.Start(psi)!;   // UseShellExecute is false, so a started process is returned
-		string outp = await proc.StandardOutput.ReadToEndAsync();
-		string err = await proc.StandardError.ReadToEndAsync();
+		// Both pipes are drained together: reading one to its end while the other fills up stops the child for good.
+		Task<string> outTask = proc.StandardOutput.ReadToEndAsync();
+		Task<string> errTask = proc.StandardError.ReadToEndAsync();
+		await Task.WhenAll(outTask, errTask);
+		string outp = outTask.Result, err = errTask.Result;
 		await proc.WaitForExitAsync();
 		string combined = (outp + " " + err).Trim();
 		if (!string.IsNullOrWhiteSpace(combined)) Log("BitLocker password protector: " + combined);
@@ -471,7 +474,11 @@ public partial class MainWindow
 		}
 
 		Directory.CreateDirectory(bitLockerRecoveryFolder);
-		string keyPath = Path.Combine(bitLockerRecoveryFolder, "DriveForge-BitLocker-Recovery-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt");
+		string keyStamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+		string keyPath = Path.Combine(bitLockerRecoveryFolder, "DriveForge-BitLocker-Recovery-" + keyStamp + ".txt");
+		// A recovery key is never written over another one: two drives in the same second, or a clock set back, would lose the first.
+		for (int n = 1; File.Exists(keyPath); n++)
+			keyPath = Path.Combine(bitLockerRecoveryFolder, "DriveForge-BitLocker-Recovery-" + keyStamp + "-" + n + ".txt");
 		await File.WriteAllTextAsync(keyPath,
 			"DriveForge BitLocker Recovery Key\r\n\r\nDrive: " + windowsLetter + ":\r\nRecovery key: " + recoveryKey + "\r\n" +
 			"Password protector: " + (passwordProtectorAdded ? "yes (the password you entered)" : "no") + "\r\n", Encoding.UTF8);

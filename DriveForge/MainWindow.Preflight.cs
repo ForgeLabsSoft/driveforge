@@ -208,8 +208,8 @@ public partial class MainWindow
 
 	private long GetCurrentWindowsUsedBytes()
 	{
-		string systemDrive = Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
-		DriveInfo driveInfo = new DriveInfo(systemDrive);
+		// The folder Windows runs from, not an environment variable that any launcher can set to anything.
+		DriveInfo driveInfo = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\");
 		return Math.Max(0L, driveInfo.TotalSize - driveInfo.AvailableFreeSpace);
 	}
 
@@ -218,7 +218,9 @@ public partial class MainWindow
 	private async Task<List<SourceDataPartition>> GetSourceDataPartitionsAsync()
 	{
 		var result = new List<SourceDataPartition>();
-		string sys = (Environment.GetEnvironmentVariable("SystemDrive") ?? "C:").TrimEnd(':');
+		// One letter from the real Windows folder: it is pasted into a PowerShell script below.
+		string sys = char.ToUpperInvariant((Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\")[0]).ToString();
+		if (sys[0] < 'A' || sys[0] > 'Z') return result;
 		string script =
 			"$sys='" + sys + "'; " +
 			"$d=(Get-Partition -DriveLetter $sys -ErrorAction SilentlyContinue).DiskNumber; " +
@@ -339,7 +341,9 @@ public partial class MainWindow
 
 		string details = string.Join("\n- ", warnings);
 		Log("Target health gate flagged the drive: " + string.Join("; ", warnings));
-		if (headlessRun) { Log("Headless run: proceeding despite health warnings."); return true; }
+		// Proceeding is allowed, but the last look at WHICH disk this is must still happen: every other way out of
+		// this method makes it, and a drive that dropped off during the health query is exactly the case it is for.
+		if (headlessRun) { Log("Headless run: proceeding despite health warnings."); return await VerifyTargetDiskUnchangedAsync(disk); }
 		// "This operation", not "Cloning": this gate is shared by the clone, the Windows-USB build and all
 		// three restore paths, so naming one of them was wrong four times out of five.
 		MessageBoxResult choice = MessageBox.Show(

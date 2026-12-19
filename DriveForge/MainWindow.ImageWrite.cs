@@ -39,6 +39,8 @@ public partial class MainWindow
 		if (string.IsNullOrWhiteSpace(src) || !File.Exists(src))
 		{ MessageBox.Show(L("Mb024"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		long isoSize = new FileInfo(src).Length;
+		// An empty file passes every size test, erases the drive, writes nothing and then "verifies" nothing against nothing.
+		if (isoSize <= 0) { MessageBox.Show(L("Mb024"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		// ImageTargetRejection, not a copy of two of its tests. This is the DiskBox drive, and it used to be
 		// vetted here by its own inline size check and its own source-on-target check - the same two lines, the
 		// same comment, in a method whose owner says it exists so the rule cannot drift. What the copy did NOT
@@ -157,7 +159,8 @@ public partial class MainWindow
 			// diskpart hiccup here must not turn a good, flushed write into a failure - the finally net retries).
 			try { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); onlined = true; } catch { }
 			// Eject only once it is online; mark it so the finally net does NOT re-online (silently undo) the eject.
-			if (onlined && ejectWhenDone && !stopRequested) { await EjectDiskAsync(disk.Number); ejected = true; }
+			// A drive that failed its read-back stays plugged in: ejected, it would look exactly like the good ones.
+			if (onlined && ejectWhenDone && !stopRequested && result.Outcome != DriveWriteOutcome.VerifyFailed) { await EjectDiskAsync(disk.Number); ejected = true; }
 		}
 		catch (Exception ex)
 		{
@@ -754,6 +757,13 @@ public partial class MainWindow
 	// it and nothing ever replaces it. Measured on a three-drive run - the write phase never named its drive.
 	private async Task RawWriteImageToDiskAsync(DiskItem disk, string isoPath, long isoSize, long doneBase = 0L, Action? announceWriting = null)
 	{
+		// The image is opened - and held open - BEFORE anything on the drive is touched. Opened afterwards, a
+		// source that had gone away (a network share, a pulled stick) left a drive that was already emptied.
+		// Holding it also stops the file being swapped for another one while the drive is written, and the size
+		// is compared with the one that was checked against the drive's capacity.
+		if (isoSize <= 0) throw new UserFacingException(L("Mb024"));
+		using var src = new FileStream(isoPath, FileMode.Open, FileAccess.Read, FileShare.Read, 8 * 1024 * 1024);
+		if (src.Length != isoSize) throw new UserFacingException(L("ImgChanged"));
 		{
 			// Text only: SetStage assigns the bar ABSOLUTELY, so in a queue the second drive's prep would drag the
 			// batch bar back to 2%. The caller owns the bar for the whole run.
@@ -776,13 +786,13 @@ public partial class MainWindow
 				0x40000000u /*GENERIC_WRITE*/, 0x3u, IntPtr.Zero, 3u /*OPEN_EXISTING*/, 0u, IntPtr.Zero);
 			if (h.IsInvalid) throw new UserFacingIoException(string.Format(L("ErrOpenDiskWrite"), Marshal.GetLastWin32Error()));
 			using var dst = new FileStream(h, FileAccess.Write);
-			using var src = new FileStream(isoPath, FileMode.Open, FileAccess.Read, FileShare.Read, 8 * 1024 * 1024);
 			int chunk = 8 * 1024 * 1024;
 			byte[] buffer = new byte[chunk];
 			long done = 0;
 			while (!stopRequested)
 			{
 				while (isPaused && !stopRequested) System.Threading.Thread.Sleep(200);
+				if (stopRequested) break;   // Stop pressed while paused must not let one more block through
 				// Fill the whole buffer before writing so a short mid-file read can never shift the image; only the
 				// true final chunk at EOF is ever partial (and only that one gets sector-padded below).
 				int got = 0;
@@ -824,6 +834,7 @@ public partial class MainWindow
 			{
 				log($"Write failed at byte {offset} (try {attempt} of {WriteAttempts}): {ex.Message.Trim()} - trying again.");
 				System.Threading.Thread.Sleep(delayMs * attempt);
+				if (stopped()) return;   // Stop during the wait: no further write
 			}
 		}
 	}

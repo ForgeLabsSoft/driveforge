@@ -293,6 +293,9 @@ public partial class MainWindow
 			}
 			// Empty the disk first, and check it: a clean refused inside the script below would abort
 			// everything after it and leave the drive blank. See CleanDiskAsync.
+			// The copy tool is fetched and verified BEFORE the disk is emptied: needing a download after the erase,
+			// with no network, would leave a blank drive and a clone that never started.
+			st.WimlibPath = await EnsureWimlibAsync();
 			ThrowIfStoppedBeforeErase();
 			await CleanDiskAsync(targetDisk.Number);
 			await File.WriteAllTextAsync(st.DiskpartPath, DiskpartScript.BuildRealNtfsUsbLayoutDiskpartScript(targetDisk.Number, st.BootLetter, st.WindowsLetter, st.WindowsSizeMb, st.ExtraPartitions), Encoding.ASCII);

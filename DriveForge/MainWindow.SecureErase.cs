@@ -290,28 +290,36 @@ public partial class MainWindow
 		// its target, which may be on another drive entirely — irreversibly destroying a file the user never selected.
 		// Anything reaching here that is still a link is refused outright rather than shredded in the wrong place.
 		if (IsFileLink(path)) return false;
+		// A file with a second name is the same data under another folder: overwriting it here empties the one
+		// the user did not select. Counted as a failure, so the summary does not call it shredded.
+		if (HardLinkCount(path) > 1) throw new IOException(path);
 		try { File.SetAttributes(path, FileAttributes.Normal); } catch { }
 		int[] passes = fills.Length == 0 ? new[] { 0 } : fills;
 		// Overwrite the default $DATA stream AND every alternate data stream (ADS). An ADS (file:stream) keeps its data
 		// in its OWN clusters, which File.Delete frees WITHOUT overwriting — so shredding only the main stream would
 		// leave the hidden ADS content fully recoverable. Enumerate and overwrite each named stream too.
 		OverwriteStream(path, passes, acc);
+		bool streamNotOverwritten = false;
 		if (!stopRequested)
 			foreach (string adsPath in EnumerateAdsOpenPaths(path))
 			{
 				if (stopRequested) break;
-				try { OverwriteStream(adsPath, passes, acc); } catch { }
+				try { OverwriteStream(adsPath, passes, acc); } catch { streamNotOverwritten = true; }
 			}
 		// Stop pressed mid-shred: the file is only partially overwritten — deleting it now would lose it AND leave
 		// its remaining data recoverable. Keep it; the user was told it was not shredded.
 		if (stopRequested) return false;   // interrupted mid-shred: the (partial) file is deliberately kept — do NOT count it as shredded
 		string masked = Path.Combine(Path.GetDirectoryName(path) ?? "", Guid.NewGuid().ToString("N"));
+		bool renamed = false;
 		try
 		{
 			File.Move(path, masked);
+			renamed = true;
 			File.Delete(masked);
 		}
-		catch { try { File.Delete(path); } catch { } }
+		// After a successful rename `path` may already be a DIFFERENT file made by someone else: only the renamed one is ours to delete.
+		catch { try { File.Delete(renamed ? masked : path); } catch { } }
+		if (streamNotOverwritten) throw new IOException(path);   // a hidden stream still holds the old data: not "shredded"
 		// A file that would not go (held open, no delete right on the folder) is a failure to report, not one more
 		// "securely erased" in the summary: its name - or the renamed copy - is still there.
 		if (File.Exists(path) || File.Exists(masked)) throw new IOException(path);   // only counted by the caller, never shown
@@ -325,6 +333,7 @@ public partial class MainWindow
 	private static IEnumerable<string> EnumerateFilesReparseSafe(string root)
 	{
 		if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) yield break;
+		if (IsReparseDirectory(root)) yield break;   // the chosen folder is itself a link: what it points at was never chosen
 		var stack = new Stack<string>();
 		stack.Push(root);
 		while (stack.Count > 0)
@@ -716,7 +725,7 @@ public partial class MainWindow
 				{
 					if (!d.IsReady || (d.DriveType != DriveType.Fixed && d.DriveType != DriveType.Removable)) continue;
 					string dir = Path.Combine(d.RootDirectory.FullName, WipeFillDirName);
-					if (Directory.Exists(dir)) Directory.Delete(dir, true);
+					RemoveFillFolder(dir);   // only the wipe's own fill files; a folder holding anything else stays
 				}
 				catch { }
 			}
@@ -731,6 +740,14 @@ public partial class MainWindow
 		byte[] b = new byte[bufSize];
 		using var rng = System.Security.Cryptography.RandomNumberGenerator.Create();
 		long acc = 0;
+		// A folder of this name that is already there is either an earlier run's leftovers (its fill files are
+		// removed) or somebody's own folder (the wipe refuses, before writing or deleting anything of theirs).
+		if (Directory.Exists(dir))
+		{
+			RemoveFillFolder(dir);
+			if (Directory.Exists(dir))
+				throw new UserFacingException(string.Format(L("FillFolderExists"), WipeFillDirName));
+		}
 		try
 		{
 			foreach (int fill in (fills.Length == 0 ? new[] { 0 } : fills))
@@ -748,7 +765,7 @@ public partial class MainWindow
 				{
 					while (!stopRequested && (capBytes <= 0 || passWritten < capBytes))
 					{
-						using var fs = new FileStream(Path.Combine(dir, $"fs{idx:D5}.tmp"), FileMode.Create, FileAccess.Write, FileShare.None, bufSize);
+						using var fs = new FileStream(Path.Combine(dir, $"fs{idx:D5}.tmp"), FileMode.CreateNew, FileAccess.Write, FileShare.None, bufSize);
 						long fileMax = 1L << 30, fw = 0; // 1 GiB per file
 						while (fw < fileMax && !stopRequested && (capBytes <= 0 || passWritten < capBytes))
 						{
@@ -769,12 +786,12 @@ public partial class MainWindow
 						int code = ex.HResult & 0xFFFF; // ERROR_DISK_FULL=0x70, ERROR_HANDLE_DISK_FULL=0x27
 						if (code != 0x70 && code != 0x27) throw; // real I/O error → surface it, don't claim success
 					}
-				try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { }
+				RemoveFillFolder(dir);
 			}
 		}
 		finally
 		{
-			try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { }
+			RemoveFillFolder(dir);
 			try { if (File.Exists(WipeActiveMarker)) File.Delete(WipeActiveMarker); } catch { }
 		}
 	}

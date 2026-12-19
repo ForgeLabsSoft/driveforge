@@ -296,6 +296,7 @@ public partial class MainWindow
 		if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) yield break;
 		if (forDeletion && IsUnsafeCleanRoot(dir)) yield break;   // never enumerate a profile/root as a "temp" folder
 		if (IsLiveProgramCodeDir(dir)) yield break;   // never sweep a running program out of its own folder
+		if (forDeletion && IsReparseDirectory(dir)) yield break;   // a "temp" folder that is a link would be emptied out of wherever it leads
 		var stack = new Stack<string>();
 		stack.Push(dir);
 		while (stack.Count > 0)
@@ -861,6 +862,9 @@ public partial class MainWindow
 			// can't complete (file locked for write, read-only ACL, disk full), we must NOT fall through and delete the
 			// file while telling the user it was "securely erased". Let the exception propagate so the caller reports the
 			// failure and the (un-wiped) file is left in place to retry — a false "secure delete done" defeats the feature.
+			// A second name for the same file would be emptied too - in a folder nobody selected.
+			if (HardLinkCount(path) > 1)
+				throw new UserFacingException(L("HardLinkRefused"));
 			File.SetAttributes(path, FileAttributes.Normal);
 			long len = new FileInfo(path).Length;
 			byte[] buf = new byte[1 << 20];
