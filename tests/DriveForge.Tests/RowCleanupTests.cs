@@ -553,3 +553,27 @@ public sealed class JournalAndSessionHardeningTests
 		Assert.Contains("File.Move(tmp, path, true);", r);   // a session is swapped in, never half-written over the last good one
 	}
 }
+
+public sealed class CapacityCleanupOwnershipTests
+{
+	[Fact]
+	public void OnlyTheTestsOwnFilesGoAndAnythingElseKeepsTheFolderAlive()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "df-own-" + Guid.NewGuid().ToString("N"));
+		string mine = Path.Combine(root, "mine"), shared = Path.Combine(root, "shared");
+		Directory.CreateDirectory(mine); Directory.CreateDirectory(shared);
+		File.WriteAllText(Path.Combine(mine, "cap00000.bin"), "x"); File.WriteAllText(Path.Combine(mine, "cap00001.bin"), "x");
+		File.WriteAllText(Path.Combine(shared, "cap00000.bin"), "x"); File.WriteAllText(Path.Combine(shared, "important.zip"), "keep");
+		try
+		{
+			typeof(MainWindow).GetMethod("RemoveCapacityTestFiles", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.Invoke(null, new object[] { mine });
+			Assert.False(Directory.Exists(mine));
+			Assert.Throws<System.Reflection.TargetInvocationException>(() =>
+				typeof(MainWindow).GetMethod("RemoveCapacityTestFiles", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.Invoke(null, new object[] { shared }));
+			Assert.True(File.Exists(Path.Combine(shared, "important.zip")), "a file that is not the test's own is never deleted");
+		}
+		finally { Directory.Delete(root, true); }
+		string s = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.DriveTools.cs"));
+		Assert.DoesNotContain("Directory.Delete(dir, true)", s);
+	}
+}

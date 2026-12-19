@@ -346,7 +346,7 @@ public sealed class CapacityTestSafetyTests
 		Assert.True(helper > 0);
 		string helperBody = c.Substring(helper, 1200);
 		Assert.Contains("CapDirExists", helperBody);
-		Assert.True(helperBody.IndexOf("IsLeftoverCapacityFolder(dir)", StringComparison.Ordinal) < helperBody.IndexOf("Directory.Delete(dir, true)", StringComparison.Ordinal));
+		Assert.True(helperBody.IndexOf("IsLeftoverCapacityFolder(dir)", StringComparison.Ordinal) < helperBody.IndexOf("RemoveCapacityTestFiles(dir)", StringComparison.Ordinal));
 		Assert.Contains("ownsDir = true;", body);
 		Assert.DoesNotContain("try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { }", body);
 		Assert.True(body.IndexOf("await CleanUpAsync();", StringComparison.Ordinal) < body.IndexOf("MbCapacityTitle), MessageBoxButton.OK, fake", StringComparison.Ordinal) || body.IndexOf("await CleanUpAsync();", StringComparison.Ordinal) < body.IndexOf("MessageBox.Show(verdict", StringComparison.Ordinal));

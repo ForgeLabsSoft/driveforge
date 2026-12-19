@@ -268,7 +268,7 @@ public partial class MainWindow
 			// Only if the letter still means the partition that was tested: a disk inserted meanwhile may have a folder of this name.
 			PartitionIdentity? still = await PartitionIdentityAsync(letter);
 			if (pinnedVolume == null || still == null || !still.Value.Equals(pinnedVolume.Value)) { Log("Capacity test: " + dir + " was left alone because " + letter + ": is no longer the tested partition."); return; }
-			try { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+			try { if (Directory.Exists(dir)) RemoveCapacityTestFiles(dir); }
 			catch (Exception ex) { Log("WARNING: the capacity test files in " + dir + " could not be removed (" + ex.Message + "). Delete that folder yourself to get the space back."); }
 		}
 		try
@@ -351,6 +351,18 @@ public partial class MainWindow
 		catch { return false; }
 	}
 
+	// Removes the test's own files (cap00000.bin ...) and then the folder, but never anything else: a program that dropped a file in here
+	// meanwhile keeps it, because the folder is removed only if it is empty by then (a plain, non-recursive delete). The match is on the
+	// names the test gives its files, checked again here, so a confirmation given a moment ago cannot cover a folder that was swapped.
+	internal static void RemoveCapacityTestFiles(string dir)
+	{
+		var folder = new DirectoryInfo(dir);
+		if (!folder.Exists || folder.Attributes.HasFlag(FileAttributes.ReparsePoint)) return;
+		foreach (var f in folder.GetFiles())
+			if (!f.Attributes.HasFlag(FileAttributes.ReparsePoint) && System.Text.RegularExpressions.Regex.IsMatch(f.Name, @"^cap\d{5}\.bin$")) f.Delete();
+		folder.Delete();   // throws when something else is inside: the folder stays, and so does that something
+	}
+
 	private bool ClearLeftoverCapacityFolder(string dir)
 	{
 		if (File.Exists(dir) || !IsLeftoverCapacityFolder(dir))
@@ -358,7 +370,7 @@ public partial class MainWindow
 		var files = new DirectoryInfo(dir).GetFiles();
 		if (MessageBox.Show(string.Format(L("CapLeftoverAsk"), dir, files.Length, FormatBytes(files.Sum(f => f.Length))), L("MbCapacityTitle"),
 				MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
-		try { Directory.Delete(dir, true); return true; }
+		try { RemoveCapacityTestFiles(dir); return true; }
 		catch (Exception ex) { ShowError(string.Format(L("CapDirExists"), dir), ex); return false; }
 	}
 
