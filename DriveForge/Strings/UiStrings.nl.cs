@@ -439,6 +439,7 @@ public partial class MainWindow
 			["ZipIsSource"] = "Dat bestand is de schijfkopie waaruit u herstelt. Kies een andere naam, anders wordt de kopie overschreven.",
 			["ZipNothingMade"] = "Er is geen ZIP-bestand gemaakt, omdat er geen bestand kon worden hersteld.",
 			["ErrGptGeometry"] = "De partitietabel (GPT) van deze schijf lijkt beschadigd of ongebruikelijk: de eigen gegevensgebieden overlappen partities of liggen buiten de schijf. Om uw gegevens te beschermen verplaatst DriveForge er geen partities op. Herstel de tabel eerst met een ander hulpmiddel.",
+			["PtIdentityChanged"] = "De partitie {0}: is niet meer degene die u koos - de stationsletter of de plaats op de schijf is veranderd. Er is niets gewijzigd. Vernieuw en probeer opnieuw.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

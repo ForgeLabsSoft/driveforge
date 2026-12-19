@@ -160,19 +160,6 @@ public partial class MainWindow
 		catch { return 0; }
 	}
 
-	// The physical disk number a drive letter currently lives on (-1 if it can't be read). Used to confirm a letter
-	// hasn't migrated to another disk before a disk-agnostic `select volume {letter}` delete.
-	private async Task<int> DiskNumberOfDriveLetterAsync(char letter)
-	{
-		try
-		{
-			string s = await RunProcessCaptureAsync("powershell.exe",
-				"-NoProfile -Command " + QuoteArgument($"(Get-Partition -DriveLetter {letter} -ErrorAction SilentlyContinue).DiskNumber"));
-			return int.TryParse(s.Trim(), out int n) ? n : -1;
-		}
-		catch { return -1; }
-	}
-
 	// Real size of a mounted volume, in bytes (0 if it can't be read). Used to tell whether a diskpart shrink/extend
 	// actually changed anything — diskpart exits 0 even when it declines the operation, and its text is localized.
 	private async Task<long> VolumeSizeBytesAsync(char letter)
@@ -367,12 +354,15 @@ public partial class MainWindow
 	/// refuses with 0x80070002 ("The system cannot find the file specified") and leaves the volume where it
 	/// was, while Remove-Partition deletes it and leaves the neighbouring partition untouched.
 	/// </summary>
-	private async Task<string> RemoveVolumeApiAsync(char letter)
+	private async Task<string> RemoveVolumeApiAsync(PartitionIdentity id)
 	{
 		try
 		{
-			string script = "$ErrorActionPreference = 'Stop'; try { Remove-Partition -DriveLetter " + letter
-				+ " -Confirm:$false; 'DF-DELETE-OK' } catch { 'DF-DELETE-FAIL: ' + $_.Exception.Message }";
+			// By identity, never by drive letter: the partition is looked up by disk, start and length, and removed only
+			// if exactly that one is found. A letter names whatever holds it NOW.
+			string script = "$ErrorActionPreference = 'Stop'; try { $p = @(" + PartitionSelector(id) + "); "
+				+ "if ($p.Count -ne 1) { throw 'the partition is no longer where it was' }; "
+				+ "$p | Remove-Partition -Confirm:$false; 'DF-DELETE-OK' } catch { 'DF-DELETE-FAIL: ' + $_.Exception.Message }";
 			string raw = await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(script));
 			if (raw.Contains("DF-DELETE-OK", StringComparison.Ordinal)) return "";
 			string why = raw.Trim();
@@ -390,14 +380,16 @@ public partial class MainWindow
 	/// Resize-Partition shrinks 1008 MB to 808 MB and grows it back. The old engine stays as a fallback,
 	/// so nothing that worked before stops working.
 	/// </summary>
-	private async Task<string> ResizeVolumeApiAsync(char letter, long targetBytes)
+	private async Task<string> ResizeVolumeApiAsync(PartitionIdentity id, long targetBytes)
 	{
 		try
 		{
 			// $ErrorActionPreference, not -ErrorAction: a terminating error prints to stderr and that is what
-			// gets captured; a silent cmdlet would look like success to the caller.
-			string script = "$ErrorActionPreference = 'Stop'; try { Resize-Partition -DriveLetter " + letter
-				+ " -Size " + targetBytes.ToString(System.Globalization.CultureInfo.InvariantCulture)
+			// gets captured; a silent cmdlet would look like success to the caller. The partition is found by
+			// disk, start and length - not by a drive letter that may have moved to its neighbour.
+			string script = "$ErrorActionPreference = 'Stop'; try { $p = @(" + PartitionSelector(id) + "); "
+				+ "if ($p.Count -ne 1) { throw 'the partition is no longer where it was' }; "
+				+ "$p | Resize-Partition -Size " + targetBytes.ToString(System.Globalization.CultureInfo.InvariantCulture)
 				+ "; 'DF-RESIZE-OK' } catch { 'DF-RESIZE-FAIL: ' + $_.Exception.Message }";
 			string raw = await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(script));
 			if (raw.Contains("DF-RESIZE-OK", StringComparison.Ordinal)) return "";
@@ -419,6 +411,13 @@ public partial class MainWindow
 		char letter;
 		if (letters.Count == 1) letter = letters[0];
 		else { int? pick = ShowChooserDialog(L("PtResize"), L("PtPickVolume"), letters.Select(l => l + ":").ToArray(), 0); if (pick == null) return; letter = letters[pick.Value]; }
+		// Pinned before any question is asked: this disk, this start, this length. See DeletePartitionFlow.
+		PartitionIdentity? chosen = await PartitionIdentityAsync(letter);
+		if (chosen == null || chosen.Value.Disk != disk.Number)
+		{
+			MessageBox.Show(string.Format(L("PtIdentityChanged"), letter), L("PtResize"), MessageBoxButton.OK, MessageBoxImage.Exclamation);
+			return;
+		}
 
 		int? mode = ShowActionMenu(L("PtResize"), string.Format(L("PtResizePrompt"), letter), new[] { L("PtGrow"), L("PtShrink") },
 			new[] { 0xE710, 0xE738 }, null, 0);
@@ -475,6 +474,13 @@ public partial class MainWindow
 			working = string.Format(L("PtResizeWorking"), letter);
 		}
 
+		// The questions took time; the letter may have moved to another partition meanwhile.
+		if (await PartitionIdentityAsync(letter) != chosen)
+		{
+			MessageBox.Show(string.Format(L("PtIdentityChanged"), letter), L("PtResize"), MessageBoxButton.OK, MessageBoxImage.Exclamation);
+			return;
+		}
+		PartitionIdentity target = chosen.Value;
 		try
 		{
 			SetBusy(busy: true, working);
@@ -488,15 +494,21 @@ public partial class MainWindow
 			bool apiOk = false;
 			if (targetBytes > 0)
 			{
-				string why = await ResizeVolumeApiAsync(letter, targetBytes);
+				string why = await ResizeVolumeApiAsync(target, targetBytes);
 				apiOk = why.Length == 0;
-				outp = "Resize-Partition -DriveLetter " + letter + " -Size " + targetBytes
+				outp = "Resize-Partition (disk " + target.Disk + ", offset " + target.Offset + ") -Size " + targetBytes
 					+ (apiOk ? "  ->  OK" : "  ->  " + why);
 			}
 			if (!apiOk)
 			{
-				try { outp += (outp.Length > 0 ? "\r\n\r\n" : "") + await RunDiskpartAsync(cmd); }
-				catch (Exception dex) { outp += "\r\n\r\ndiskpart: " + dex.Message; }
+				// diskpart names the volume by letter only, so the letter is checked once more against what was confirmed.
+				if (await PartitionIdentityAsync(letter) != chosen)
+					outp += (outp.Length > 0 ? "\r\n\r\n" : "") + string.Format(L("PtIdentityChanged"), letter);
+				else
+				{
+					try { outp += (outp.Length > 0 ? "\r\n\r\n" : "") + await RunDiskpartAsync(cmd); }
+					catch (Exception dex) { outp += "\r\n\r\ndiskpart: " + dex.Message; }
+				}
 			}
 			SetToolOutput("resize\r\n\r\n" + outp);
 			Log($"Resize volume {letter}: ({(mode.Value == 1 ? "shrink" : "extend")}).");
@@ -1144,18 +1156,23 @@ public partial class MainWindow
 		char letter;
 		if (letters.Count == 1) letter = letters[0];
 		else { int? pick = ShowChooserDialog(L("PtDelete"), L("PtPickVolume"), letters.Select(l => l + ":").ToArray(), 0); if (pick == null) return; letter = letters[pick.Value]; }
-		if (MessageBox.Show(string.Format(L("PtDeleteConfirm"), letter), L("PtDelete"), MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
-		if (!await VerifyTargetDiskUnchangedAsync(disk)) return; // confirm this is still the same physical disk before deleting a volume on it
-		// `select volume {letter}` is disk-AGNOSTIC — it deletes whatever volume currently holds that letter on ANY disk.
-		// The identity guard above only checks the physical DISK, so if the letter has migrated to a volume on a different
-		// disk since the scan (USB reshuffle, manual reassignment), this would delete the WRONG volume while the guard
-		// still passes. Confirm the letter still lives on THIS disk right before deleting. (Sibling flows scope with
-		// `select disk N`; delete can't select a partition by letter, so verify instead.)
-		if (await DiskNumberOfDriveLetterAsync(letter) != disk.Number)
+		// What the person is confirming, pinned down BEFORE the question: this disk, this start, this length. A drive
+		// letter only says "whatever holds E: when the command runs" - two letters exchanged in between would still
+		// be on this very disk, pass a disk-level check, and delete the neighbour.
+		PartitionIdentity? chosen = await PartitionIdentityAsync(letter);
+		if (chosen == null || chosen.Value.Disk != disk.Number)
 		{
 			MessageBox.Show(string.Format(L("PtDeleteMoved"), letter), L("PtDelete"), MessageBoxButton.OK, MessageBoxImage.Exclamation);
 			return;
 		}
+		if (MessageBox.Show(string.Format(L("PtDeleteConfirm"), letter), L("PtDelete"), MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+		if (!await VerifyTargetDiskUnchangedAsync(disk)) return; // confirm this is still the same physical disk before deleting a volume on it
+		if (await PartitionIdentityAsync(letter) != chosen)
+		{
+			MessageBox.Show(string.Format(L("PtIdentityChanged"), letter), L("PtDelete"), MessageBoxButton.OK, MessageBoxImage.Exclamation);
+			return;
+		}
+		PartitionIdentity target = chosen.Value;
 		try
 		{
 			SetBusy(busy: true, string.Format(L("PtWorking"), L("PtDelete")));
@@ -1167,13 +1184,20 @@ public partial class MainWindow
 			// an ordinary refusal into "Delete failed:" with a bug-report invitation. It is caught here and
 			// left to the partition count below - the only arbiter either engine gets.
 			string outp;
-			string why = await RemoveVolumeApiAsync(letter);
+			string why = await RemoveVolumeApiAsync(target);
 			bool apiOk = why.Length == 0;
-			outp = "Remove-Partition -DriveLetter " + letter + (apiOk ? "  ->  OK" : "  ->  " + why);
+			outp = "Remove-Partition (disk " + target.Disk + ", offset " + target.Offset + ")" + (apiOk ? "  ->  OK" : "  ->  " + why);
 			if (!apiOk)
 			{
-				try { outp += "\r\n\r\n" + await RunDiskpartAsync(DiskpartScript.DeleteVolumeOverride(letter)); }
-				catch (Exception dex) { outp += "\r\n\r\ndiskpart: " + dex.Message; }
+				// diskpart can only name the volume by letter, so the letter is checked once more against the identity
+				// the person confirmed: if it has moved since, the fallback does not run.
+				if (await PartitionIdentityAsync(letter) != chosen)
+					outp += "\r\n\r\n" + string.Format(L("PtIdentityChanged"), letter);
+				else
+				{
+					try { outp += "\r\n\r\n" + await RunDiskpartAsync(DiskpartScript.DeleteVolumeOverride(letter)); }
+					catch (Exception dex) { outp += "\r\n\r\ndiskpart: " + dex.Message; }
+				}
 			}
 			SetToolOutput("delete volume\r\n\r\n" + outp);
 			Log($"Delete volume {letter}: on Disk {disk.Number}: diskpart finished.");

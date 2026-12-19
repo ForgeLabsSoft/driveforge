@@ -104,3 +104,35 @@ public sealed class GptGeometryTests
 		Assert.NotNull(Problem(g));
 	}
 }
+
+/// <summary>Deleting or resizing names a partition by where it is, not by a drive letter that can be exchanged.</summary>
+public sealed class PartitionIdentityTests
+{
+	[Theory]
+	[InlineData("2|1048576|268435456", true, 2, 1048576L, 268435456L)]
+	[InlineData("  0|65536|512 \r\n", true, 0, 65536L, 512L)]
+	[InlineData("", false, 0, 0L, 0L)]
+	[InlineData("2|1048576", false, 0, 0L, 0L)]
+	[InlineData("2|-5|100", false, 0, 0L, 0L)]
+	[InlineData("2|100|0", false, 0, 0L, 0L)]
+	[InlineData("x|1|1", false, 0, 0L, 0L)]
+	public void AnIdentityIsReadOnlyWhenEveryPartIsPresent(string text, bool ok, int disk, long offset, long size)
+	{
+		object?[] args = { text, 0, 0L, 0L };
+		bool got = (bool)typeof(MainWindow).GetMethod("TryParsePartitionIdentity", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.Invoke(null, args)!;
+		Assert.Equal(ok, got);
+		if (ok) { Assert.Equal(disk, (int)args[1]!); Assert.Equal(offset, (long)args[2]!); Assert.Equal(size, (long)args[3]!); }
+	}
+
+	[Fact]
+	public void TheOperationIsPipedFromAnExactMatchAndNeverNamesALetter()
+	{
+		Type t = typeof(MainWindow).GetNestedType("PartitionIdentity", System.Reflection.BindingFlags.NonPublic)!;
+		object id = Activator.CreateInstance(t, 2, 1048576L, 268435456L)!;
+		string selector = (string)Mw.Method("PartitionSelector").Invoke(null, new[] { id })!;
+		Assert.Contains("-DiskNumber 2", selector);
+		Assert.Contains("$_.Offset -eq 1048576", selector);
+		Assert.Contains("$_.Size -eq 268435456", selector);
+		Assert.DoesNotContain("DriveLetter", selector);
+	}
+}

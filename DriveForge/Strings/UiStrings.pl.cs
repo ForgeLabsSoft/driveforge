@@ -440,6 +440,7 @@ public partial class MainWindow
 			["ZipIsSource"] = "Ten plik jest obrazem dysku, z którego odzyskujesz dane. Wybierz inną nazwę, inaczej obraz zostałby nadpisany.",
 			["ZipNothingMade"] = "Nie utworzono pliku ZIP, ponieważ nie udało się odzyskać żadnego pliku.",
 			["ErrGptGeometry"] = "Tablica partycji (GPT) na tym dysku wygląda na uszkodzoną lub nietypową: jej własne obszary nakładają się na partycje lub leżą poza dyskiem. Aby chronić dane, DriveForge nie przeniesie na nim partycji. Najpierw napraw tablicę innym narzędziem.",
+			["PtIdentityChanged"] = "Partycja {0}: nie jest już tą, którą wybrano - zmieniła się jej litera lub miejsce na dysku. Nic nie zmieniono. Odśwież i spróbuj ponownie.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

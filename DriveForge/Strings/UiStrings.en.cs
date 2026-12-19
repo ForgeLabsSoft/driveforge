@@ -437,6 +437,7 @@ public partial class MainWindow
 			["ZipIsSource"] = "That file is the disk image you are recovering from. Choose a different name, or the image would be overwritten.",
 			["ZipNothingMade"] = "No ZIP file was created, because no file could be recovered.",
 			["ErrGptGeometry"] = "The partition table (GPT) on this disk looks damaged or unusual: its own data areas overlap partitions or lie outside the disk. To protect your data, DriveForge will not move partitions on it. Repair the table with another tool first.",
+			["PtIdentityChanged"] = "The partition {0}: is no longer the one you selected - its drive letter or its place on the disk has changed. Nothing was changed. Refresh and try again.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

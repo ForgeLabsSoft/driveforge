@@ -440,6 +440,7 @@ public partial class MainWindow
 			["ZipIsSource"] = "Ese archivo es la imagen de disco desde la que se recupera. Elige otro nombre, o la imagen se sobrescribiría.",
 			["ZipNothingMade"] = "No se creó ningún archivo ZIP, porque no se pudo recuperar ningún archivo.",
 			["ErrGptGeometry"] = "La tabla de particiones (GPT) de este disco parece dañada o inusual: sus propias áreas se solapan con particiones o quedan fuera del disco. Para proteger tus datos, DriveForge no moverá particiones en él. Repara primero la tabla con otra herramienta.",
+			["PtIdentityChanged"] = "La partición {0}: ya no es la que seleccionaste: su letra o su lugar en el disco han cambiado. No se modificó nada. Actualiza e inténtalo de nuevo.",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

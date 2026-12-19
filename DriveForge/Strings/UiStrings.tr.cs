@@ -439,6 +439,7 @@ public partial class MainWindow
 			["ZipIsSource"] = "Bu dosya, geri yüklediğiniz disk görüntüsüdür. Başka bir ad seçin, aksi halde görüntünün üzerine yazılır.",
 			["ZipNothingMade"] = "Hiçbir dosya kurtarılamadığı için ZIP dosyası oluşturulmadı.",
 			["ErrGptGeometry"] = "Bu diskteki bölüm tablosu (GPT) hasarlı veya alışılmadık görünüyor: kendi veri alanları bölümlerle çakışıyor veya disk dışında kalıyor. Verilerinizi korumak için DriveForge bu diskte bölüm taşımaz. Önce tabloyu başka bir araçla onarın.",
+			["PtIdentityChanged"] = "{0}: bölümü artık seçtiğiniz bölüm değil - sürücü harfi veya diskteki yeri değişmiş. Hiçbir şey değiştirilmedi. Yenileyin ve tekrar deneyin.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",
