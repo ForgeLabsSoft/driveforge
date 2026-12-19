@@ -1,7 +1,7 @@
 ﻿# Helper for the 17 translation files in DriveForge\Strings\UiStrings.<code>.cs.
 #
 #   .\tools\translations.ps1 missing                 # keys English has that a language lacks, and the reverse
-#   .\tools\translations.ps1 todo [-Lang ro]         # values identical to English: possibly untranslated
+#   .\tools\translations.ps1 todo [-Lang ro] [-Markdown]   # values identical to English: possibly untranslated (-Markdown: a table for a CI summary)
 #   .\tools\translations.ps1 add -Key MyNewKey -Text 'Your English text' [-Translation ro='Textul tau', de='Dein Text']
 #
 # `add` writes the key into ALL 17 files in one go. Languages you give with -Translation get that text; every other
@@ -21,6 +21,7 @@ param(
     [string]$Text,
     [string[]]$Translation = @(),
     [switch]$DryRun,
+    [switch]$Markdown,
     [string]$Root
 )
 $ErrorActionPreference = 'Stop'
@@ -58,14 +59,44 @@ switch ($Mode) {
         exit [int]($bad -gt 0)
     }
     'todo' {
+        # Keys that are MEANT to be identical (technical terms, loanwords) are listed with a reason in
+        # tools\translations-same-as-english.txt and are not counted.
+        $exemptFile = Join-Path $PSScriptRoot 'translations-same-as-english.txt'
+        $exempt = @()
+        if (Test-Path -LiteralPath $exemptFile) {
+            # One line per key: "Key  lang,lang  # reason". The entry is "lang|Key", so it only exempts those languages.
+            foreach ($line in Get-Content -LiteralPath $exemptFile) {
+                $body = ($line -replace '#.*', '').Trim()
+                if (-not $body) { continue }
+                $parts = $body -split '\s+'
+                if ($parts.Count -ne 2) { throw "translations-same-as-english.txt: expected 'Key lang,lang' but got '$body'." }
+                foreach ($l in $parts[1] -split ',') { $exempt += ('{0}|{1}' -f $l, $parts[0]) }
+            }
+        }
+        $pending = [ordered]@{}
         foreach ($code in $tables.Keys | Sort-Object) {
             if ($code -eq 'en' -or ($Lang -and $code -ne $Lang)) { continue }
             # Short values ("OK", product names, extensions) are legitimately identical; show only prose.
-            $same = @($en.Keys | Where-Object { $tables[$code].Contains($_) -and $tables[$code][$_] -ceq $en[$_] -and $en[$_].Length -ge 12 -and $en[$_] -match '[a-z]{3}' })
-            Write-Host ("{0}: {1} values identical to English" -f $code, $same.Count)
-            if ($Lang) { $same | ForEach-Object { Write-Host "    $_" } }
+            $pending[$code] = @($en.Keys | Where-Object { $tables[$code].Contains($_) -and $tables[$code][$_] -ceq $en[$_] -and $en[$_].Length -ge 12 -and $en[$_] -match '[a-z]{3}' -and $exempt -notcontains ('{0}|{1}' -f $code, $_) })
         }
-        if (-not $Lang) { Write-Host "(use -Lang <code> to list the keys)" }
+        if ($Markdown) {
+            # For a CI job summary: GitHub renders this table on the run page, so the backlog is visible at every release.
+            $total = ($pending.Values | ForEach-Object { $_.Count } | Measure-Object -Sum).Sum
+            Write-Output "### Translations still identical to English: $total"
+            Write-Output ''
+            Write-Output '| language | pending | keys |'
+            Write-Output '|---|---:|---|'
+            foreach ($code in $pending.Keys) {
+                Write-Output ('| {0} | {1} | {2} |' -f $code, $pending[$code].Count, (($pending[$code] | Select-Object -First 8) -join ', '))
+            }
+        }
+        else {
+            foreach ($code in $pending.Keys) {
+                Write-Host ("{0}: {1} values identical to English" -f $code, $pending[$code].Count)
+                if ($Lang) { $pending[$code] | ForEach-Object { Write-Host "    $_" } }
+            }
+            if (-not $Lang) { Write-Host "(use -Lang <code> to list the keys)" }
+        }
     }
     'add' {
         if (-not $Key -or -not $Text) { throw 'add needs -Key and -Text.' }

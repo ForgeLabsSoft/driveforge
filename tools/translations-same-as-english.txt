@@ -1,0 +1,16 @@
+# Values that are MEANT to be identical to English in a given language: technical terms and loanwords the language
+# itself uses unchanged. `tools/translations.ps1 todo` does not count these as untranslated, and only in the languages
+# named here - a missing translation in any other language is still reported.
+# Format:  Key  lang,lang   # reason
+# VerifyScriptTests-style guard: LocalizationTests fails if a line here names a key or language where the value is
+# no longer identical to English, so an entry cannot outlive the reason for it.
+ChkCleanPrefetch  ar,id,nl,pl,ro,ru,tr,uk   # "Prefetch" is the Windows folder name, shown as is
+PtGpt             de,id,nl,ro,tr            # GPT: partition-table style
+PtMbr             it                        # MBR: partition-table style
+DToolFwFmt        de,es,id,it,nl,pt,ro      # "Firmware: {0}" - firmware is used as is
+DToolIfFmt        nl,pt                     # "Interface: {0} / {1}" - interface is used as is
+RecHexExpander    id,nl                     # "Hex / header" - both words are used as is
+AmFormatTitle     id                        # "format" is also the Indonesian word
+MbFormatTitle     id                        # "format" is also the Indonesian word
+MbDownloadTitle   it                        # "download" is used as is in Italian
+MbMultiBootTitle  nl                        # "multi-boot" is used as is in Dutch

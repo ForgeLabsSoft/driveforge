@@ -91,6 +91,11 @@ jobs:
         shell: pwsh
         run: ./tools/verify.ps1
 
+      # A table of strings that are still English, on the run page. It reports; it never fails the build.
+      - name: Translation backlog (report only)
+        shell: pwsh
+        run: ./tools/translations.ps1 todo -Markdown >> $env:GITHUB_STEP_SUMMARY
+
       # always() so the .trx is available precisely when tests FAILED. This is the only step that may ignore the
       # job status — never put continue-on-error on the test step itself, that reintroduces the false green.
       - name: Upload test results
