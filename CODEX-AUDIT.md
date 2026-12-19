@@ -395,3 +395,22 @@ Left, with reasons:
 | b08 #2 | Duplicator re-matches by key and substitutes a record | Open |
 | b11 #1 | Two identical drives with no serial and no device path pass every check | Not fixable by comparison; the device path is used first when Windows exposes one |
 | b12 #3 | The generated WinPE script asks for the disk number | Not changed: the person types the number in WinPE, where the listing is on screen |
+
+### Round 7, group "partitions and moves"
+
+Fixed (this commit):
+
+| Report | Finding | State |
+|---|---|---|
+| b03 #1 | An MBR move ignores the extended container, so its destination can reach logical volumes | Fixed: the containers (05, 0F, 85) are read separately and counted in the overlap check; they are still not offered to move |
+| b03 #7 | After a failed overlapping move the disk is brought online while its table may still point at half-overwritten data | Fixed (MBR and GPT): with a move record kept the disk stays offline until the move is finished |
+| b03 #9 | The NTFS/FAT32 backup-sector count times the sector size can wrap into the partition | Fixed: the count is bounded by the partition's length before it is multiplied |
+| b03 #8, #10 | Unknown results counted as success | Already fixed in the "verdicts" group |
+
+Not run on hardware: the move itself was proven on Disk 2 earlier; these changes add checks before it and a different ending after a failure, and were exercised by tests of the parser and of the code's shape only.
+
+Left, with reasons:
+
+| Report | Finding | State |
+|---|---|---|
+| b12 #1 | Format recovery after a failed create can format the largest existing partition | Not changed: all three callers run after a clean, when the disk has no partition to pick; the choice of "largest" would matter only if a caller skipped the clean |

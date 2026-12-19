@@ -579,6 +579,36 @@ public partial class MainWindow
 		return list;
 	}
 
+	/// <summary>
+	/// The extended containers of an MBR (types 05, 0F, 85), as the space they claim. They are not offered to move, so ParseMbrTable leaves them
+	/// out, but they hold the logical volumes: a move whose destination reached into one would overwrite them, and nothing else in the move
+	/// checks that.
+	/// </summary>
+	internal static List<MbrEntry> ParseMbrContainers(byte[] sector0)
+	{
+		var list = new List<MbrEntry>();
+		if (sector0.Length < 512 || sector0[510] != 0x55 || sector0[511] != 0xAA) return list;
+		for (int i = 0; i < 4; i++)
+		{
+			int eo = 446 + i * 16;
+			byte type = sector0[eo + 4];
+			if (type != 0x05 && type != 0x0F && type != 0x85) continue;
+			long cnt = BitConverter.ToUInt32(sector0, eo + 12);
+			if (cnt == 0) continue;
+			list.Add(new MbrEntry { Index = i, Type = type, StartLBA = BitConverter.ToUInt32(sector0, eo + 8), Sectors = cnt, Fs = "" });
+		}
+		return list;
+	}
+
+	private List<MbrEntry> ReadMbrContainers(int diskNumber)
+	{
+		using var h = CreateFile($"\\\\.\\PhysicalDrive{diskNumber}", GenericRead, 0x3u, IntPtr.Zero, 3u, 0u, IntPtr.Zero);
+		if (h.IsInvalid) throw new UserFacingIoException(L("ErrOpenDiskRead"));
+		using var fs = new FileStream(h, FileAccess.Read);
+		byte[] mbr = new byte[512]; fs.Seek(0, SeekOrigin.Begin); ReadFull(fs, mbr, 512);
+		return ParseMbrContainers(mbr);
+	}
+
 	private List<MbrEntry> ReadMbrEntries(int diskNumber)
 	{
 		var list = new List<MbrEntry>();
@@ -652,7 +682,10 @@ public partial class MainWindow
 		if (!ntfs && !fat32 && !fat) return 0;
 		if (boot.Length < 512 || boot[510] != 0x55 || boot[511] != 0xAA) return 0;   // not a boot sector at all: leave it alone
 		long bytesPerSector = BitConverter.ToUInt16(boot, 0x0B);
-		long backupAt = ntfs ? BitConverter.ToInt64(boot, 0x28) * bytesPerSector : fat32 ? BitConverter.ToUInt16(boot, 0x32) * bytesPerSector : 0;
+		// A count read from a boot sector times the sector size can wrap past 2^63 into a small positive number that lands inside the partition,
+		// so the count is bounded by the partition's own length BEFORE it is multiplied.
+		long backupSectors = ntfs ? BitConverter.ToInt64(boot, 0x28) : fat32 ? BitConverter.ToUInt16(boot, 0x32) : 0;
+		long backupAt = bytesPerSector > 0 && backupSectors > 0 && backupSectors <= partBytes / bytesPerSector ? backupSectors * bytesPerSector : 0;
 		int written = 0;
 		foreach (long at in new[] { 0L, backupAt })
 		{
@@ -706,8 +739,8 @@ public partial class MainWindow
 		if (sector <= 0) { MessageBox.Show(L("MvSectorUnknown"), L("MvTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }   // unknown is not 512: the offsets below would be off by the real size
 		if (sector > 512) { MessageBox.Show(string.Format(L("MvMbrSector"), sector), L("MvTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 
-		List<MbrEntry> entries;
-		try { entries = ReadMbrEntries(disk.Number); } catch (Exception ex) { ShowError(L("ErrMoveMbrRead"), ex); return; }
+		List<MbrEntry> entries, containers;
+		try { entries = ReadMbrEntries(disk.Number); containers = ReadMbrContainers(disk.Number); } catch (Exception ex) { ShowError(L("ErrMoveMbrRead"), ex); return; }
 		if (entries.Count == 0) { MessageBox.Show(L("MvNoParts"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Information); return; }
 
 		int? pick = ShowChooserDialog(L("MvTitle"), L("MvPickPart"),
@@ -730,7 +763,7 @@ public partial class MainWindow
 		// entry pointing somewhere else entirely, losing the partition. Refuse anything the table cannot represent.
 		if (newStart < 2048 || newStart + p.Sectors > total || newStart + p.Sectors > 0xFFFFFFFFL)
 		{ MessageBox.Show(L("MvOutOfRange"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
-		foreach (var o in entries)
+		foreach (var o in entries.Concat(containers))   // the extended container's logical volumes are in the way too
 		{
 			if (o.Index == p.Index) continue;
 			if (newStart < o.StartLBA + o.Sectors && newStart + p.Sectors > o.StartLBA)
@@ -797,7 +830,9 @@ public partial class MainWindow
 			operationTimer.Stop(); operationStopwatch.Stop();
 			ResetProgressWidgets();
 			StatusText.Text = L("SxReady");
-			try { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); } catch { }
+			// With a record kept, the disk's table may still point at data the copy has half overwritten: it stays OFFLINE until the move is finished
+			// (the message below says so), so Windows cannot mount or write to it in that state.
+			if (MoveJournal.Load() == null) { try { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); } catch { } }
 			ShowError(L("ErrMoveMbr"), ex);
 			if (MoveJournal.Load() != null) MessageBox.Show(L("MvResumeKept"), L("MvTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
 		}
@@ -1100,7 +1135,7 @@ public partial class MainWindow
 			operationTimer.Stop(); operationStopwatch.Stop();
 			ResetProgressWidgets();
 			StatusText.Text = L("SxReady");
-			try { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); } catch { }
+			if (MoveJournal.Load() == null) { try { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); } catch { } }
 			ShowError(L("ErrMovePhase") + _lastMovePhase + "]", ex);
 			if (MoveJournal.Load() != null) MessageBox.Show(L("MvResumeKept"), L("MvTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
 		}

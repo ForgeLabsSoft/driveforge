@@ -881,3 +881,37 @@ public sealed class DiskReuseBetweenStagesTests
 		Assert.Contains("stillSame ? \"Set-Disk -Number \"", Src("MainWindow.DriveTools.cs"));
 	}
 }
+
+public sealed class PartitionMoveSafetyTests
+{
+	private static string Src(string f) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", f)).Replace("\r\n", "\n");
+
+	[Theory]
+	[InlineData((byte)0x05)]
+	[InlineData((byte)0x0F)]
+	[InlineData((byte)0x85)]
+	public void AnExtendedContainerIsReportedAsClaimedSpaceEvenThoughItIsNotMovable(byte type)
+	{
+		var s = new byte[512]; s[510] = 0x55; s[511] = 0xAA;
+		int e0 = 446;                                   // a primary at 2048
+		s[e0 + 4] = 0x07; BitConverter.GetBytes(2048u).CopyTo(s, e0 + 8); BitConverter.GetBytes(2097152u).CopyTo(s, e0 + 12);
+		int e1 = 446 + 16;                              // an extended container right behind it
+		s[e1 + 4] = type; BitConverter.GetBytes(2099200u).CopyTo(s, e1 + 8); BitConverter.GetBytes(500000u).CopyTo(s, e1 + 12);
+		var list = (System.Collections.IList)typeof(MainWindow).GetMethod("ParseMbrContainers", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+			.Invoke(null, new object[] { s })!;
+		Assert.Single(list);
+		dynamic c = list[0]!;
+		Assert.Equal(2099200L, (long)c.StartLBA);
+		Assert.Equal(500000L, (long)c.Sectors);
+	}
+
+	[Fact]
+	public void TheMoveChecksTheContainersBoundsTheBackupSectorBeforeMultiplyingAndKeepsADiskWithARecordOffline()
+	{
+		string p = Src("MainWindow.Partitions.cs");
+		Assert.Contains("foreach (var o in entries.Concat(containers))", p);
+		Assert.Contains("backupSectors <= partBytes / bytesPerSector ? backupSectors * bytesPerSector : 0", p);
+		Assert.DoesNotContain("BitConverter.ToInt64(boot, 0x28) * bytesPerSector", p);
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(p, @"if \(MoveJournal\.Load\(\) == null\) \{ try \{ await RunDiskpartAsync\(DiskpartScript\.OnlineDisk\(disk\.Number\)\); \} catch \{ \} \}").Count);
+	}
+}
