@@ -63,7 +63,7 @@ The output is `bin/Release/net10.0-windows/win-x64/publish/DriveForge.exe`
 | `MainWindow.Support.cs` | "Report a problem", the support and donate prompts |
 | `MainWindow.Clone.cs` | Cloning this PC and Windows To Go |
 | `MainWindow.CloneFullRoot.cs` | The steps of the full-root clone (Clone this PC), split out of `RunExperimentalFullRootUsbCloneAsync` |
-| `MainWindow.CloneVerify.cs`, `MainWindow.ClonePortableSettings.cs`, `MainWindow.CloneAppRepair.cs` | Clone verification, portable Windows settings, first-boot app repair |
+| `MainWindow.CloneVerify.cs`, `MainWindow.ClonePortableSettings.cs` | Clone verification, portable Windows settings |
 | `MainWindow.ImageBackup.cs` | Backup to and restore from WIM, VHDX and FFU; wimlib; shadow copies |
 | `MainWindow.ImageWrite.cs` | Writing ISO and raw images, the multi-drive duplicator |
 | `MainWindow.IsoMultiBoot.cs` | ISO download and multi-boot (Ventoy) |
@@ -74,7 +74,7 @@ The output is `bin/Release/net10.0-windows/win-x64/publish/DriveForge.exe`
 | `DiskpartScript.cs` | Every diskpart script, as a named builder |
 | `DiskQuery.cs`, `Cli.cs` | The disk listing, and the read-only command line |
 
-Tests live in `tests/DriveForge.Tests` and run with `dotnet test`. The source-scanning tests read every
+Tests live in `tests/DriveForge.Tests` and run with `dotnet test tests/DriveForge.Tests/DriveForge.Tests.csproj -c Release`. Give the project path: a bare `dotnet test` at the repository root has no solution to find, runs zero tests and still exits 0, which looks like a pass. The source-scanning tests read every
 `MainWindow*.cs`, so moving code between those files needs no test change. A diskpart script is never typed
 inline: add a builder to `DiskpartScript.cs` and a test with its exact text. Do not parse text that a Windows tool
 translates (diskpart, chkdsk, DISM); use an API or an exit code.
