@@ -1070,7 +1070,7 @@ public partial class MainWindow
 
 			if (!stopRequested) ProgressBar.Value = 100.0;
 			SetBusy(busy: false);
-			NotifyOperationDone(ok > 0);
+			NotifyOperationDone(ok > emptyCount);   // a file recovered as nothing but zeros is not a success worth announcing
 			if (MessageBox.Show(string.Format(L("RfRecDoneHead"), ok, picked.Count, outDir)
 					+ (stopped && skipped > 0 ? string.Format(L("RfRecStoppedNote"), skipped) : "")
 					+ (emptyCount > 0 ? string.Format(L("RfRecEmptyNote"), emptyCount) : "")
@@ -1288,7 +1288,7 @@ public partial class MainWindow
 			}
 			ProgressBar.Value = stopped ? ProgressBar.Value : 100.0;
 			SetBusy(busy: false);
-			NotifyOperationDone(ok > 0);
+			NotifyOperationDone(ok > emptyCount);   // a file recovered as nothing but zeros is not a success worth announcing
 			if (!zipMade)
 			{
 				// Nothing was archived, so there is no file to show: pointing Explorer at the path would select an OLD archive.

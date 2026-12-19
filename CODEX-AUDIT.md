@@ -324,3 +324,27 @@ Left, with reasons:
 | b01 #17 | A damaged volume size disables the MFT run clamp, so a huge run count takes very long | Not changed: the clamp is off on purpose when the boot sector cannot be trusted, which is the case recovery exists for; Stop works throughout |
 | b10 #13 | Boot-sector geometry can force a very large allocation | Open |
 | b11 #9/#10, b12 #12 | Unbounded process output, progress overflow, a forged DISM index | Open |
+
+### Round 7, group "recovery accuracy"
+
+Fixed (this commit):
+
+| Report | Finding | State |
+|---|---|---|
+| b01 #13 | exFAT recovery shortens a file to its valid-data length, losing its real length | Fixed: the row keeps the full length; bytes past the valid length are recovered as zeros (what Windows would read) |
+| b01 #14 | Imaging retries re-read, and can zero, data a block read had already delivered | Fixed: the sector retries start after what the block delivered |
+| b01 #15 | A JPEG with an embedded thumbnail is carved at the thumbnail's end marker | Fixed: the search for the end starts after the first scan header, found by stepping over the header segments by length (tested on a JPEG with a thumbnail) |
+| b01 #21 | A 200 GB sparse zero-fill ignores Stop | Fixed |
+| b01 #22 | A live row that cannot be recovered is shown green at 100% | Fixed: shown as informational at 0% |
+| b02 #12 | A recovery that produced only zeros is announced as a success | Fixed: the notification needs a file that is not all zeros |
+
+Elevated engine tests, 17 of 17, pass with these changes.
+
+Left, with reasons:
+
+| Report | Finding | State |
+|---|---|---|
+| b01 #5, #6 | A saved image session, or a live deep scan whose first sector is unreadable, accepts a replaced image or device | Open: already confirmed for saved sessions of a live volume; image sessions and unreadable first sectors have no fingerprint to compare |
+| b01 #8 | A backup replaced between listing and extraction | Open |
+| b01 #9 | Wipe cleanup deletes a user file that happens to be named `fsNNNNN.tmp` in the wipe folder | Open |
+| b01 #21 (token) | Deep scans read `stopRequested`, not the cancellation token | Not changed: the Stop button sets the flag the scans read |

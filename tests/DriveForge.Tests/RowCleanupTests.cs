@@ -387,7 +387,7 @@ public sealed class StopIsHeardTests
 		string s = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "NtfsRecovery.cs"));
 		int m = s.IndexOf("private long CreateImageFromReader(", StringComparison.Ordinal);
 		string body = s.Substring(m, 2200);
-		int retry = body.IndexOf("for (int off = 0; off < want; off += sector)", StringComparison.Ordinal);
+		int retry = body.IndexOf("for (int off = got / sector * sector; off < want; off += sector)", StringComparison.Ordinal);
 		int write = body.IndexOf("outFs.Write(data, 0, want);", StringComparison.Ordinal);
 		Assert.True(retry > 0 && write > retry);
 		Assert.Contains("if (stopRequested) break;", body.Substring(retry, 220));
@@ -764,5 +764,53 @@ public sealed class MalformedInputBoundsTests
 		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(r, @"queued\.Add\(firstCluster\)").Count);
 		Assert.Contains("MaxSessionBytes", r);
 		Assert.DoesNotContain("File.ReadAllText(UserSettingsPath", Src("MainWindow.Settings.cs"));
+	}
+}
+
+public sealed class RecoveryAccuracyTests
+{
+	private static string Src(string f) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", f)).Replace("\r\n", "\n");
+
+	[Fact]
+	public void AJpegWithAnEmbeddedThumbnailIsCarvedToTheEndOfTheMainPicture()
+	{
+		// SOI, an APP1 segment that holds a whole thumbnail ending in FF D9, a start-of-scan header, picture data, the real end marker.
+		var thumb = new byte[] { 0xFF, 0xD8, 0xFF, 0xDB, 0x00, 0x04, 0x01, 0x02, 0xFF, 0xD9 };
+		var app1 = new byte[2 + 2 + thumb.Length];
+		app1[0] = 0xFF; app1[1] = 0xE1; app1[2] = 0; app1[3] = (byte)(2 + thumb.Length); thumb.CopyTo(app1, 4);
+		var sos = new byte[] { 0xFF, 0xDA, 0x00, 0x04, 0x11, 0x22 };
+		var picture = new byte[] { 0x10, 0x20, 0x30, 0x40, 0x50 };
+		var jl = new System.Collections.Generic.List<byte> { 0xFF, 0xD8 }; jl.AddRange(app1); jl.AddRange(sos); jl.AddRange(picture); jl.Add(0xFF); jl.Add(0xD9);
+		var jpeg = jl.ToArray();
+		string p = Path.Combine(Path.GetTempPath(), "df-jpg-" + Guid.NewGuid().ToString("N") + ".img");
+		try
+		{
+			var disk = new byte[8192]; jpeg.CopyTo(disk, 512);
+			File.WriteAllBytes(p, disk);
+			var vrType = typeof(MainWindow).GetNestedType("VolumeReader", System.Reflection.BindingFlags.NonPublic)!;
+			using var vr = (IDisposable)Activator.CreateInstance(vrType, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic, null, new object[] { p }, null)!;
+			var start = (long?)typeof(MainWindow).GetMethod("JpegScanStart", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+				.Invoke(null, new object[] { vr, 512L, (long)(disk.Length - 512) });
+			Assert.Equal(512L + 2 + app1.Length + sos.Length, start);   // right after the scan header, past the thumbnail's FF D9
+		}
+		finally { File.Delete(p); }
+	}
+
+	[Fact]
+	public void ExFatKeepsItsFullLengthAndRecoversTheBytesPastTheValidLengthAsZeros()
+	{
+		string r = Src("NtfsRecovery.cs");
+		Assert.Contains("InitializedSize = validLength < dataLength ? validLength : -1", r);
+		Assert.Contains("if (at + got > zeroFromEx)", r);
+		Assert.DoesNotContain("dataLength = ExFatUsableLength(", r);
+	}
+
+	[Fact]
+	public void ALiveRowThatCannotBeRecoveredIsNotShownAsGreenAndAZeroOnlyRecoveryIsNotAnnounced()
+	{
+		string r = Src("NtfsRecovery.cs");
+		Assert.Contains("if (f.Recoverable) { f.StatusKind = \"good\"; f.RecoverPercent = 100; } else { f.StatusKind = \"info\"; f.RecoverPercent = 0; }", r);
+		Assert.Contains("while (rem > 0 && !stopRequested)", r);
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(Src("MainWindow.Recovery.cs"), @"NotifyOperationDone\(ok > emptyCount\)").Count);
 	}
 }

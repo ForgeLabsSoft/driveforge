@@ -823,7 +823,7 @@ public partial class MainWindow
 	{
 		foreach (var f in files)
 		{
-			if (!f.Deleted) { f.StatusKind = "good"; f.RecoverPercent = 100; continue; }
+			if (!f.Deleted) { if (f.Recoverable) { f.StatusKind = "good"; f.RecoverPercent = 100; } else { f.StatusKind = "info"; f.RecoverPercent = 0; } continue; }
 			ApplyHealth(f, -1, f.ExFat && !f.Contiguous);
 		}
 	}
@@ -898,7 +898,8 @@ public partial class MainWindow
 						long dataLength = BitConverter.ToInt64(dir, sp + 0x18);
 							// ValidDataLength: what was really written. Past it the spec says reads return zeros whatever the clusters hold, so recovering
 							// the full DataLength would hand back stale bytes of an earlier file as if they belonged to this one.
-							dataLength = ExFatUsableLength(dataLength, BitConverter.ToInt64(dir, sp + 0x08));
+							// The file keeps its full length (what Windows shows); the bytes past ValidDataLength are recovered as zeros, never as what the clusters still hold.
+							long validLength = ExFatUsableLength(dataLength, BitConverter.ToInt64(dir, sp + 0x08));
 						int nameLen = dir[sp + 0x03];
 						// File name entries follow
 						var sb = new StringBuilder();
@@ -931,7 +932,7 @@ public partial class MainWindow
 							result.Files.Add(new DeletedFile
 							{
 								ExFat = true, Deleted = !inUse, Name = name, Path = path + name,
-								Size = dataLength, SizeText = FormatBytes(dataLength),
+								Size = dataLength, SizeText = FormatBytes(dataLength), InitializedSize = validLength < dataLength ? validLength : -1,
 								FirstCluster = firstCluster, Contiguous = noFatChain,
 								Recoverable = canRec,
 								StatusKey = inUse ? "RfStOnDrive" : (canRec ? (noFatChain ? "RfStOk" : "RfStChained") : (dataLength == 0 ? "RfStEmpty" : "RfStWiped"))
@@ -1553,7 +1554,7 @@ public partial class MainWindow
 			{
 				// Something in this block is unreadable. Narrow it down instead of losing the whole 8 MiB: the bad
 				// area is usually a handful of sectors, and everything around them is still perfectly good data.
-				for (int off = 0; off < want; off += sector)
+				for (int off = got / sector * sector; off < want; off += sector)   // from the first sector the block read did not fully deliver: what it delivered is kept
 				{
 					if (stopRequested) break;   // up to 2048 slow retries per block: Stop must not wait for all of them
 					int len = Math.Min(sector, want - off);
@@ -1640,12 +1641,42 @@ public partial class MainWindow
 
 	// Scans forward from `start` for the footer pattern; returns the absolute offset just past the footer
 	// (plus FooterTail bytes), or -1/0 if not found within maxLen.
+	/// <summary>
+	/// Where the picture data of a JPEG begins (just after its first start-of-scan header), found by stepping over the header segments by their
+	/// declared lengths. An EXIF block carries a whole thumbnail with its own end marker; looking for the first end marker from the start
+	/// of the file stops at the thumbnail and hands back a file with the metadata and no picture. Null when the segments cannot be followed.
+	/// </summary>
+	private static long? JpegScanStart(VolumeReader vr, long fileStart, long room)
+	{
+		try
+		{
+			long pos = fileStart + 2;   // past FF D8
+			for (int seg = 0; seg < 512; seg++)
+			{
+				if (pos + 4 > fileStart + room) return null;
+				byte[] h = vr.Read(pos, 4, out int got);
+				if (got < 4 || h[0] != 0xFF) return null;
+				byte m = h[1];
+				if (m == 0xFF) { pos += 1; continue; }                                       // fill byte
+				if (m == 0xD8 || m == 0x01 || (m >= 0xD0 && m <= 0xD7)) { pos += 2; continue; }   // markers that carry no length
+				int len = (h[2] << 8) | h[3];
+				if (len < 2) return null;
+				pos += 2 + len;
+				if (m == 0xDA) return pos;   // start of scan: the picture data follows
+			}
+		}
+		catch (IOException) { }
+		return null;
+	}
+
 	/// <summary>End of a footer-delimited file, or 0. Never reaches past the end of the source, and a ZIP also takes its trailing comment (the 22-byte end record ends with the comment length), so the file is neither cut short nor padded with the next four bytes.</summary>
 	private long CarveByFooter(VolumeReader vr, long fileStart, Sig hit, long sourceLength)
 	{
 		long room = sourceLength - fileStart;
 		if (room <= hit.Header.Length) return 0;
-		long end = FindFooter(vr, fileStart + hit.Header.Length, hit.Footer, Math.Min(hit.MaxLen, room), hit.FooterTail);
+		long searchFrom = fileStart + hit.Header.Length;
+		if (hit.Ext == ".jpg" && JpegScanStart(vr, fileStart, room) is long scanStart && scanStart > searchFrom) searchFrom = scanStart;
+		long end = FindFooter(vr, searchFrom, hit.Footer, Math.Min(hit.MaxLen, room) - (searchFrom - fileStart - hit.Header.Length), hit.FooterTail);
 		if (end <= fileStart) return 0;
 		if (hit.Ext == ".zip")
 		{
@@ -2049,6 +2080,7 @@ public partial class MainWindow
 		if (f.ExFat)
 		{
 			long remaining = f.Size, cl = f.FirstCluster; int guard = 0;
+			long zeroFromEx = f.InitializedSize >= 0 && f.InitializedSize < f.Size ? f.InitializedSize : long.MaxValue;
 			var seen = new HashSet<long>();
 			while (remaining > 0 && cl >= 2 && guard++ < 10_000_000 && seen.Add(cl))
 			{
@@ -2058,6 +2090,7 @@ public partial class MainWindow
 				// out-of-range cluster was silently ZERO-FILLED and still counted toward a "full size" success.
 				byte[] data = vr.Read(g.DataAreaOffset + (cl - 2) * (long)clusterSize, chunk, out int got);
 				if (got <= 0) break;                 // unreadable / past the end of the volume — stop, never invent zeros
+				{ long at = f.Size - remaining; if (at + got > zeroFromEx) { int keep = (int)Math.Max(0, Math.Min(got, zeroFromEx - at)); Array.Clear(data, keep, got - keep); } }   // past the valid length the file reads as zeros
 				outFs.Write(data, 0, got);
 				sawData |= AnyNonZero(data, got);
 				remaining -= got;
@@ -2084,7 +2117,7 @@ public partial class MainWindow
 				// zeros until it is full would take the person's drive with it. Refuse a run the destination cannot hold.
 				if (z > FreeBytesAt(outPath) - (64L << 20)) throw new UserFacingIoException(L("ErrOutOfSpaceTarget"));
 				byte[] zeros = new byte[(int)Math.Min(1 << 20, z)];
-				long rem = z; while (rem > 0) { int w = (int)Math.Min(zeros.Length, rem); outFs.Write(zeros, 0, w); rem -= w; }
+				long rem = z; while (rem > 0 && !stopRequested) { int w = (int)Math.Min(zeros.Length, rem); outFs.Write(zeros, 0, w); rem -= w; }
 				written += z; left -= z; continue;
 			}
 			if (lcn > long.MaxValue / clusterSize) { left = 0; break; }   // the position does not exist: stop, never read from a wrapped offset
