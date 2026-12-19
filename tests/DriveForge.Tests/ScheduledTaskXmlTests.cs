@@ -14,7 +14,7 @@ public class ScheduledTaskXmlTests
 	private static readonly XNamespace Ns = "http://schemas.microsoft.com/windows/2004/02/mit/task";
 
 	private static XDocument Build(bool daily, string exe, string args) =>
-		XDocument.Parse(Mw.Call<string>("BuildCloneTaskXml", exe, args, daily, "S-1-5-21-1-2-3-1001", new DateTime(2026, 12, 15)));
+		XDocument.Parse(ScheduledCloneDefinition.BuildTaskXml(exe, args, daily, "S-1-5-21-1-2-3-1001", new DateTime(2026, 12, 15)));
 
 	[Fact]
 	public void LongPathsAndQuotedArgumentsSurviveUnchanged()

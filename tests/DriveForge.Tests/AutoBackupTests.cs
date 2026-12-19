@@ -102,7 +102,7 @@ public sealed class AutoBackupTests
 	[Fact]
 	public void AMissedNightIsCaughtUp()
 	{
-		string xml = Mw.Call<string>("BuildCloneTaskXml", @"C:\a.exe", "--auto-backup", true, "S-1-5-21-1-2-3-1001", new DateTime(2026, 12, 16));
+		string xml = ScheduledCloneDefinition.BuildTaskXml(@"C:\a.exe", "--auto-backup", true, "S-1-5-21-1-2-3-1001", new DateTime(2026, 12, 16));
 		string caught = Mw.Call<string>("WithCatchUp", xml);
 		Assert.Contains("StartWhenAvailable", caught);
 		Assert.Contains("<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>", caught);   // unplugging must not cut a backup short

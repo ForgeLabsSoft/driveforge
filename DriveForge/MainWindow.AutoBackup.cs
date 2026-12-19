@@ -143,7 +143,7 @@ public partial class MainWindow
 			// A trailing backslash (a drive root) would escape the closing quote on the command line.
 			string arguments = $"--auto-backup --folder=\"{folder.SelectedPath.TrimEnd('\\')}\\.\" --keep={choices[keep.Value]}";
 			using var me = WindowsIdentity.GetCurrent();
-			string xml = WithCatchUp(BuildCloneTaskXml(exe, arguments, when == 0, me.User?.Value ?? me.Name, DateTime.Today));
+			string xml = WithCatchUp(ScheduledCloneDefinition.BuildTaskXml(exe, arguments, when == 0, me.User?.Value ?? me.Name, DateTime.Today));
 			await File.WriteAllTextAsync(xmlPath, xml, Encoding.Unicode);
 			await RunProcessWithArgumentListAsync("schtasks.exe", new[] { "/Create", "/TN", AutoBackupTask, "/XML", xmlPath, "/F" });
 			MessageBox.Show(string.Format(L("SbkCreated"), folder.SelectedPath, L(when == 0 ? "SbkDaily" : "SbkWeekly"), choices[keep.Value]),

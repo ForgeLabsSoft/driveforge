@@ -56,18 +56,17 @@ public partial class MainWindow
 			MessageBox.Show(L("Mb002"), L("MbSchedTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation);
 			return;
 		}
-		// Strip any double-quotes from the name so they can't break the quoted command line or the --auto-clone re-parse.
-		string safeName = (disk.FriendlyName ?? "").Replace("\"", "");
-		string arguments = $"--auto-clone --diskname=\"{safeName}\" --disksize={disk.Size} --diskserial=\"{disk.Serial}\" --mode={(internalMode ? "internal" : "portable")}";
+		// The command line the task runs is built in ScheduledCloneDefinition (quotes in the name are stripped there).
+		string arguments = ScheduledCloneDefinition.FormatArguments(new ScheduledCloneRequest(disk.FriendlyName ?? "", disk.Serial ?? "", disk.Size, internalMode));
 		// Created from an XML definition: schtasks refuses a /TR longer than 261 characters, and an exe in an ordinary
 		// deep folder plus the drive's name and serial is past that - the schedule could not be created at all.
 		string xmlPath = Path.Combine(ElevatedTemp.Path, $"driveforge-task-{Guid.NewGuid():N}.xml");
 		try
 		{
 			using var me = WindowsIdentity.GetCurrent();
-			string xml = BuildCloneTaskXml(exe, arguments, freq == MessageBoxResult.Yes, me.User?.Value ?? me.Name, DateTime.Today);
+			string xml = ScheduledCloneDefinition.BuildTaskXml(exe, arguments, freq == MessageBoxResult.Yes, me.User?.Value ?? me.Name, DateTime.Today);
 			await File.WriteAllTextAsync(xmlPath, xml, Encoding.Unicode);   // schtasks /XML expects UTF-16
-			await RunProcessWithArgumentListAsync("schtasks.exe", new[] { "/Create", "/TN", "DriveForge Auto Clone", "/XML", xmlPath, "/F" });
+			await RunProcessWithArgumentListAsync("schtasks.exe", new[] { "/Create", "/TN", ScheduledCloneDefinition.TaskName, "/XML", xmlPath, "/F" });
 			MessageBox.Show(string.Format(L("MbSchedCreated"), disk.FriendlyName, (freq == MessageBoxResult.Yes ? L("MbSchedDaily") : L("MbSchedWeekly"))),
 				L("MbSchedTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
 		}
@@ -81,25 +80,6 @@ public partial class MainWindow
 		}
 	}
 
-	// The task definition: 02:00 daily or every Sunday, highest privileges, only while that user is logged on. The
-	// settings left out keep Task Scheduler's defaults, which are what the former /SC command line produced.
-	private static string BuildCloneTaskXml(string exe, string arguments, bool daily, string userId, DateTime startDate)
-	{
-		System.Xml.Linq.XNamespace ns = "http://schemas.microsoft.com/windows/2004/02/mit/task";
-		System.Xml.Linq.XElement E(string name, params object[] content) => new(ns + name, content);
-		var schedule = daily
-			? E("ScheduleByDay", E("DaysInterval", 1))
-			: E("ScheduleByWeek", E("DaysOfWeek", E("Sunday")), E("WeeksInterval", 1));
-		return E("Task", new System.Xml.Linq.XAttribute("version", "1.2"),
-			E("Triggers", E("CalendarTrigger",
-				E("StartBoundary", startDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "T02:00:00"),
-				schedule)),
-			E("Principals", E("Principal", new System.Xml.Linq.XAttribute("id", "Author"),
-				E("UserId", userId), E("LogonType", "InteractiveToken"), E("RunLevel", "HighestAvailable"))),
-			E("Actions", new System.Xml.Linq.XAttribute("Context", "Author"),
-				E("Exec", E("Command", exe), E("Arguments", arguments)))).ToString();
-	}
-
 	// If the user has set up an automatic clone (Task Scheduler job) and that target drive is connected right
 	// now, offer to run the same clone manually on the spot — no need to wait for the scheduled time.
 	private async Task OfferScheduledCloneManualRunAsync()
@@ -110,31 +90,17 @@ public partial class MainWindow
 			// Query as XML: the /FO LIST /V field labels (e.g. "Task To Run:") are localized to the Windows UI language,
 			// so regexing the English label silently disabled this offer on every non-English install. XML element names
 			// (Command / Arguments) are schema-fixed and locale-independent.
-			query = await RunProcessCaptureAsync("schtasks.exe", "/Query /TN " + QuoteArgument("DriveForge Auto Clone") + " /XML");
+			query = await RunProcessCaptureAsync("schtasks.exe", "/Query /TN " + QuoteArgument(ScheduledCloneDefinition.TaskName) + " /XML");
 		}
 		catch { return; } // no scheduled clone task → nothing to offer
-		if (string.IsNullOrWhiteSpace(query)) return;
-		string cmd;
-		try
-		{
-			var xml = System.Xml.Linq.XDocument.Parse(query.TrimStart('﻿', '\r', '\n', ' ', '\t'));
-			System.Xml.Linq.XNamespace ns = xml.Root?.GetDefaultNamespace() ?? System.Xml.Linq.XNamespace.None;
-			var exec = xml.Descendants(ns + "Exec").FirstOrDefault();
-			cmd = ((exec?.Element(ns + "Command")?.Value ?? "") + " " + (exec?.Element(ns + "Arguments")?.Value ?? "")).Trim();
-		}
-		catch { return; }
-		if (string.IsNullOrWhiteSpace(cmd)) return;
-		if (cmd.IndexOf("--auto-clone", StringComparison.OrdinalIgnoreCase) < 0) return;
-		string name = Regex.Match(cmd, "--diskname=\"([^\"]*)\"").Groups[1].Value;
-		if (string.IsNullOrWhiteSpace(name)) name = Regex.Match(cmd, @"--diskname=(\S+)").Groups[1].Value.Trim('"');
-		bool internalMode = Regex.Match(cmd, @"--mode=(\w+)").Groups[1].Value.Equals("internal", StringComparison.OrdinalIgnoreCase);
-		if (string.IsNullOrWhiteSpace(name)) return;
-		// The size and serial are in the same command line this just parsed, and they are what tells two drives of
-		// the same model apart. Reading only the name here - and taking the FIRST match - is how this offer came to
-		// announce a 32 MB disk as "the drive your scheduled clone writes to" for a 1 GB schedule.
-		string serial = Regex.Match(cmd, "--diskserial=\"([^\"]*)\"").Groups[1].Value;
-		if (string.IsNullOrWhiteSpace(serial)) serial = Regex.Match(cmd, @"--diskserial=(\S+)").Groups[1].Value.Trim('"');
-		long.TryParse(Regex.Match(cmd, @"--disksize=(\d+)").Groups[1].Value, out long size);
+		// The size and serial are in the same command line this parses, and they are what tells two drives of the same
+		// model apart. Reading only the name - and taking the FIRST match - is how this offer came to announce a 32 MB
+		// disk as "the drive your scheduled clone writes to" for a 1 GB schedule. The format lives in ScheduledCloneDefinition.
+		var request = ScheduledCloneDefinition.ReadFromTaskXml(query);
+		if (request == null) return;
+		string name = request.DiskName, serial = request.Serial;
+		long size = request.Size;
+		bool internalMode = request.InternalMode;
 
 		// The same resolver the unattended run uses: one question, one answer. Quiet when it cannot be sure -
 		// an offer to erase the wrong drive is worse than no offer.

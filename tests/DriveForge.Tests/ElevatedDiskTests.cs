@@ -174,7 +174,7 @@ public sealed class ElevatedDiskTests
 	[ElevatedFact]
 	public void TaskSchedulerAcceptsTheScheduledBackupDefinition()
 	{
-		string xml = (string)Mw.Call("BuildCloneTaskXml", @"C:\Program Files\DriveForge\DriveForge.exe",
+		string xml = ScheduledCloneDefinition.BuildTaskXml(@"C:\Program Files\DriveForge\DriveForge.exe",
 			"--auto-backup --folder=\"D:\\Copii\\.\" --keep=3", false, WindowsIdentity.GetCurrent().Name, DateTime.Today);
 		dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")!)!;
 		service.Connect();
@@ -184,7 +184,7 @@ public sealed class ElevatedDiskTests
 	[ElevatedFact]
 	public void TaskSchedulerAcceptsTheScheduledCloneDefinition()
 	{
-		string xml = (string)Mw.Call("BuildCloneTaskXml", @"C:\Program Files\DriveForge\" + new string('x', 200) + @"\DriveForge.exe",
+		string xml = ScheduledCloneDefinition.BuildTaskXml(@"C:\Program Files\DriveForge\" + new string('x', 200) + @"\DriveForge.exe",
 			"--clone \"A drive with a long name\" SERIAL123", true, WindowsIdentity.GetCurrent().Name, DateTime.Today);
 		dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service")!)!;
 		service.Connect();
