@@ -466,6 +466,7 @@ public partial class MainWindow
 			["ErrCopyFromLink"] = "Dieses Papierkorb-Element ist jetzt eine Verknüpfung zu einem anderen Ort, nicht das gescannte Element, und wurde daher nicht kopiert.",
 			["ErrWipeTail"] = "Beim Löschen konnten die letzten {0} des Datenträgers nicht geschrieben werden, der Vorgang erreichte also nicht das Ende. Dort kann ein defekter Bereich liegen: Nicht als gelöscht betrachten. ({1})",
 			["MbEjectNone"] = "Es wurde nichts ausgeworfen: Der Datenträger hat kein Volume mit Laufwerkbuchstaben, oder Windows hat abgelehnt. Nutze vor dem Abziehen das Symbol „Hardware sicher entfernen“.",
+			["ErrWimInfoUnreadable"] = "DriveForge konnte die Wiederherstellungspunkte oder die Größe dieser Sicherung nicht lesen und löscht das Laufwerk deshalb nicht auf Verdacht. Es wurde nichts geändert. Prüfen Sie die Sicherungsdatei und versuchen Sie es erneut.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

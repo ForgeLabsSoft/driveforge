@@ -463,6 +463,7 @@ public partial class MainWindow
 			["ErrCopyFromLink"] = "This Recycle Bin item is now a link to another place, not the item that was scanned, so it was not copied.",
 			["ErrWipeTail"] = "The wipe could not write the last {0} of the disk, so it did not reach the end. The drive may have a failing area there: do not treat it as erased. ({1})",
 			["MbEjectNone"] = "Nothing was ejected: this disk has no volume with a drive letter, or Windows refused. Use the Safely Remove Hardware icon before unplugging it.",
+			["ErrWimInfoUnreadable"] = "DriveForge could not read the restore points or the size of this backup, so it will not erase the drive on a guess. Nothing was changed. Check the backup file and try again.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

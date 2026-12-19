@@ -466,6 +466,7 @@ public partial class MainWindow
 			["ErrCopyFromLink"] = "Acest element din Coșul de reciclare este acum o legătură către alt loc, nu elementul scanat, deci nu a fost copiat.",
 			["ErrWipeTail"] = "Ștergerea nu a putut scrie ultimii {0} de pe disc, deci nu a ajuns la capăt. Unitatea poate avea acolo o zonă defectă: nu o considera ștearsă. ({1})",
 			["MbEjectNone"] = "Nu s-a scos nimic: discul nu are niciun volum cu literă de unitate sau Windows a refuzat. Folosește pictograma Safely Remove Hardware înainte să-l deconectezi.",
+			["ErrWimInfoUnreadable"] = "DriveForge nu a putut citi punctele de restaurare sau dimensiunea acestei copii de siguranță, așa că nu va șterge unitatea la întâmplare. Nu s-a modificat nimic. Verifică fișierul copiei și încearcă din nou.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

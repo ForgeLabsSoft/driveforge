@@ -308,7 +308,18 @@ public partial class MainWindow
 		try
 		{
 			using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-			return fs.ReadByte() >= 0;
+			if (fs.ReadByte() < 0) return false;
+			// The first byte can be fine while the file is damaged further in (a bad region, a medium that went away after the start). Sixty-four
+			// samples spread over the whole length, the last block included, are still cheap and catch a source that is broken for every drive behind this one.
+			long len = fs.Length;
+			var buf = new byte[4096];
+			for (int i = 1; i <= 64 && len > 8192; i++)
+			{
+				long at = i == 64 ? len - buf.Length : (len - buf.Length) / 64 * i;
+				fs.Seek(at, SeekOrigin.Begin);
+				if (fs.Read(buf, 0, buf.Length) <= 0) return false;
+			}
+			return true;
 		}
 		catch { return false; }
 	}

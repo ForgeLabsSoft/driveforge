@@ -205,6 +205,9 @@ public partial class MainWindow
 			if (fc.Success && long.TryParse(fc.Groups[1].Value.Replace(",", ""), out long fcount)) imageFileCount = fcount;
 		}
 		catch { }
+		// Without the size and the restore-point count the capacity gate and the 2 TB gate do nothing and point 1 is restored whatever the file holds;
+		// a failed query used to leave exactly those defaults and carry on to the erase.
+		if (imageBytes <= 0) throw new UserFacingException(L("ErrWimInfoUnreadable"));
 
 		// Capacity gate. The target is formatted with 64K NTFS clusters (see BuildRealNtfsUsbLayoutDiskpartScript), so
 		// hundreds of thousands of Windows files each round up to a 64K cluster — the on-disk footprint runs well above
@@ -1059,7 +1062,18 @@ public partial class MainWindow
 				// "Technical detail:" label, which is for text the app did not write.
 				throw new UserFacingException(incremental ? L("MbBackupIncFailed") : L("ErrBackupVerifyFull"));
 			}
-			if (!incremental) File.Move(capturePath, outPath, overwrite: true);   // replace the old backup only now that the new one verified
+			if (!incremental)
+			{
+				// An image DISM captured with files skipped never takes the place of a backup that is already there: the old one may hold the very files
+				// the new one lacks, and it is the only copy. It is saved beside it under a name that says so, and the warning below tells the person.
+				if (usedDismFallback && File.Exists(outPath))
+				{
+					string beside = Path.Combine(Path.GetDirectoryName(outPath) ?? "", Path.GetFileNameWithoutExtension(outPath) + " (incomplete)" + Path.GetExtension(outPath));
+					File.Move(capturePath, beside, overwrite: true);
+					outPath = beside;
+				}
+				else File.Move(capturePath, outPath, overwrite: true);   // replace the old backup only now that the new one verified
+			}
 			bool ok = File.Exists(outPath) && new FileInfo(outPath).Length > 0;
 			progressDoneGiB = progressTotalGiB;
 			operationTimer.Stop();

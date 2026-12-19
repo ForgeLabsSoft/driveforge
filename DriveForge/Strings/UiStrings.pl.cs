@@ -466,6 +466,7 @@ public partial class MainWindow
 			["ErrCopyFromLink"] = "Ten element Kosza jest teraz łączem do innego miejsca, a nie zeskanowanym elementem, więc nie został skopiowany.",
 			["ErrWipeTail"] = "Czyszczenie nie mogło zapisać ostatnich {0} dysku, więc nie dotarło do końca. Może tam być uszkodzony obszar: nie uznawaj dysku za wyczyszczony. ({1})",
 			["MbEjectNone"] = "Nic nie zostało wysunięte: dysk nie ma woluminu z literą dysku albo system Windows odmówił. Użyj ikony Bezpieczne usuwanie sprzętu przed odłączeniem.",
+			["ErrWimInfoUnreadable"] = "DriveForge nie mógł odczytać punktów przywracania ani rozmiaru tej kopii zapasowej, więc nie wyczyści dysku na ślepo. Nic nie zostało zmienione. Sprawdź plik kopii zapasowej i spróbuj ponownie.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

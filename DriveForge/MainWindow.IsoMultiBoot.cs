@@ -211,6 +211,9 @@ public partial class MainWindow
 			using var resp = await http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead);
 			resp.EnsureSuccessStatusCode();
 			long? total = resp.Content.Headers.ContentLength;
+			// A 206 is a piece of the file (nothing here asks for a range), so what follows would be a fragment taken for the whole.
+			if (resp.StatusCode == System.Net.HttpStatusCode.PartialContent)
+				throw new UserFacingIoException(string.Format(L("ErrDownloadIncomplete"), FormatBytes(0), FormatBytes(resp.Content.Headers.ContentRange?.Length ?? total ?? 0)));
 			using var src = await resp.Content.ReadAsStreamAsync();
 			using var fs = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20);
 			byte[] buf = new byte[1 << 20];
@@ -236,6 +239,8 @@ public partial class MainWindow
 			}
 			await fs.FlushAsync();
 			fs.Dispose();
+			if (done == 0)   // an empty body is not an image, whatever Content-Length said
+				throw new UserFacingIoException(string.Format(L("ErrDownloadIncomplete"), FormatBytes(0), FormatBytes(total ?? 0)));
 			if (total.HasValue && total.Value > 0 && done != total.Value)
 				throw new UserFacingIoException(string.Format(L("ErrDownloadIncomplete"), FormatBytes(done), FormatBytes(total.Value)));
 			File.Move(part, dest, mayReplace);   // a file that turned up during the download is never silently replaced (the download stays as the .part file)
@@ -580,6 +585,8 @@ public partial class MainWindow
 		string dir = Path.GetDirectoryName(exePath)!;
 		foreach (var f in new[] { "cli_done.txt", "cli_percent.txt", "cli_log.txt" })
 			try { File.Delete(Path.Combine(dir, f)); } catch { }
+		// A completion file left from an earlier run that could not be removed says nothing about THIS run: then only the exit code counts.
+		bool staleDone = File.Exists(Path.Combine(dir, "cli_done.txt"));
 
 		string args = install
 			? $"VTOYCLI /I /PhyDrive:{physicalDrive} /GPT /NOUSBCheck"
@@ -631,7 +638,7 @@ public partial class MainWindow
 			}
 			string done = ""; try { done = File.ReadAllText(Path.Combine(dir, "cli_done.txt")).Trim(); } catch { }
 			string log = ""; try { log = File.ReadAllText(Path.Combine(dir, "cli_log.txt")); } catch { }
-			bool ok = done.StartsWith("0") || (done.Length == 0 && p.ExitCode == 0);
+			bool ok = staleDone ? p.ExitCode == 0 : done.StartsWith("0") || (done.Length == 0 && p.ExitCode == 0);
 			return (ok, done, log, output: sbOut.ToString().Trim());
 		});
 

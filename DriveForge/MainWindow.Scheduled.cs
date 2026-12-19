@@ -145,7 +145,10 @@ public partial class MainWindow
 		internalMode = GetArg("--mode").Equals("internal", StringComparison.OrdinalIgnoreCase);
 		string name = GetArg("--diskname");
 		string serial = GetArg("--diskserial").Trim();
-		long.TryParse(GetArg("--disksize"), out long size);
+		// No size at all is an old schedule; a size that is there but cannot be read (too large, negative, text) matches nothing, so it can never widen the match.
+		string rawSize = GetArg("--disksize");
+		long size = 0;
+		if (rawSize.Length > 0 && !(long.TryParse(rawSize, out size) && size > 0)) size = -1;
 		disk = ResolveScheduledTarget(name, serial, size, Log);
 		return true;
 	}
@@ -162,7 +165,8 @@ public partial class MainWindow
 	/// </summary>
 	private static bool ScheduledSizeMatches(long actual, long recorded)
 	{
-		if (recorded <= 0) return true;   // only old schedules, which recorded no size at all
+		if (recorded < 0) return false;   // a recorded size that could not be read matches no disk
+		if (recorded == 0) return true;   // only old schedules, which recorded no size at all
 		long slack = Math.Min(64L * 1024 * 1024, Math.Max(1L * 1024 * 1024, recorded / 100));
 		return Math.Abs(actual - recorded) <= slack;
 	}

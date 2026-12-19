@@ -414,3 +414,29 @@ Left, with reasons:
 | Report | Finding | State |
 |---|---|---|
 | b12 #1 | Format recovery after a failed create can format the largest existing partition | Not changed: all three callers run after a clean, when the disk has no partition to pick; the choice of "largest" would matter only if a caller skipped the clean |
+
+### Round 7, group "backup and ISO"
+
+Fixed (this commit):
+
+| Report | Finding | State |
+|---|---|---|
+| b08 #11 | An empty or HTTP 206 download is installed as the finished ISO | Fixed: a 206 and a zero-byte body are refused, the existing file is left alone |
+| b07 #9 | A failed WIM metadata query leaves restore point 1 and size 0, which skips the capacity and 2 TB gates before an erase | Fixed: the restore stops before anything is touched; the message is in 17 languages |
+| b07 #10 | A DISM capture that skipped files replaces a complete manual backup | Fixed: it is saved beside it as `name (incomplete).wim`; the old backup is kept, the existing warning is shown |
+| b07 #12 | A scheduled disk size that overflows, is negative or is text reads as "no size recorded" and matches any capacity | Fixed (command line and task XML): an unreadable size matches no disk; only a missing size means an old schedule |
+| b07 #13 | A quote in a disk serial ends the argument early and shortens the serial | Fixed: quotes are stripped from the serial as they already were from the name |
+| b08 #12 | A stale Ventoy completion file that cannot be deleted turns a failed run into a success | Fixed: with a stale file left, only the exit code counts |
+| b08 #13 | A source that fails in the middle passes a first-byte probe, so every queued drive is cleaned | Fixed: the probe reads 64 places across the file, including the last block |
+
+Not run on hardware: the download, the restore stop and the DISM fallback were exercised by the shape of the code and the schedule, size and probe by real tests; a real DISM capture with skipped files and a real Ventoy run were not.
+
+Left, with reasons:
+
+| Report | Finding | State |
+|---|---|---|
+| b07 #6 | A full backup deletes an existing `.dfnew` staging file | Not changed: the name is the app's own staging file |
+| b07 #7, #8 | Verification of one file and promotion or restore of another that replaced it in between | Open: needs the file held open, or hashed, across the whole step |
+| b07 #11 | The DISM clone capture is declared verified after reading only metadata | Open |
+| b08 #5 | An existing `.part` is deleted or truncated | Not changed: it is the download's own staging name |
+| b08 #14, #15 | Unbounded Ventoy archive; any validly signed executable accepted as the cached engine | Open |

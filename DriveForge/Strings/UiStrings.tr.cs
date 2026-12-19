@@ -465,6 +465,7 @@ public partial class MainWindow
 			["ErrCopyFromLink"] = "Bu Geri Dönüşüm Kutusu öğesi artık başka bir yere bağlantı; taranan öğe değil, bu yüzden kopyalanmadı.",
 			["ErrWipeTail"] = "Silme, diskin son {0} kısmını yazamadı ve sona ulaşmadı. Orada arızalı bir alan olabilir: silinmiş saymayın. ({1})",
 			["MbEjectNone"] = "Hiçbir şey çıkarılmadı: bu diskte sürücü harfi olan bir birim yok ya da Windows reddetti. Çıkarmadan önce Donanımı Güvenle Kaldır simgesini kullan.",
+			["ErrWimInfoUnreadable"] = "DriveForge bu yedeğin geri yükleme noktalarını veya boyutunu okuyamadı, bu yüzden sürücüyü tahminle silmeyecek. Hiçbir şey değiştirilmedi. Yedek dosyasını kontrol edip yeniden deneyin.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

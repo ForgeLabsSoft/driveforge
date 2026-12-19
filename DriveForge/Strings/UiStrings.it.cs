@@ -466,6 +466,7 @@ public partial class MainWindow
 			["ErrCopyFromLink"] = "Questo elemento del Cestino ora è un collegamento ad altrove, non l'elemento analizzato, quindi non è stato copiato.",
 			["ErrWipeTail"] = "La cancellazione non è riuscita a scrivere gli ultimi {0} del disco, quindi non è arrivata alla fine. Potrebbe esserci un'area difettosa: non considerarlo cancellato. ({1})",
 			["MbEjectNone"] = "Non è stato espulso nulla: il disco non ha volumi con una lettera di unità, oppure Windows ha rifiutato. Usa l'icona Rimozione sicura dell'hardware prima di scollegarlo.",
+			["ErrWimInfoUnreadable"] = "DriveForge non è riuscito a leggere i punti di ripristino né la dimensione di questo backup, quindi non cancellerà l’unità alla cieca. Nulla è stato modificato. Controlli il file di backup e riprovi.",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

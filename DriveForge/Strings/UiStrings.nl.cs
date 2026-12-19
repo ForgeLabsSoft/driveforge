@@ -465,6 +465,7 @@ public partial class MainWindow
 			["ErrCopyFromLink"] = "Dit item uit de Prullenbak is nu een koppeling naar een andere plek, niet het gescande item, en is dus niet gekopieerd.",
 			["ErrWipeTail"] = "Het wissen kon de laatste {0} van de schijf niet schrijven en bereikte het einde dus niet. Daar kan een defect gebied zijn: beschouw hem niet als gewist. ({1})",
 			["MbEjectNone"] = "Er is niets uitgeworpen: deze schijf heeft geen volume met een stationsletter, of Windows weigerde. Gebruik het pictogram Hardware veilig verwijderen voordat je hem loskoppelt.",
+			["ErrWimInfoUnreadable"] = "DriveForge kon de herstelpunten of de grootte van deze back-up niet lezen en wist de schijf daarom niet op goed geluk. Er is niets gewijzigd. Controleer het back-upbestand en probeer het opnieuw.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

@@ -466,6 +466,7 @@ public partial class MainWindow
 			["ErrCopyFromLink"] = "Este elemento de la Papelera ahora es un vínculo a otro lugar, no el elemento analizado, así que no se copió.",
 			["ErrWipeTail"] = "El borrado no pudo escribir los últimos {0} del disco, así que no llegó al final. Puede haber una zona defectuosa: no lo consideres borrado. ({1})",
 			["MbEjectNone"] = "No se expulsó nada: el disco no tiene ningún volumen con letra de unidad o Windows lo rechazó. Usa el icono Quitar hardware de forma segura antes de desconectarlo.",
+			["ErrWimInfoUnreadable"] = "DriveForge no pudo leer los puntos de restauración ni el tamaño de esta copia de seguridad, así que no borrará la unidad a ciegas. No se cambió nada. Compruebe el archivo de la copia e inténtelo de nuevo.",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

@@ -466,6 +466,7 @@ public partial class MainWindow
 			["ErrCopyFromLink"] = "Cet élément de la Corbeille est maintenant un lien vers un autre endroit, et non l'élément analysé, il n'a donc pas été copié.",
 			["ErrWipeTail"] = "L'effacement n'a pas pu écrire les derniers {0} du disque, il n'est donc pas allé jusqu'au bout. Une zone défaillante peut s'y trouver : ne le considère pas comme effacé. ({1})",
 			["MbEjectNone"] = "Rien n'a été éjecté : ce disque n'a aucun volume avec une lettre de lecteur, ou Windows a refusé. Utilise l'icône Retirer le périphérique en toute sécurité avant de le débrancher.",
+			["ErrWimInfoUnreadable"] = "DriveForge n’a pas pu lire les points de restauration ni la taille de cette sauvegarde ; il n’effacera donc pas le lecteur au hasard. Rien n’a été modifié. Vérifiez le fichier de sauvegarde et réessayez.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

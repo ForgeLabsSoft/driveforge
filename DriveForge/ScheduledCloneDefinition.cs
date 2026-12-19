@@ -33,7 +33,8 @@ internal static class ScheduledCloneDefinition
 	internal static string FormatArguments(ScheduledCloneRequest r)
 	{
 		string safeName = (r.DiskName ?? "").Replace("\"", "");
-		return $"{AutoCloneSwitch} --diskname=\"{safeName}\" --disksize={r.Size} --diskserial=\"{r.Serial}\" --mode={(r.InternalMode ? "internal" : "portable")}";
+		string safeSerial = (r.Serial ?? "").Replace("\"", "");   // a quote would end the argument early and leave a shorter serial than the drive has
+		return $"{AutoCloneSwitch} --diskname=\"{safeName}\" --disksize={r.Size} --diskserial=\"{safeSerial}\" --mode={(r.InternalMode ? "internal" : "portable")}";
 	}
 
 	/// <summary>
@@ -100,7 +101,9 @@ internal static class ScheduledCloneDefinition
 		bool internalMode = Regex.Match(cmd, @"--mode=(\w+)").Groups[1].Value.Equals("internal", StringComparison.OrdinalIgnoreCase);
 		string serial = Regex.Match(cmd, "--diskserial=\"([^\"]*)\"").Groups[1].Value;
 		if (string.IsNullOrWhiteSpace(serial)) serial = Regex.Match(cmd, @"--diskserial=(\S+)").Groups[1].Value.Trim('"');
-		long.TryParse(Regex.Match(cmd, @"--disksize=(\d+)").Groups[1].Value, out long size);
+		string rawSize = Regex.Match(cmd, @"--disksize=(\S*)").Groups[1].Value.Trim('"');
+		long size = 0;   // no size at all: an old schedule
+		if (rawSize.Length > 0 && !(long.TryParse(rawSize, out size) && size > 0)) size = -1;   // one that is there but unreadable matches no disk
 		return new ScheduledCloneRequest(name, serial, size, internalMode);
 	}
 }

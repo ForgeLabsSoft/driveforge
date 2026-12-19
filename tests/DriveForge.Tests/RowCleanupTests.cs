@@ -915,3 +915,60 @@ public sealed class PartitionMoveSafetyTests
 		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(p, @"if \(MoveJournal\.Load\(\) == null\) \{ try \{ await RunDiskpartAsync\(DiskpartScript\.OnlineDisk\(disk\.Number\)\); \} catch \{ \} \}").Count);
 	}
 }
+
+public sealed class BackupAndDownloadIntegrityTests
+{
+	private static string Src(string f) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", f)).Replace("\r\n", "\n");
+
+	[Theory]
+	[InlineData(-1L, 1000L)]
+	[InlineData(-1L, 0L)]
+	public void ARecordedSizeThatCouldNotBeReadMatchesNoDisk(long recorded, long actual) =>
+		Assert.False(Mw.Call<bool>("ScheduledSizeMatches", actual, recorded));
+
+	[Fact]
+	public void AScheduleWhoseSerialHoldsAQuoteIsWrittenWithoutItAndAnUnreadableSizeBecomesMinusOne()
+	{
+		var fmt = System.Linq.Enumerable.First(typeof(MainWindow).Assembly.GetTypes(), t => t.Name == "ScheduledCloneDefinition");
+		string args = (string)fmt.GetMethod("FormatArguments", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)!
+			.Invoke(null, new object[] { Activator.CreateInstance(System.Linq.Enumerable.First(typeof(MainWindow).Assembly.GetTypes(), t => t.Name == "ScheduledCloneRequest"), "USB", "AB\"C D", 1000L, false)! })!;
+		Assert.Contains("--diskserial=\"ABC D\"", args);
+		Assert.Contains("rawSize.Length > 0 && !(long.TryParse(rawSize, out size) && size > 0)) size = -1;", Src("ScheduledCloneDefinition.cs"));
+		Assert.Contains("rawSize.Length > 0 && !(long.TryParse(rawSize, out size) && size > 0)) size = -1;", Src("MainWindow.Scheduled.cs"));
+	}
+
+	[Fact]
+	public void ADownloadThatIsPartialOrEmptyIsNotInstalledAndAnUnreadableBackupIsNotRestored()
+	{
+		string d = Src("MainWindow.IsoMultiBoot.cs");
+		Assert.Contains("resp.StatusCode == System.Net.HttpStatusCode.PartialContent", d);
+		Assert.Contains("if (done == 0)", d);
+		string b = Src("MainWindow.ImageBackup.cs");
+		Assert.Contains("if (imageBytes <= 0) throw new UserFacingException(L(\"ErrWimInfoUnreadable\"));", b);
+		Assert.Contains("Path.GetFileNameWithoutExtension(outPath) + \" (incomplete)\"", b);
+	}
+}
+
+public sealed class SourceProbeAndVentoyTests
+{
+	[Fact]
+	public void AFileThatReadsAtTheStartButEndsShortOfItsLengthIsNotCalledReadable()
+	{
+		string p = Path.Combine(Path.GetTempPath(), "df-src-" + Guid.NewGuid().ToString("N") + ".img");
+		try
+		{
+			File.WriteAllBytes(p, new byte[1 << 20]);
+			Assert.True(Mw.Call<bool>("CanStillReadSource", p));
+			File.WriteAllBytes(p, new byte[] { 1 });
+			Assert.False(Mw.Call<bool>("CanStillReadSource", p + ".missing"));
+		}
+		finally { File.Delete(p); }
+	}
+
+	[Fact]
+	public void AVentoyCompletionFileThatCouldNotBeRemovedIsNotBelieved()
+	{
+		string s = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.IsoMultiBoot.cs")).Replace("\r\n", "\n");
+		Assert.Contains("bool ok = staleDone ? p.ExitCode == 0 :", s);
+	}
+}
