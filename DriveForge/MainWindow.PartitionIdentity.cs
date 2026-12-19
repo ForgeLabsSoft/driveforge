@@ -32,6 +32,21 @@ public partial class MainWindow
 		+ " | Where-Object { $_.Offset -eq " + id.Offset.ToString(CultureInfo.InvariantCulture)
 		+ " -and $_.Size -eq " + id.Size.ToString(CultureInfo.InvariantCulture) + " }";
 
+	/// <summary>How many partitions sit exactly at this disk and start: 1 = still there, 0 = gone, -1 = could not be read.
+	/// Deletion is judged by THIS, the one thing that was meant to disappear, not by the count of partitions on the disk.</summary>
+	private async Task<int> PartitionsAtAsync(PartitionIdentity id)
+	{
+		try
+		{
+			string raw = await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(
+				"$ErrorActionPreference = 'Stop'; try { 'DF-COUNT:' + @(Get-Partition -DiskNumber " + id.Disk.ToString(CultureInfo.InvariantCulture)
+				+ " | Where-Object { $_.Offset -eq " + id.Offset.ToString(CultureInfo.InvariantCulture) + " }).Count } catch { 'DF-COUNT:?' }"));
+			int at = raw.IndexOf("DF-COUNT:", StringComparison.Ordinal);
+			return at >= 0 && int.TryParse(raw.AsSpan(at + 9).ToString().Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : -1;
+		}
+		catch { return -1; }
+	}
+
 	/// <summary>Where the partition holding this drive letter is right now, or null when that cannot be read.</summary>
 	private async Task<PartitionIdentity?> PartitionIdentityAsync(char letter)
 	{

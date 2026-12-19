@@ -597,9 +597,23 @@ public partial class MainWindow
 			MessageBox.Show(L("DScanNeedLetter"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation);
 			return;
 		}
+		// Which partition this letter is, pinned before the question: chkdsk takes only a letter, and a letter that moves to
+		// another disk while the dialog is open would send `/r /x` - a forced dismount and repair - to a volume the person
+		// never chose. A volume with no partition table (a bare FAT stick) has no identity and is simply compared as such.
+		PartitionIdentity? pinned = await PartitionIdentityAsync(driveLetter.Value);
+		if (pinned != null && pinned.Value.Disk != disk.Number)
+		{
+			MessageBox.Show(string.Format(L("PtIdentityChanged"), driveLetter), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+			return;
+		}
 		// Safe default: Yes runs `chkdsk /r /x`, which force-dismounts the volume and can relocate data into found.000.
 		if (repair && MessageBox.Show(string.Format(L("DScanRepairConfirm"), driveLetter), L("DScanRepairTitle"), MessageBoxButton.YesNo, MessageBoxImage.Exclamation, MessageBoxResult.No) != MessageBoxResult.Yes)
 		{
+			return;
+		}
+		if (await PartitionIdentityAsync(driveLetter.Value) != pinned)
+		{
+			MessageBox.Show(string.Format(L("PtIdentityChanged"), driveLetter), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation);
 			return;
 		}
 		try

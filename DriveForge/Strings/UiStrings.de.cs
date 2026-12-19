@@ -441,6 +441,7 @@ public partial class MainWindow
 			["ZipNothingMade"] = "Es wurde keine ZIP-Datei erstellt, weil keine Datei wiederhergestellt werden konnte.",
 			["ErrGptGeometry"] = "Die Partitionstabelle (GPT) dieses Datenträgers wirkt beschädigt oder ungewöhnlich: Ihre eigenen Datenbereiche überlappen Partitionen oder liegen außerhalb des Datenträgers. Zum Schutz Ihrer Daten verschiebt DriveForge darauf keine Partitionen. Reparieren Sie die Tabelle zuerst mit einem anderen Werkzeug.",
 			["PtIdentityChanged"] = "Die Partition {0}: ist nicht mehr die, die Sie gewählt haben - Laufwerkbuchstabe oder Position auf dem Datenträger haben sich geändert. Es wurde nichts geändert. Aktualisieren Sie und versuchen Sie es erneut.",
+			["PtUnconfirmed"] = "Der Vorgang lief, aber DriveForge konnte den Datenträger nicht zurücklesen, um das Ergebnis zu bestätigen. Verlassen Sie sich nicht darauf: Aktualisieren Sie die Datenträgerliste und prüfen Sie, bevor Sie fortfahren.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

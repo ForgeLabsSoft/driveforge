@@ -519,10 +519,11 @@ public partial class MainWindow
 			// otherwise a no-op is reported as a green success and the user plans around space that was never freed.
 			long sizeAfter = await VolumeSizeBytesAsync(letter);
 			bool measured = sizeBefore > 0 && sizeAfter > 0;
-			bool ok = !measured || (mode.Value == 1 ? sizeAfter < sizeBefore : sizeAfter > sizeBefore);
+			// Not measured is not "worked": a size that could not be read on either side leaves the result unknown.
+			bool ok = measured && (mode.Value == 1 ? sizeAfter < sizeBefore : sizeAfter > sizeBefore);
 			string deltaNote = measured ? "\r\n\r\n" + FormatBytes(sizeBefore) + "  ->  " + FormatBytes(sizeAfter) : "";
 			Log($"Volume {letter}: {sizeBefore} -> {sizeAfter} bytes (measured={measured}, ok={ok}).");
-			MessageBox.Show((ok ? string.Format(L("PtResizeDone"), letter) : L("PtResizeFailed")) + deltaNote + "\r\n\r\n" + (outp.Length > 600 ? outp.Substring(outp.Length - 600) : outp),
+			MessageBox.Show((!measured ? L("PtUnconfirmed") : ok ? string.Format(L("PtResizeDone"), letter) : L("PtResizeFailed")) + deltaNote + "\r\n\r\n" + (outp.Length > 600 ? outp.Substring(outp.Length - 600) : outp),
 				"DriveForge", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
 		}
 		catch (Exception ex) { ShowError(L("ErrResize"), ex); }
@@ -1220,12 +1221,17 @@ public partial class MainWindow
 				partsAfter = await PartitionCountAsync(disk.Number);
 			}
 			bool measured = partsBefore >= 0 && partsAfter >= 0;
-			bool ok = !measured || (partsAfter < partsBefore);
-			Log($"Disk {disk.Number}: {partsBefore} -> {partsAfter} partitions (measured={measured}, ok={ok}).");
+			// The partition that was meant to go is asked about directly: the count of partitions on the disk can fall for
+			// another reason, or fail to be read, and neither is proof that THIS one is gone. Only when it cannot be asked
+			// does the count stand in - and when neither can be read the result is unconfirmed, not a success.
+			int still = await PartitionsAtAsync(target);
+			bool ok = still >= 0 ? still == 0 : (measured && partsAfter < partsBefore);
+			bool unconfirmed = still < 0 && !measured;
+			Log($"Disk {disk.Number}: {partsBefore} -> {partsAfter} partitions; the partition at offset {target.Offset} is {(still < 0 ? "unreadable" : still == 0 ? "gone" : "still there")} (ok={ok}).");
 			// ...and a failed deletion gets a message about deletion. This branch pointed at PtResizeFailed,
 			// which it could never reach to be noticed.
-			MessageBox.Show((ok ? string.Format(L("PtDeleteDone"), letter) : string.Format(L("PtDeleteFailed"), letter)) + "\r\n\r\n" + (outp.Length > 600 ? outp.Substring(outp.Length - 600) : outp),
-				L("PtDelete"), MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+			MessageBox.Show((unconfirmed ? L("PtUnconfirmed") : ok ? string.Format(L("PtDeleteDone"), letter) : string.Format(L("PtDeleteFailed"), letter)) + "\r\n\r\n" + (outp.Length > 600 ? outp.Substring(outp.Length - 600) : outp),
+				L("PtDelete"), MessageBoxButton.OK, ok && !unconfirmed ? MessageBoxImage.Information : MessageBoxImage.Warning);
 		}
 		catch (Exception ex) { ShowError(L("ErrDelete"), ex); }
 		finally { SetBusy(busy: false); }

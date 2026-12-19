@@ -441,6 +441,7 @@ public partial class MainWindow
 			["ZipNothingMade"] = "没有恢复出任何文件，因此未创建 ZIP 文件。",
 			["ErrGptGeometry"] = "此磁盘的分区表 (GPT) 似乎已损坏或异常：其自身的数据区域与分区重叠，或位于磁盘之外。为保护您的数据，DriveForge 不会在其上移动分区。请先用其他工具修复分区表。",
 			["PtIdentityChanged"] = "分区 {0}: 已不是您选择的那个分区——其盘符或在磁盘上的位置已改变。未做任何更改。请刷新后重试。",
+			["PtUnconfirmed"] = "操作已运行，但 DriveForge 无法回读磁盘来确认结果。请不要依赖它：先刷新磁盘列表并检查，再继续。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",
