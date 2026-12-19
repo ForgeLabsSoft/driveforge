@@ -8,6 +8,8 @@ A read-only command line, a tidier source tree and a round of fixes. No saved se
 touched.
 ### Fixed
 
+- **A scheduled run no longer shows a window that can be closed under it.** The window stays hidden, and a
+  click on it cannot end the backup or clone half way.
 - **A failure caused by a damaged drive or file now says so in plain words**, and advises copying the
   important files first.
 - **Windows is told not to shut down while a drive is being written**, and shows why. It is a warning: you

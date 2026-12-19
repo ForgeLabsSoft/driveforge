@@ -147,6 +147,7 @@ public partial class MainWindow
 	private async Task RunHeadlessBackupAsync(string folder, int keep)
 	{
 		headlessRun = true;
+		Hide();   // nobody is meant to watch a scheduled run, and nobody can close what they cannot see
 		try
 		{
 			long need = (long)(GetCurrentWindowsUsedBytes() * 0.6);
@@ -173,6 +174,6 @@ public partial class MainWindow
 			Log("Scheduled backup failed: " + ex.Message);
 			SaveLogToDesktop();
 		}
-		finally { Application.Current.Shutdown(); }
+		finally { _headlessFinished = true; Application.Current.Shutdown(); }
 	}
 }

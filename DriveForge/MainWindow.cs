@@ -123,6 +123,7 @@ public partial class MainWindow : Window, IComponentConnector
 
 	// True when launched by Task Scheduler for an unattended clone — suppresses all dialogs.
 	private bool headlessRun = false;
+	private bool _headlessFinished;   // set only by the run itself, just before it shuts the app down
 
 	private bool isBusy;
 
@@ -963,7 +964,7 @@ public partial class MainWindow : Window, IComponentConnector
 	private void Window_Closing(object? sender, CancelEventArgs e)
 	{
 		// A headless (Task Scheduler) run drives its own shutdown and has no user to answer a prompt — never block it.
-		if (headlessRun) return;
+		if (headlessRun) { e.Cancel = !_headlessFinished; return; }   // a click on the window must not end the unattended run under it
 		// A disk rescan (after a device change, e.g. right after a restore) also raises busy but writes nothing: not worth a prompt.
 		if ((isBusy && !_refreshOwnsBusy) || _cleanBusy || _analyzerBusy)
 		{

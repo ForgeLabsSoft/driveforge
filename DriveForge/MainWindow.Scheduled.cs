@@ -248,6 +248,7 @@ public partial class MainWindow
 	private async Task RunHeadlessCloneAsync(DiskItem disk, bool internalMode)
 	{
 		headlessRun = true;
+		Hide();   // nobody is meant to watch a scheduled run, and nobody can close what they cannot see
 		try
 		{
 			ModeBox.SelectedIndex = internalMode ? ModeCloneInternal : ModeCloneCurrentWindows;
@@ -275,6 +276,7 @@ public partial class MainWindow
 			operationTimer.Stop(); operationStopwatch.Stop();
 			isBusy = false;   // clear busy BEFORE Shutdown, else Window_Closing's "operation running?" modal blocks an unattended run forever
 			UpdateSleepBlock();   // headless runs skip Window_Closing's teardown, so release the sleep block here
+			_headlessFinished = true;
 			Application.Current.Shutdown();
 		}
 	}
