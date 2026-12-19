@@ -563,11 +563,9 @@ public partial class MainWindow
 			// permanently corrupted the field — the bar could not reach 100%, and any SECOND UpdateProgressStats call
 			// (StartButton's finally, backup's own repaint) then read the already-inflated total and rendered a
 			// completed clone as "100.0% (120.0 / 134.4 GiB)".
-			if (!_progressFixedTotal && !_realByteProgress && currentGiB >= progressTotalGiB * 0.97 && currentGiB < progressTotalGiB)
-				progressTotalGiB = currentGiB * 1.12; // push ceiling 12% ahead of current position
-			double frac = Math.Min(1.0, currentGiB / progressTotalGiB);
-			double barTarget = _progressBand is { } band ? band.Lo + frac * (band.Hi - band.Lo)
-				: _progressFullRange ? frac * 100.0 : 40.0 + frac * 42.0;
+			// The arithmetic lives in ProgressMath (tested without a window); the reasons above still apply to it.
+			progressTotalGiB = ProgressMath.InflatedTotal(currentGiB, progressTotalGiB, _progressFixedTotal, _realByteProgress);
+			double barTarget = ProgressMath.BarTarget(currentGiB, progressTotalGiB, _progressBand, _progressFullRange);
 			if (barTarget > ProgressBar.Value)
 				ProgressBar.Value = barTarget;
 		}
