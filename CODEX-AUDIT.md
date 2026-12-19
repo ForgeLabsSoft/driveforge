@@ -17,19 +17,19 @@ The reports are kept outside the repository; numbers below are the ones in their
 | # | Finding | Status |
 |---|---|---|
 | 1 | Volume image written into its own source through a mounted folder | Fixed (checked): `IsOnVolumeOf` compares volumes, not letters |
-| 2 | Whole-disk imaging trusts a reusable disk number | **Open**: disk number resolved once, no identity pinned (`CreateWholeDiskImage_Click`) |
+| 2 | Whole-disk imaging trusts a reusable disk number | Fixed (this stretch): letter->disk and the listed disk (size, serial, name, device path) re-checked after the last dialog |
 | 3 | Imaging fails open when the destination disk cannot be identified | Fixed (checked): unknown destination now asks (`RfSameDiskUnsure`) |
 | 4 | Failed mount resolution treated as "safe" | Fixed (checked): falls to unknown (-1), which warns |
 | 5 | Recovered folder structure redirected by a junction | Fixed (checked): `CrossesReparsePoint` |
-| 6 | Recovery/previews reopen a replacement volume by the old letter | **Open** (identity is by letter at open) |
-| 7 | Destination changes after the safety check | **Open** |
-| 8 | Failed scan leaves the previous scan recoverable behind an empty grid | **Open**: grid is cleared, `_lastScan` is not |
+| 6 | Recovery/previews reopen a replacement volume by the old letter | Fixed for recovery and ZIP (partition pinned at scan, compared before any write); previews still open by letter |
+| 7 | Destination changes after the safety check | Fixed for both imaging flows (destination checked again after the last dialog); recovery destination folder not re-checked | |
+| 8 | Failed scan leaves the previous scan recoverable behind an empty grid | Fixed (this stretch), tested |
 | 9 | Same-volume recovery allowed after one warning | Design: single-disk users must still be able to recover; the warning has Cancel as default |
 | 10 | Saving a session can overwrite the source's deleted data | Fixed (checked) as a warning with override; image source refused |
 | 11 | ZIP recovery deletes the old archive first | Fixed (checked): built beside as `.dfnew`, moved over when complete |
 | 12 | Exception during staging deletes everything recovered | Fixed (recorded) |
 | 13 | ZIP recovery deletes its own source image | Fixed (checked): `IsSameFile` |
-| 14 | Error cleanup deletes a file made by another process | **Open**: `File.Delete(outPath)` in the failure path has no ownership check |
+| 14 | Error cleanup deletes a file made by another process | Fixed (this stretch): files created with CreateNew; cleanup skips a file that already existed |
 | 15 | Filesystem-size fallback gives a short volume image | Fixed (checked): `VolumeTotalBytes` asks the device first |
 | 16 | NTFS run arithmetic overflows in preview | Fixed (checked): `checked(...)` in `ReadFileBytes` |
 | 17 | exFAT preview follows clusters outside the data area | Fixed (this stretch) for the scans; preview path **not re-checked** |
@@ -55,7 +55,7 @@ The reports are kept outside the repository; numbers below are the ones in their
 
 | # | Finding | Status |
 |---|---|---|
-| 1.1 / 1.2 | Imaging resolves a reusable disk number / drive letter at execution | **Open** (same as r1 #2) |
+| 1.1 / 1.2 | Imaging resolves a reusable disk number / drive letter at execution | Fixed (this stretch), as r1 #2 |
 | 1.3 - 1.5 | Boot fingerprints missing/identical; image sessions not verified | Not checked |
 | 1.6 | Recycle Bin source path resolved again | Not checked |
 | 1.7 | Session data can redirect recovery to arbitrary paths | Not checked (geometry now validated; paths are not) |
@@ -144,7 +144,7 @@ The "whole application" review failed to start (its sandbox refused to list the 
 ## What to do first
 
 1. r3 F09-F11 and F32 (interrupted overlapping move): recovery journal. Until then, do not move partitions on disks that hold the only copy of anything.
-2. r1 #2, #6, #7 and r4 #1 (reused number or letter between check and write): pin the disk identity, as was done for delete/resize/speed test.
-3. r1 #8 and #14 (stale scan, cleanup deleting a file it did not create): small, local, testable.
+2. r4 #1 (analyzer deletes through a reused letter) and r3 F04-F08 (move and erase bound to a number or a stale layout): pin the identity as was done for delete, resize, speed test and imaging.
+3. The parser leftovers (r2 3.8, 3.12, 3.13, 3.15) and the previews opening by letter (r1 #6).
 4. r2 #3.8, #3.12, #3.13, #3.15 (parser leftovers).
 5. Run item by item the "Not checked" rows of r2 (carving, cancellation, verdicts), r4 and r6.

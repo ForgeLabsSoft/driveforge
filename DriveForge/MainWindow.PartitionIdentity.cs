@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Threading.Tasks;
+using System.Windows;
 
 namespace DriveForge;
 
@@ -13,6 +14,24 @@ public partial class MainWindow
 	/// neighbour instead.
 	/// </summary>
 	private readonly record struct PartitionIdentity(int Disk, long Offset, long Size);
+
+	/// <summary>The partition the last letter-based scan was started on, or null (image, saved session, or not resolvable).</summary>
+	private PartitionIdentity? _scannedVolume;
+
+	/// <summary>
+	/// Is the volume behind the scan's letter still the partition that was scanned? Recovery reopens the volume by letter; a stick
+	/// swapped for another one since the scan would otherwise be read with the first one's file table, and the copies would be
+	/// other files' bytes under the first one's names. Answers true when there is nothing to compare.
+	/// </summary>
+	private async Task<bool> ScannedVolumeStillThereAsync()
+	{
+		var scan = _lastScan;
+		if (scan == null || scan.Letter == '\0' || !string.IsNullOrEmpty(scan.ImagePath) || _scannedVolume is not PartitionIdentity pinned) return true;
+		var now = await PartitionIdentityAsync(scan.Letter);
+		if (now == pinned) return true;
+		MessageBox.Show(string.Format(L("PtIdentityChanged"), scan.Letter), L("RfFilesTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+		return false;
+	}
 
 	internal static bool TryParsePartitionIdentity(string? text, out int disk, out long offset, out long size)
 	{

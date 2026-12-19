@@ -136,6 +136,7 @@ public partial class MainWindow
 			RecoverStopButton.IsEnabled = true;
 			RecoverGrid.ItemsSource = null;
 			_lastScan = null;   // the grid is empty now: the scan behind it must not stay recoverable if this one fails
+			_scannedVolume = await PartitionIdentityAsync(letter);
 			if (RecoverPreviewImage != null) RecoverPreviewImage.Source = null;
 			stopRequested = false; _progressFullRange = true;
 			SetBusy(busy: true, string.Format(L("RfScanBusy"), letter));
@@ -195,6 +196,7 @@ public partial class MainWindow
 			if (RecoverRecycleButton != null) RecoverRecycleButton.IsEnabled = false;
 			RecoverGrid.ItemsSource = null;
 			_lastScan = null;   // the grid is empty now: the scan behind it must not stay recoverable if this one fails
+			_scannedVolume = await PartitionIdentityAsync(letter);
 			if (RecoverPreviewImage != null) RecoverPreviewImage.Source = null;
 			stopRequested = false;
 			SetBusy(busy: true, L("RfRecycleBusy"));
@@ -247,6 +249,7 @@ public partial class MainWindow
 			if (RecoverPauseButton != null) { RecoverPauseButton.IsEnabled = true; RecoverPauseButton.Content = L("BtnPause"); }
 			RecoverGrid.ItemsSource = null;
 			_lastScan = null;   // the grid is empty now: the scan behind it must not stay recoverable if this one fails
+			_scannedVolume = await PartitionIdentityAsync(letter);   // which partition this letter meant when the scan began
 			if (RecoverPreviewImage != null) RecoverPreviewImage.Source = null;
 			stopRequested = false; _progressFullRange = true; _progressFixedTotal = true;
 			// Byte-based progress so the bar runs smoothly to 100% with a real ETA + MB/s (no 99% plateau).
@@ -423,6 +426,7 @@ public partial class MainWindow
 		if (letter == '\0') { MessageBox.Show(L("RfImgPick"), L("RfImgTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		long total = VolumeTotalBytes(letter);
 		if (total <= 0) { MessageBox.Show(L("RfImgNoSize"), L("RfImgTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		var pinned = await PartitionIdentityAsync(letter);   // which partition this letter means now; checked again after the dialogs
 
 		var dlg = new Microsoft.Win32.SaveFileDialog { Filter = L("RfFltDiskImage") + " (*.img)|*.img", FileName = $"{letter}-image.img", Title = L("RfImgSaveTitle") };
 		if (dlg.ShowDialog() != true) return;
@@ -443,6 +447,8 @@ public partial class MainWindow
 		catch { }
 		if (MessageBox.Show(string.Format(L("RfImgConfirm"), letter, FormatBytes(total), dest),
 				L("RfImgTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
+		if (pinned is PartitionIdentity was && await PartitionIdentityAsync(letter) != was) { MessageBox.Show(string.Format(L("PtIdentityChanged"), letter), L("RfImgTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+		if (IsOnVolumeOf(dest, letter)) { MessageBox.Show(L("RfImgDiffDrive"), L("RfImgTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 
 		try
 		{
@@ -535,6 +541,12 @@ public partial class MainWindow
 		if (MessageBox.Show(string.Format(L("RfImgWholeConfirm"), diskNumber, src.FriendlyName, FormatBytes(total), dest),
 				L("RfImgTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Information) != MessageBoxResult.OK) return;
 
+		// The list, the letter and the destination were all read BEFORE the dialogs; a stick pulled and another one plugged in meanwhile
+		// would inherit the number. Ask again, now, and image only the disk that was listed.
+		if (PhysicalDiskOfVolume(letter) != diskNumber) { MessageBox.Show(string.Format(L("PtIdentityChanged"), letter), L("RfImgTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+		if (!await VerifyTargetDiskUnchangedAsync(src)) return;
+		if (PhysicalDiskOfPath(dest) == diskNumber) { MessageBox.Show(L("RfImgDiffDrive"), L("RfImgTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+
 		try
 		{
 			stopRequested = false; _progressFullRange = true;
@@ -589,6 +601,7 @@ public partial class MainWindow
 			RecoverButton.IsEnabled = false; RecoverScanButton.IsEnabled = false; RecoverDeepScanButton.IsEnabled = false; RecoverStopButton.IsEnabled = true;
 			RecoverGrid.ItemsSource = null;
 			_lastScan = null;   // the grid is empty now: the scan behind it must not stay recoverable if this one fails
+			_scannedVolume = null;   // an image has no volume to go missing
 			if (RecoverPreviewImage != null) RecoverPreviewImage.Source = null;
 			stopRequested = false; _progressFullRange = true;
 			// Clear the byte counters: the scan drives the bar through its own callback, so the previous operation's
@@ -997,6 +1010,7 @@ public partial class MainWindow
 	{
 		if (isBusy) { MessageBox.Show(L("MsgBusyWait"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		if (_lastScan == null) return;
+		if (!await ScannedVolumeStillThereAsync()) return;
 		var picked = PickedRecoverFiles().ToList();
 		if (picked.Count == 0) { MessageBox.Show(L("RfPickFile"), L("RfFilesTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 
@@ -1176,6 +1190,7 @@ public partial class MainWindow
 	{
 		if (isBusy) { MessageBox.Show(L("MsgBusyWait"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		if (_lastScan == null) return;
+		if (!await ScannedVolumeStillThereAsync()) return;
 		var picked = PickedRecoverFiles().ToList();
 		if (picked.Count == 0) { MessageBox.Show(L("RfPickFile"), L("RfFilesTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 
@@ -1321,7 +1336,7 @@ public partial class MainWindow
 		try
 		{
 			scan = LoadSession(dlg.FileName);
-			_lastScan = scan;
+			_lastScan = scan; _scannedVolume = null;
 			RecoverGrid.ItemsSource = scan.Files;
 			ApplyRecoverFilter();
 			WatchRecoverRows(scan.Files);
@@ -1382,7 +1397,7 @@ public partial class MainWindow
 			if (more.Files.Count > room || more.Truncated) loaded.Truncated = true;   // results were left out: say so
 			loaded.Files.AddRange(added);
 			loaded.ResumeOffset = more.ResumeOffset; loaded.DeepPartial = more.DeepPartial;
-			_lastScan = loaded;
+			_lastScan = loaded; _scannedVolume = null;   // a saved session was made earlier: nothing to compare the volume with
 			RecoverGrid.ItemsSource = loaded.Files;
 			ApplyRecoverFilter();
 			WatchRecoverRows(added);
