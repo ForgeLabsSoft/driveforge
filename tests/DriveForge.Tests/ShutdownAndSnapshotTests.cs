@@ -12,6 +12,7 @@ using Xunit;
 namespace DriveForge.Tests;
 
 /// <summary>Both cover what cannot be staged here: Windows shutting down, and a run cut off by a power cut.</summary>
+[Collection("Wpf window")]
 public sealed class ShutdownAndSnapshotTests
 {
 	private const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;

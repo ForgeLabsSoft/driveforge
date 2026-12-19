@@ -8,6 +8,7 @@ using Xunit;
 namespace DriveForge.Tests;
 
 /// <summary>Measured on a real scheduled backup: closing the window that appeared ended it at 16%.</summary>
+[Collection("Wpf window")]
 public sealed class HeadlessWindowTests
 {
 	[Fact]

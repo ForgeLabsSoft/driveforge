@@ -6,6 +6,7 @@ using Xunit;
 namespace DriveForge.Tests;
 
 /// <summary>The lines are what wimlib 1.14 prints when its output is piped, measured 2026-12-16.</summary>
+[Collection("Wpf window")]
 public class BackupProgressTests
 {
 	private const BindingFlags All = BindingFlags.NonPublic | BindingFlags.Instance;
