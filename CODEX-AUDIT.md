@@ -114,7 +114,7 @@ The reports are kept outside the repository; numbers below are the ones in their
 | 4 | Protecting a whole drive protects only the current directory | Fixed (this stretch): "C:\" stays "C:\"; tested |
 | 7 | Malformed protected-folder value disables protection silently | **Open** |
 | 5, 6, 8, 9 | Stale duplicate results; previous selections; thumbnails; double-click opens another file | Not checked |
-| 10 | Last-copy guard accepts a keeper that changed | **Open** |
+| 10 | Last-copy guard accepts a keeper that changed | Fixed (this stretch): a changed copy no longer counts as a surviving one; if none is left the whole set stays; tested |
 | 11, 12, 14 | Green keeper deletable; hash dictionary case; protection lost after a group shrinks | Not checked |
 | 13 | Undo restores an unrelated version | **Open** |
 | 15, 16, 17 | Unbounded memory, decoded image size, size sums | Not checked |
@@ -148,4 +148,4 @@ The "whole application" review failed to start (its sandbox refused to list the 
 1. r3 F09-F11 and F32 (interrupted overlapping move): recovery journal. Until then, do not move partitions on disks that hold the only copy of anything.
 2. r3 F04-F08 (move and erase bound to a number or a stale layout): pin the identity as was done for delete, resize, speed test and imaging.
 3. The parser leftovers (r2 3.8, 3.12, 3.13, 3.15) and the previews opening by letter (r1 #6).
-5. Run item by item the "Not checked" rows of r2 (carving, cancellation, verdicts), r4 and r6.
+4. Run item by item the "Not checked" rows of r2 (carving, cancellation, verdicts), r4 and r6.
