@@ -218,3 +218,28 @@ The "whole application" review failed to start (its sandbox refused to list the 
 2. r3 F04-F08 (move and erase bound to a number or a stale layout): pin the identity as was done for delete, resize, speed test and imaging.
 3. The parser leftovers (r2 3.8, 3.12, 3.13, 3.15) and the previews opening by letter (r1 #6).
 4. Run item by item the "Not checked" rows of r2 (carving, cancellation, verdicts), r4 and r6.
+
+## Round 7 (whole application, 13 batches, about 190 reports)
+
+Run on the code as of `9fb1c79`, batches b01 to b13 (reports kept in the session scratchpad as `codex-r7-bNN-final.txt`). Codex saw only the pasted files, so every report
+is checked against the real code before anything is changed; most "certain" labels depend on helpers it could not see.
+
+**Fixed (commits `aab7f5f`, `c4e0114`)**
+
+| Report | Finding | State |
+|---|---|---|
+| b01 #11 | Saving a session truncates the previous good one | Fixed: written beside, then swapped in |
+| b01 #12 | NTFS recovery returns stale bytes past the initialized size | Fixed: `InitializedSize` read, saved in sessions, bytes past it recovered as zeros |
+| b02 #2, #9 | A hand-edited or damaged move journal could copy to sector 0, or skip the copy | Fixed: source and destination must be at least sector 34; a table-phase record must say every sector is in place |
+| b02 #11 | A journal that cannot be deleted is offered again after the layout changed | Fixed: it is emptied instead, which `Load` refuses |
+| b05 #1, #10 | Capacity-test cleanup deletes files another program dropped in the folder | Fixed: only `capNNNNN.bin` files are removed, the folder only if empty (non-recursive delete) |
+
+**Reported, not yet verified (grouped; each needs its own check in the code)**
+
+- **Disk number or letter reused between a confirmation and the write** (about 35 reports: b02 #1/#5/#6/#8, b03 #2-#6, b05 #2-#4/#6/#7, b06 #1/#2/#4/#7/#16, b07 #1-#4, b08 #1-#4/#7/#8, b09 #1-#4/#6, b10 #3/#7, b11 #1/#3/#4/#7, b12 #1-#3, b13 #3). Many flows already pin an identity and re-check it; the open question is the short gap between the last check and `CreateFile`.
+- **Links followed or files overwritten that are not ours** (b01 #1/#2/#7/#10, b02 #3/#4/#7, b04 #2/#3/#4/#9, b05 #9, b06 #3/#5, b07 #6, b08 #5/#6/#10, b09 #5, b10 #1/#2/#4, b12 #5).
+- **Verdicts that cannot fail or report success after a failure** (b03 #8/#10/#11, b05 #12-#14, b06 #8/#10-#13, b07 #11, b09 #7-#10/#12, b10 #8/#12/#14, b12 #9/#10).
+- **Untrusted input: memory and bounds** (b01 #16-#20, b02 #13, b05 #16, b06 #14, b10 #13, b11 #9/#10, b12 #12, b13 #7/#8).
+- **Stop, pause and process handling** (b06 #9, b11 #7/#11/#12, b12 #7/#8/#14).
+- **Carving and recovery accuracy** (b01 #13 exFAT valid length, #15 JPEG with a thumbnail, #14 retry overwrite).
+- **Everything else**: the remainder of each batch, in the reports.
