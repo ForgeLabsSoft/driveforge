@@ -487,8 +487,8 @@ public partial class MainWindow
 			// wording promised a byte-compare of every file, and the verdict below then claimed no silent
 			// corruption exists - a guarantee a size check cannot give.
 			report.AppendLine("- Method: every file on the USB was re-read and checked for presence and exact size against the VSS snapshot.");
-			report.AppendLine("- Byte-for-byte comparison: boot-critical files, plus 1 file in " + ContentVerifySampleEvery + " of the rest.");
-			report.AppendLine("- Of those compared: files <= 64 MB in full; larger files on their first/middle/last 4 MB.");
+			report.AppendLine("- Byte-for-byte comparison: boot-critical files, every file larger than 64 MB (partly, see below), plus 1 file in " + ContentVerifySampleEvery + " of the rest.");
+			report.AppendLine("- Of those compared: boot-critical and files <= 64 MB in full; larger files on their first/middle/last 4 MB only, so damage elsewhere inside a large file is not covered.");
 			report.AppendLine("- Files verified OK: " + verifyVerifiedFiles.ToString("N0"));
 			report.AppendLine("- Data verified OK: " + FormatBytes(verifyVerifiedBytes));
 			report.AppendLine("- Mismatches: " + verifyMismatches.ToString("N0"));

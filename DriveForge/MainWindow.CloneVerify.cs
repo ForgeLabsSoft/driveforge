@@ -114,7 +114,7 @@ public partial class MainWindow
 							mismatches++;
 							AddSampleError(sampleMismatches, entry.FullName + " -> size differs from source");
 						}
-						else if (((bootCritical = IsBootCriticalVerifyPath(relativePath)) || contentSampleIndex++ % ContentVerifySampleEvery == 0)
+						else if (ContentComparisonDue(bootCritical = IsBootCriticalVerifyPath(relativePath), targetFile.Length, ref contentSampleIndex)
 							&& !FileContentMatches(sourcePath, entry.FullName, targetFile.Length, wholeFile: bootCritical))
 						{
 							// Full byte-compare only for boot-critical files + a 1-in-N sample (the rest passed on size).
@@ -196,6 +196,15 @@ public partial class MainWindow
 			catch (Exception ex) { mismatches++; AddSampleError(sampleMismatches, currentSource + " verify-source-enumerate -> " + ex.Message); }
 		}
 	}
+
+	/// <summary>
+	/// Does this file get a content compare, beyond its size? Boot-critical files always (whole file). Every file over the full-compare
+	/// threshold too, as three regions: there are few of them, they are the disk images, databases and archives where damage is most
+	/// likely and most costly, and a 1-in-N lottery over them left most of those unread. The rest follow the rotating 1-in-N sample;
+	/// <paramref name="sampleIndex"/> counts only those, so the rotation is not shifted by the files decided here.
+	/// </summary>
+	internal static bool ContentComparisonDue(bool bootCritical, long length, ref long sampleIndex) =>
+		bootCritical || length > ContentVerifyFullThreshold || sampleIndex++ % ContentVerifySampleEvery == 0;
 
 	// Files whose corruption would stop the clone from booting — always fully byte-verified, never just sampled.
 	private static bool IsBootCriticalVerifyPath(string relativePath)

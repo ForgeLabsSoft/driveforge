@@ -472,7 +472,7 @@ public partial class MainWindow
 			{
 				SetStage(L("StgVerifyCloned"), 74.0);
 				Log("Content verification (sampled): every file's presence + size is checked; boot-critical files plus a 1-in-8 sample of the rest are byte-compared against the VSS snapshot.");
-				Log("Sampled files <= 64 MB are compared in full; larger ones are spot-checked on their first/middle/last 4 MB.");
+				Log("Sampled files <= 64 MB are compared in full; every file larger than that is spot-checked on its first/middle/last 4 MB.");
 				// Re-point the live progress bar/ETA at the verification phase: total = bytes actually on the
 				// Windows partition, done resets to 0 so the timer shows verify GiB, speed and remaining time.
 				long verifyTotalBytes = 0;
