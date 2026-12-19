@@ -26,9 +26,29 @@ internal static class SourceModel
 		// Every .cs file directly in the app folder. The translation tables live one level down (Strings\UiStrings.<code>.cs):
 		// they are data, and the localization tests read them themselves. Found by glob so a new file is scanned by every
 		// rule from its first commit, with no list to forget to edit.
-		Directory.GetFiles(Path.Combine(Mw.RepoRoot, "DriveForge"), "*.cs")
+		Discover(Path.Combine(Mw.RepoRoot, "DriveForge"))
 			.OrderBy(f => f, StringComparer.Ordinal)
 			.ToArray();
+
+	/// <summary>
+	/// Every .cs file under the app folder, in sub-folders too, so a class moved into one is still scanned by every rule.
+	/// Left out: the translation tables (data, read by the localization tests) and build output.
+	/// </summary>
+	internal static IEnumerable<string> Discover(string folder) =>
+		Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
+			.Where(f => !f.Substring(folder.Length).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+				.Any(part => part is "Strings" or "obj" or "bin"));
+
+	/// <summary>
+	/// A method's identity: containing type, name and parameter types. Two overloads, or the same name in two classes,
+	/// are different methods; a rule that keys on the bare name lets one inherit what was granted to the other.
+	/// </summary>
+	internal static string Signature(BaseMethodDeclarationSyntax m)
+	{
+		string name = (m as MethodDeclarationSyntax)?.Identifier.Text ?? (m as ConstructorDeclarationSyntax)?.Identifier.Text ?? "<anonymous>";
+		string type = (m.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault())?.Identifier.Text ?? "<global>";
+		return $"{type}.{name}({string.Join(", ", m.ParameterList.Parameters.Select(p => p.Type?.ToString() ?? "?"))})";
+	}
 
 	private static List<(string File, SyntaxNode Root)> _parsed;
 

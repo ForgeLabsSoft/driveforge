@@ -18,7 +18,7 @@ public class LayoutTests
 	public void NoSourceFileOutgrowsTheCap()
 	{
 		string dir = Path.Combine(Mw.RepoRoot, "DriveForge");
-		var tooBig = Directory.GetFiles(dir, "*.cs")
+		var tooBig = SourceModel.Discover(dir)
 			.Select(f => (Name: Path.GetFileName(f), Lines: File.ReadLines(f).Count()))
 			.Where(x => x.Lines > MaxLines)
 			.Select(x => $"{x.Name} ({x.Lines} lines)")
@@ -81,8 +81,11 @@ public class LayoutTests
 	/// </summary>
 	private static readonly System.Collections.Generic.Dictionary<string, int> LongMethods = new()
 	{
-		["RawNtfsWriteClone"] = 248,
-		["ExportBootableVhdxCoreAsync"] = 230,
+		// Keyed by containing type, name and parameter types (SourceModel.Signature), so an overload or a same-named method
+		// elsewhere cannot inherit the allowance. The number is the exact current length: a method that has shrunk must have
+		// its number lowered here, which is what makes the list a ratchet that only goes down.
+		["MainWindow.RawNtfsWriteClone(char, string)"] = 248,
+		["MainWindow.ExportBootableVhdxCoreAsync(string, string, long)"] = 230,
 	};
 
 	[Fact]
@@ -94,13 +97,18 @@ public class LayoutTests
 		{
 			var span = m.Method.GetLocation().GetLineSpan();
 			int lines = span.EndLinePosition.Line - span.StartLinePosition.Line + 1;
-			lengths[m.Name] = Math.Max(lengths.GetValueOrDefault(m.Name), lines);
-			int allowed = LongMethods.GetValueOrDefault(m.Name, MaxMethodLines);
-			if (lines > allowed) problems.Add($"{m.Name} is {lines} lines, the limit for it is {allowed}");
+			string id = SourceModel.Signature(m.Method);
+			lengths[id] = Math.Max(lengths.GetValueOrDefault(id), lines);
+			int allowed = LongMethods.GetValueOrDefault(id, MaxMethodLines);
+			if (lines > allowed) problems.Add($"{id} is {lines} lines, the limit for it is {allowed}");
 		}
 		foreach (var entry in LongMethods)
-			if (lengths.GetValueOrDefault(entry.Key) <= MaxMethodLines)
-				problems.Add($"{entry.Key} is no longer over {MaxMethodLines} lines (or is gone): delete it from LongMethods");
+		{
+			int now = lengths.GetValueOrDefault(entry.Key);
+			if (now == 0) problems.Add($"{entry.Key} no longer exists under that signature: delete or correct its entry in LongMethods");
+			else if (now <= MaxMethodLines) problems.Add($"{entry.Key} is no longer over {MaxMethodLines} lines: delete it from LongMethods");
+			else if (now < entry.Value) problems.Add($"{entry.Key} is now {now} lines, below its allowance of {entry.Value}: lower the number to {now}");
+		}
 		Assert.True(problems.Count == 0, "Split the method, or remove the stale entry:\n  " + string.Join("\n  ", problems.Distinct()));
 	}
 
