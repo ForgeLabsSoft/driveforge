@@ -51,6 +51,12 @@ public partial class MainWindow
 	private static List<WimEntry> ListWimPaths(string dllPath, string wimPath, int image, Func<bool> stopped)
 	{
 		IntPtr library = NativeLibrary.Load(dllPath);
+		try { return ListWimPathsFrom(library, wimPath, image, stopped); }
+		finally { NativeLibrary.Free(library); }
+	}
+
+	private static List<WimEntry> ListWimPathsFrom(IntPtr library, string wimPath, int image, Func<bool> stopped)
+	{
 		T Function<T>(string name) where T : Delegate => Marshal.GetDelegateForFunctionPointer<T>(NativeLibrary.GetExport(library, name));
 		int code = Function<WimOpen>("wimlib_open_wim")(wimPath, 0, out IntPtr wim);
 		if (code != 0) throw new UserFacingException(string.Format(L("XtBadBackup"), code));
@@ -71,6 +77,21 @@ public partial class MainWindow
 			return entries;
 		}
 		finally { Function<WimFree>("wimlib_free")(wim); }
+	}
+
+	/// <summary>A folder that did not exist a moment ago: the name carries the second, and a counter when that is taken.
+	/// Whatever is already there is never written over.</summary>
+	private static string NewExtractFolder(string parent, DateTime when)
+	{
+		string baseName = Path.Combine(parent, "DriveForge-files-" + when.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture));
+		for (int n = 0; n < 1000; n++)
+		{
+			string candidate = n == 0 ? baseName : baseName + "-" + n;
+			if (Directory.Exists(candidate) || File.Exists(candidate)) continue;
+			Directory.CreateDirectory(candidate);
+			return candidate;
+		}
+		throw new IOException(baseName);
 	}
 
 	private static List<WimEntry> MatchingEntries(List<WimEntry> all, string text) =>
@@ -117,14 +138,14 @@ public partial class MainWindow
 		}
 		string dllPath = Path.Combine(Path.GetDirectoryName(wimlibPath)!, "libwim-15.dll");
 		List<WimEntry> all = await Task.Run(() => ListWimPaths(dllPath, wimPath, image, () => stopRequested));
+		if (stopRequested) return;
 		List<string>? wanted = ShowExtractDialog(all);
 		if (wanted == null) return;
 
 		using var folder = new Forms.FolderBrowserDialog { Description = L("XtPickFolder"), UseDescriptionForTitle = true };
 		if (folder.ShowDialog() != Forms.DialogResult.OK) return;
 		// A new folder every time, so nothing that is already there can be written over.
-		string destination = Path.Combine(folder.SelectedPath, "DriveForge-files-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
-		Directory.CreateDirectory(destination);
+		string destination = NewExtractFolder(folder.SelectedPath, DateTime.Now);
 		string listFile = Path.Combine(ElevatedTemp.Path, "driveforge-extract-" + Guid.NewGuid().ToString("N") + ".txt");
 		try
 		{

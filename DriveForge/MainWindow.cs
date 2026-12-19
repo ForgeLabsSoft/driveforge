@@ -123,6 +123,8 @@ public partial class MainWindow : Window, IComponentConnector
 
 	// True when launched by Task Scheduler for an unattended clone — suppresses all dialogs.
 	private bool headlessRun = false;
+	private string? _lastBackupPath;          // set only when a backup run made AND verified this file
+	private bool _lastBackupDegraded;         // that image is missing files DISM could not read
 	private bool _headlessFinished;   // set only by the run itself, just before it shuts the app down
 
 	private bool isBusy;

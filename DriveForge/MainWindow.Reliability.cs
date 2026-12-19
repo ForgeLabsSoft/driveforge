@@ -118,7 +118,7 @@ public partial class MainWindow
 		{
 			using Process me = Process.GetCurrentProcess();
 			Directory.CreateDirectory(folder);
-			File.WriteAllText(Path.Combine(folder, guid.ToString("N") + ".snapshot"), $"{me.Id}|{me.StartTime.Ticks}|{id}");
+			File.WriteAllText(Path.Combine(folder, guid.ToString("N") + ".snapshot"), $"{me.Id}|{me.StartTime.ToUniversalTime().Ticks}|{id}");
 		}
 		catch { /* no note means one snapshot that may need removing by hand, never a failed clone */ }
 	}
@@ -141,27 +141,40 @@ public partial class MainWindow
 				string[] part = File.ReadAllText(note).Split('|');
 				if (part.Length != 3 || !int.TryParse(part[0], out int pid) || !long.TryParse(part[1], out long ticks)
 					|| !Guid.TryParse(part[2], out _)) continue;
-				if (startTicksOf(pid) != ticks) stranded.Add(part[2]);
+				long? started = startTicksOf(pid);
+				// Null means the process is confirmed gone. One that cannot be asked (access denied) proves nothing,
+				// so its snapshot stays: a copy removed under a live clone would ruin it.
+				if (started != UnknownProcess && started != ticks) stranded.Add(part[2]);
 			}
 			catch { }
 		}
 		return stranded;
 	}
 
+	/// <summary>Returned when Windows will not say whether a process is running.</summary>
+	private const long UnknownProcess = -1;
+
+	/// <summary>UTC ticks, so a changed time zone cannot make a running process look like another one.</summary>
 	private static long? ProcessStartTicks(int pid)
 	{
-		try { using Process p = Process.GetProcessById(pid); return p.StartTime.Ticks; }
-		catch { return null; }
+		try { using Process p = Process.GetProcessById(pid); return p.StartTime.ToUniversalTime().Ticks; }
+		catch (ArgumentException) { return null; }          // no process has that number
+		catch (InvalidOperationException) { return null; }  // it ended while being asked
+		catch { return UnknownProcess; }
 	}
 
 	private async Task RemoveStrandedSnapshotsAsync()
 	{
 		if (!IsAdministrator()) return;
-		foreach (string id in StrandedSnapshots(SnapshotNoteFolder, ProcessStartTicks))
+		try
 		{
-			Log("A snapshot from a run that did not finish is still on this PC - removing it: " + id);
-			await DeleteShadowCopyAsync(id);
+			foreach (string id in StrandedSnapshots(SnapshotNoteFolder, ProcessStartTicks))
+			{
+				Log("A snapshot from a run that did not finish is still on this PC - removing it: " + id);
+				await DeleteShadowCopyAsync(id);
+			}
 		}
+		catch (Exception ex) { Log("Could not remove a snapshot left by an earlier run: " + ex.Message); }
 	}
 
 	// ---- damaged source -------------------------------------------------------------------------------------------

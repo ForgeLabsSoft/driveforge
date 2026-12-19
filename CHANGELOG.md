@@ -7,6 +7,8 @@ All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD
 A read-only command line, a tidier source tree and a round of fixes. No saved setting or file format is
 touched.
 ### Fixed
+- Scheduled backup is safer about what it deletes (found by an independent Codex review): old backups are removed only when this run made and verified a new complete image; files are matched by this computer's name, so two PCs on one share cannot thin each other; the new image is never a candidate, even if the clock was set back; half-written files younger than a day are left alone; nothing is removed after an incomplete (DISM) capture or inside a linked folder. A failed run now ends with a non-zero result in Task Scheduler, turning the schedule off reports an error if the task will not go, and unplugging a laptop no longer stops a running backup. Backups made by the first test builds (no computer name in the file name) are no longer touched by the clean-up.
+- A snapshot left by a cut-off run is removed only when its owner is confirmed gone (a process Windows will not describe is left alone), and a time-zone change no longer makes a live run look dead. Extracted files always go into a new folder, and the backup list no longer leaks a library reference per use.
 
 - **A scheduled run no longer shows a window that can be closed under it.** The window stays hidden, and a
   click on it cannot end the backup or clone half way.

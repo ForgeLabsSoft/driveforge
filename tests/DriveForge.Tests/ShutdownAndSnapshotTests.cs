@@ -69,7 +69,8 @@ public sealed class ShutdownAndSnapshotTests
 			File.WriteAllText(Path.Combine(folder, "c.snapshot"), "3|100|" + dead);
 			File.WriteAllText(Path.Combine(folder, "d.snapshot"), "3|100|'; Remove-Item C:\\ -Recurse; '");
 			File.WriteAllText(Path.Combine(folder, "e.snapshot"), "garbage");
-			Func<int, long?> started = pid => pid == 1 ? 100 : pid == 2 ? 999 : null;
+			File.WriteAllText(Path.Combine(folder, "f.snapshot"), "4|100|{" + Guid.NewGuid() + "}");   // its owner cannot be asked: stays
+			Func<int, long?> started = pid => pid == 1 ? 100 : pid == 2 ? 999 : pid == 4 ? -1 : null;   // -1: Windows would not say
 			var found = (List<string>)Mw.Method("StrandedSnapshots").Invoke(null, new object[] { folder, started })!;
 			found.Sort(StringComparer.Ordinal);
 			var expected = new List<string> { reused, dead };
@@ -78,7 +79,7 @@ public sealed class ShutdownAndSnapshotTests
 
 			Mw.Method("NoteSnapshot").Invoke(null, new object[] { folder, mine });
 			Mw.Method("ForgetSnapshot").Invoke(null, new object[] { folder, mine });
-			Assert.Equal(5, Directory.GetFiles(folder).Length);
+			Assert.Equal(6, Directory.GetFiles(folder).Length);
 		}
 		finally { Directory.Delete(folder, recursive: true); }
 	}

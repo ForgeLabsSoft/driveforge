@@ -22,28 +22,43 @@ public partial class MainWindow
 	private static readonly string OwnBackupExclusions = Environment.NewLine + string.Join(Environment.NewLine,
 		"DriveForge-backup-*.wim", "DriveForge-auto-*.wim", "*.wim.dfnew") + Environment.NewLine;
 
-	// Only names this feature writes are ever deleted. A backup made by hand, or renamed, is not one of them.
-	private static readonly Regex AutoBackupName = new(@"^DriveForge-auto-\d{8}-\d{6}\.wim(\.dfnew)?$", RegexOptions.IgnoreCase);
+	// Only names this feature writes are ever deleted, and only those carrying THIS computer's name: two PCs
+	// backing up to one share must not thin each other's files. A backup made by hand, or renamed, is not one of them.
+	private static string MachineTag(string? machine = null) => Regex.Replace(machine ?? Environment.MachineName, "[^A-Za-z0-9]", "");
 
-	private static string NewAutoBackupName(DateTime when) =>
-		"DriveForge-auto-" + when.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".wim";
+	private static Regex AutoBackupName(string machine) =>
+		new(@"^DriveForge-auto-" + Regex.Escape(MachineTag(machine)) + @"-[0-9]{8}-[0-9]{6}\.wim(\.dfnew)?$", RegexOptions.IgnoreCase);
 
-	/// <summary>Everything past the newest <paramref name="keep"/>, and the half-written files of runs cut off.</summary>
-	private static List<string> OldAutoBackups(string folder, int keep)
+	private static string NewAutoBackupName(DateTime when, string? machine = null) =>
+		"DriveForge-auto-" + MachineTag(machine) + "-" + when.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".wim";
+
+	/// <summary>
+	/// What may be deleted after a run that made <paramref name="current"/>: older images beyond the newest
+	/// <paramref name="keep"/> (the new one counts, and is never itself a candidate - a clock set back would
+	/// otherwise rank it oldest), and the half-written files of runs cut off more than a day ago.
+	/// </summary>
+	private static List<string> OldAutoBackups(string folder, int keep, string current, string machine, DateTime nowUtc)
 	{
-		List<string> mine = Directory.GetFiles(folder).Where(f => AutoBackupName.IsMatch(Path.GetFileName(f))).ToList();
-		return mine.Where(f => f.EndsWith(".wim", StringComparison.OrdinalIgnoreCase))
-			.OrderByDescending(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).Skip(Math.Max(1, keep))
-			.Concat(mine.Where(f => f.EndsWith(".dfnew", StringComparison.OrdinalIgnoreCase))).ToList();
+		Regex name = AutoBackupName(machine);
+		List<string> mine = Directory.GetFiles(folder).Where(f => name.IsMatch(Path.GetFileName(f))).ToList();
+		bool Current(string f) => string.Equals(Path.GetFullPath(f), Path.GetFullPath(current), StringComparison.OrdinalIgnoreCase);
+		return mine.Where(f => f.EndsWith(".wim", StringComparison.OrdinalIgnoreCase) && !Current(f))
+			.OrderByDescending(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).Skip(Math.Max(1, keep) - 1)
+			.Concat(mine.Where(f => f.EndsWith(".dfnew", StringComparison.OrdinalIgnoreCase) && File.GetLastWriteTimeUtc(f) < nowUtc.AddDays(-1))).ToList();
 	}
 
-	/// <summary>A run that happens at 02:00 is missed by a PC that was off: run it at the next chance instead.</summary>
+	/// <summary>
+	/// A run that happens at 02:00 is missed by a PC that was off: run it at the next chance instead. An unplugged
+	/// laptop is not allowed to cut a running backup short - an image stopped at 90% is worth nothing; whether a
+	/// run may START on battery stays at the Windows default, which is no.
+	/// </summary>
 	private static string WithCatchUp(string taskXml)
 	{
 		System.Xml.Linq.XElement task = System.Xml.Linq.XElement.Parse(taskXml);
 		System.Xml.Linq.XNamespace ns = task.Name.Namespace;
 		task.Element(ns + "Actions")!.AddBeforeSelf(new System.Xml.Linq.XElement(ns + "Settings",
-			new System.Xml.Linq.XElement(ns + "StartWhenAvailable", true)));
+			new System.Xml.Linq.XElement(ns + "StartWhenAvailable", true),
+			new System.Xml.Linq.XElement(ns + "StopIfGoingOnBatteries", false)));
 		return task.ToString();
 	}
 
@@ -111,7 +126,10 @@ public partial class MainWindow
 		{
 			if (when == 2)
 			{
-				await RunProcessAsync("schtasks.exe", "/Delete /TN " + QuoteArgument(AutoBackupTask) + " /F", allowFailure: true);
+				// An absent task is fine; one that is there and will not go must not be reported as removed.
+				bool there = true;
+				try { await RunProcessAsync("schtasks.exe", "/Query /TN " + QuoteArgument(AutoBackupTask)); } catch { there = false; }
+				if (there) await RunProcessAsync("schtasks.exe", "/Delete /TN " + QuoteArgument(AutoBackupTask) + " /F");
 				MessageBox.Show(L("SbkRemoved"), L("SbkTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
 				return;
 			}
@@ -144,36 +162,51 @@ public partial class MainWindow
 	}
 
 	/// <summary>The scheduled run: no dialogs, and the old backups go only once a new verified one is in place.</summary>
+	/// <summary>Task Scheduler shows this as "Last Run Result": 0 only when a verified, complete backup now exists.</summary>
+	private const int ExitBackupFailed = 1, ExitBackupIncomplete = 2;
+
 	private async Task RunHeadlessBackupAsync(string folder, int keep)
 	{
 		headlessRun = true;
 		Hide();   // nobody is meant to watch a scheduled run, and nobody can close what they cannot see
+		int exitCode = ExitBackupFailed;
 		try
 		{
-			long need = (long)(GetCurrentWindowsUsedBytes() * 0.6);
-			string path = Path.Combine(Path.GetFullPath(folder), NewAutoBackupName(DateTime.Now));
-			if (!Directory.Exists(folder)) Log("Scheduled backup: the folder is not there (is the drive connected?): " + folder);
-			else if (FreeSpaceOn(path) < need) Log("Scheduled backup: not enough free space, " + FormatBytes(need) + " are needed. Nothing was deleted.");
-			else
-			{
-				await BackupThisPcToImageAsync(path);
-				if (File.Exists(path))
-				{
-					foreach (string old in OldAutoBackups(Path.GetDirectoryName(path)!, keep))
-					{
-						Log("Scheduled backup: removing the old " + Path.GetFileName(old));
-						TryDeleteFile(old);
-					}
-					return;
-				}
-			}
-			SaveLogToDesktop();   // the only thing a failed unattended run can leave for someone to see
+			exitCode = await ScheduledBackupAsync(folder, keep);
+			if (exitCode != 0) SaveLogToDesktop();   // the only thing a failed unattended run can leave for someone to see
 		}
 		catch (Exception ex)
 		{
 			Log("Scheduled backup failed: " + ex.Message);
 			SaveLogToDesktop();
 		}
-		finally { _headlessFinished = true; Application.Current.Shutdown(); }
+		finally { _headlessFinished = true; Application.Current.Shutdown(exitCode); }
+	}
+
+	private async Task<int> ScheduledBackupAsync(string folder, int keep)
+	{
+		// Only a complete, absolute folder is accepted: "D:" alone means "the current folder on D", not its root.
+		if (!Path.IsPathFullyQualified(folder)) { Log("Scheduled backup: the folder is not a full path: " + folder); return ExitBackupFailed; }
+		folder = Path.GetFullPath(folder);
+		long need = (long)(GetCurrentWindowsUsedBytes() * 0.6);
+		string path = Path.Combine(folder, NewAutoBackupName(DateTime.Now));
+		if (!Directory.Exists(folder)) { Log("Scheduled backup: the folder is not there (is the drive connected?): " + folder); return ExitBackupFailed; }
+		if (File.Exists(path)) { Log("Scheduled backup: " + Path.GetFileName(path) + " already exists (was the clock set back?). Nothing was changed."); return ExitBackupFailed; }
+		if (FreeSpaceOn(path) < need) { Log("Scheduled backup: not enough free space, " + FormatBytes(need) + " are needed. Nothing was deleted."); return ExitBackupFailed; }
+
+		await BackupThisPcToImageAsync(path);
+		// File.Exists is not proof: only a run that made AND verified this very file says so.
+		if (!string.Equals(_lastBackupPath, path, StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
+		{ Log("Scheduled backup: no verified image was made. Nothing was deleted."); return ExitBackupFailed; }
+		if (_lastBackupDegraded)
+		{ Log("Scheduled backup: the image is missing files that could not be read, so no older backup was removed."); return ExitBackupIncomplete; }
+		if (new DirectoryInfo(folder).Attributes.HasFlag(FileAttributes.ReparsePoint))
+		{ Log("Scheduled backup: the folder is a link to another place, so no older backup was removed."); return 0; }
+		foreach (string old in OldAutoBackups(folder, keep, path, Environment.MachineName, DateTime.UtcNow))
+		{
+			Log("Scheduled backup: removing the old " + Path.GetFileName(old));
+			TryDeleteFile(old);
+		}
+		return 0;
 	}
 }
