@@ -961,8 +961,7 @@ public partial class MainWindow
 	// task (SbRestoreT) - NOT via the ModeBox item of that name, which no user can see.
 	private async Task BackupThisPcToImageAsync(string? unattendedPath = null)
 	{
-		_lastBackupPath = null;
-		_lastBackupDegraded = false;
+		_lastBackup = null;
 		if (!IsAdministrator())
 		{
 			Tell(L("Mb011"), MessageBoxImage.Exclamation);
@@ -1071,8 +1070,7 @@ public partial class MainWindow
 			if (ok)
 			{
 				SetLastReport(outPath);
-				_lastBackupPath = outPath;               // the one word a scheduled run trusts: THIS run made and verified it
-				_lastBackupDegraded = usedDismFallback;  // ...and whether DISM skipped files that could not be read
+				_lastBackup = new BackupOutcome(outPath, usedDismFallback);   // the one word a scheduled run trusts: THIS run made and verified it, and whether DISM skipped files it could not read
 				if (usedDismFallback) Tell(L("MbBackupDismSkipped"), MessageBoxImage.Warning);   // AV blocked wimlib -> DISM skipped unreadable files -> image may be missing files
 				Tell(string.Format(L("MbBackupCreated"), outPath, FormatBytes(new FileInfo(outPath).Length)), MessageBoxImage.Information);
 				// NotifyOperationDone armed the offer; it waits for this dialog to close. Asking again here is

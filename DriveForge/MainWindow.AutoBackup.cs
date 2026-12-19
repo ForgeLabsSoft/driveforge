@@ -195,10 +195,11 @@ public partial class MainWindow
 		if (FreeSpaceOn(path) < need) { Log("Scheduled backup: not enough free space, " + FormatBytes(need) + " are needed. Nothing was deleted."); return ExitBackupFailed; }
 
 		await BackupThisPcToImageAsync(path);
-		// File.Exists is not proof: only a run that made AND verified this very file says so.
-		if (!string.Equals(_lastBackupPath, path, StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
+		// File.Exists is not proof: only a run that made AND verified this very file says so (BackupOutcome.Judge).
+		BackupTrust trust = BackupOutcome.Judge(_lastBackup, path, File.Exists(path));
+		if (trust == BackupTrust.NoVerifiedImage)
 		{ Log("Scheduled backup: no verified image was made. Nothing was deleted."); return ExitBackupFailed; }
-		if (_lastBackupDegraded)
+		if (trust == BackupTrust.Incomplete)
 		{ Log("Scheduled backup: the image is missing files that could not be read, so no older backup was removed."); return ExitBackupIncomplete; }
 		if (new DirectoryInfo(folder).Attributes.HasFlag(FileAttributes.ReparsePoint))
 		{ Log("Scheduled backup: the folder is a link to another place, so no older backup was removed."); return 0; }
