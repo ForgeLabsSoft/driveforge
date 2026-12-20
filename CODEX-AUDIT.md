@@ -323,7 +323,7 @@ Left, with reasons:
 |---|---|---|
 | b01 #17 | A damaged volume size disables the MFT run clamp, so a huge run count takes very long | Not changed: the clamp is off on purpose when the boot sector cannot be trusted, which is the case recovery exists for; Stop works throughout |
 | b10 #13 | Boot-sector geometry can force a very large allocation | Fixed in the raw NTFS clone: `TryReadNtfsGeometry` refuses a sector that is not 512-4096 bytes and a power of two, a cluster that is not a power of two or is over 2 MiB, and falls back to 1 KiB for an odd record size (no int wrap) |
-| b11 #9/#10, b12 #12 | Unbounded process output, progress overflow, a forged DISM index | Open |
+| b11 #9/#10, b12 #12 | Unbounded process output, progress overflow, a forged DISM index | Fixed: captured output stops at 8M characters with one note (`AppendCapturedLine`), at most 5,000 lines wait for the window (`QueueProcessLine`, which also no longer lets a parse error reach the dispatcher), the ETA is clamped to 99 days (`EstimateSpan`), and a DISM `Index` that does not fit an int is skipped (`int.TryParse`) |
 
 ### Round 7, group "recovery accuracy"
 

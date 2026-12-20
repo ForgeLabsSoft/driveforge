@@ -2086,7 +2086,7 @@ public partial class MainWindow : Window, IComponentConnector
 			Match match = Regex.Match(input, "^\\s*Index\\s*:\\s*(\\d+)", RegexOptions.IgnoreCase);
 			if (match.Success)
 			{
-				num = int.Parse(match.Groups[1].Value);
+				num = int.TryParse(match.Groups[1].Value, out int parsedIndex) ? parsedIndex : 0;   // "Index : 99999999999" is not an index: skipped, not an OverflowException
 				continue;
 			}
 			Match match2 = Regex.Match(input, "^\\s*Name\\s*:\\s*(.+)", RegexOptions.IgnoreCase);

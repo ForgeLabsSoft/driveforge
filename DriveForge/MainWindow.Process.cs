@@ -132,13 +132,8 @@ public partial class MainWindow
 			}
 			else
 			{
-				lock (output) output.AppendLine(e.Data);   // stdout and stderr arrive on two different pool threads
-				((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
-				{
-					lastProcessOutputUtc = DateTime.UtcNow;
-					TrackProgressFromOutput(e.Data);
-					LogProcessLine(e.Data);
-				});
+				AppendCapturedLine(output, e.Data);   // stdout and stderr arrive on two different pool threads
+				QueueProcessLine(e.Data);
 			}
 		};
 		process.ErrorDataReceived += delegate(object _, DataReceivedEventArgs e)
@@ -150,13 +145,8 @@ public partial class MainWindow
 			}
 			else
 			{
-				lock (output) output.AppendLine(e.Data);   // stdout and stderr arrive on two different pool threads
-				((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
-				{
-					lastProcessOutputUtc = DateTime.UtcNow;
-					TrackProgressFromOutput(e.Data);
-					LogProcessLine(e.Data);
-				});
+				AppendCapturedLine(output, e.Data);   // stdout and stderr arrive on two different pool threads
+				QueueProcessLine(e.Data);
 			}
 		};
 		process.Exited += delegate
@@ -235,13 +225,8 @@ public partial class MainWindow
 			}
 			else
 			{
-				lock (output) output.AppendLine(e.Data);   // stdout and stderr arrive on two different pool threads
-				((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
-				{
-					lastProcessOutputUtc = DateTime.UtcNow;
-					TrackProgressFromOutput(e.Data);
-					LogProcessLine(e.Data);
-				});
+				AppendCapturedLine(output, e.Data);   // stdout and stderr arrive on two different pool threads
+				QueueProcessLine(e.Data);
 			}
 		};
 		process.ErrorDataReceived += delegate(object _, DataReceivedEventArgs e)
@@ -253,13 +238,8 @@ public partial class MainWindow
 			}
 			else
 			{
-				lock (output) output.AppendLine(e.Data);   // stdout and stderr arrive on two different pool threads
-				((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
-				{
-					lastProcessOutputUtc = DateTime.UtcNow;
-					TrackProgressFromOutput(e.Data);
-					LogProcessLine(e.Data);
-				});
+				AppendCapturedLine(output, e.Data);   // stdout and stderr arrive on two different pool threads
+				QueueProcessLine(e.Data);
 			}
 		};
 		process.Exited += delegate
@@ -626,12 +606,12 @@ public partial class MainWindow
 			if (progressSpeedMb > 0.5 && totalBeforeBar > currentGiB && percent < 99.95)
 			{
 				double remainingSeconds = (totalBeforeBar - currentGiB) * 1024.0 / progressSpeedMb;
-				remaining = FormatDuration(TimeSpan.FromSeconds(Math.Max(0.0, remainingSeconds)));
+				remaining = FormatDuration(EstimateSpan(remainingSeconds));
 			}
 			else if (barSlope > 0.0 && percent < 99.0)
 			{
 				double remainingSeconds = (100.0 - percent) / barSlope;
-				remaining = FormatDuration(TimeSpan.FromSeconds(Math.Max(0.0, remainingSeconds)));
+				remaining = FormatDuration(EstimateSpan(remainingSeconds));
 			}
 		}
 
@@ -701,6 +681,49 @@ public partial class MainWindow
 		// Keep a quiet liveness mark in the log only — do not overwrite the on-screen status with a scary sentence.
 		Log("Working…");
 	}
+
+	// What a child process prints is kept for the caller to read when it ends, and each line is also handed to the
+	// window. Neither may grow without limit: a tool that prints ten million error lines used to be held in full
+	// (gigabytes of text, plus one queued window callback per line) while it was still writing to a disk. The text
+	// kept stops at 8M characters with a note, and at most 5,000 lines wait for the window at once; the rest are
+	// still in the process's own output, not lost to the disk operation.
+	private const int MaxCapturedOutputChars = 8 * 1024 * 1024;
+	private const int MaxPendingProcessLines = 5000;
+	private const string CapturedOutputCutNote = "[... further output was not kept ...]";
+	private int _pendingProcessLines;
+
+	private static void AppendCapturedLine(StringBuilder output, string line)
+	{
+		lock (output)   // stdout and stderr call this from two pool threads
+		{
+			if (output.Length < MaxCapturedOutputChars) { output.AppendLine(line); return; }
+			int n = CapturedOutputCutNote.Length;
+			bool noted = output.Length >= n + 2;
+			for (int i = 0; noted && i < n; i++) if (output[output.Length - 2 - n + i] != CapturedOutputCutNote[i]) noted = false;
+			if (!noted) output.AppendLine(CapturedOutputCutNote);
+		}
+	}
+
+	private void QueueProcessLine(string data)
+	{
+		if (System.Threading.Interlocked.Increment(ref _pendingProcessLines) > MaxPendingProcessLines)
+		{
+			System.Threading.Interlocked.Decrement(ref _pendingProcessLines);
+			return;
+		}
+		((DispatcherObject)this).Dispatcher.BeginInvoke((Action)delegate
+		{
+			System.Threading.Interlocked.Decrement(ref _pendingProcessLines);
+			lastProcessOutputUtc = DateTime.UtcNow;
+			try { TrackProgressFromOutput(data); } catch { }   // a line that cannot be understood must not take the window down
+			LogProcessLine(data);
+		});
+	}
+
+	// Seconds from an estimate that can be absurd (a total read from a child's output as 10^16 GiB): clamped to
+	// 99 days, so TimeSpan.FromSeconds cannot throw and an unknown or NaN estimate reads as zero.
+	private static TimeSpan EstimateSpan(double seconds)
+		=> TimeSpan.FromSeconds(double.IsNaN(seconds) ? 0.0 : Math.Min(Math.Max(0.0, seconds), 99 * 86400.0));
 
 	private async Task<IReadOnlyList<(int Pid, DateTime Start)>> GetProcessTreeIdsAsync(int rootPid)
 		=> await Task.Run(() => BuildProcessTree(rootPid));

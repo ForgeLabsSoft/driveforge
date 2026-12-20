@@ -1405,3 +1405,50 @@ public class PauseProcessTreeTests
 		Assert.Contains("isPaused && _pausedTree != null ? _pausedTree", main);
 	}
 }
+
+public class ProcessOutputBoundsTests
+{
+	/// <summary>
+	/// A child process that prints without end must not be able to exhaust memory while it is still writing to a
+	/// disk: the text kept for the caller is capped, with one note saying so; the queue of lines waiting for the
+	/// window is capped; an absurd ETA is clamped instead of throwing; an index too big for an int is skipped.
+	/// </summary>
+	[Fact]
+	public void CapturedOutputStopsGrowingAndSaysSoOnce()
+	{
+		var sb = new System.Text.StringBuilder();
+		string line = new string('x', 999);
+		var add = Mw.Method("AppendCapturedLine");
+		for (int i = 0; i < 9000; i++) add.Invoke(null, new object[] { sb, line });   // ~9 M characters offered
+		int cap = (int)Mw.Field("MaxCapturedOutputChars")!;
+		Assert.True(sb.Length < cap + 2000, "the kept text must stop at the cap, not grow with the input: " + sb.Length);
+		string text = sb.ToString();
+		Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, @"\[\.\.\. further output was not kept \.\.\.\]"));
+		Assert.EndsWith("not kept ...]" + Environment.NewLine, text);
+		// A short capture is untouched.
+		var small = new System.Text.StringBuilder();
+		add.Invoke(null, new object[] { small, "hello" });
+		Assert.Equal("hello" + Environment.NewLine, small.ToString());
+	}
+
+	[Fact]
+	public void AnAbsurdEstimateIsClampedAndTheOtherBoundsArePinned()
+	{
+		var span = Mw.Method("EstimateSpan");
+		TimeSpan T(double s) => (TimeSpan)span.Invoke(null, new object[] { s })!;
+		Assert.Equal(TimeSpan.Zero, T(-5));
+		Assert.Equal(TimeSpan.Zero, T(double.NaN));
+		Assert.Equal(TimeSpan.FromSeconds(90), T(90));
+		Assert.Equal(TimeSpan.FromDays(99), T(2e16));
+		Assert.Equal(TimeSpan.FromDays(99), T(double.PositiveInfinity));
+
+		string root = System.IO.Path.Combine(Mw.RepoRoot, "DriveForge");
+		string proc = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "MainWindow.Process.cs"));
+		Assert.Contains("Interlocked.Increment(ref _pendingProcessLines) > MaxPendingProcessLines", proc);
+		Assert.DoesNotContain("lock (output) output.AppendLine", proc);
+		Assert.DoesNotContain("TimeSpan.FromSeconds(Math.Max(0.0, remainingSeconds))", proc);
+		string main = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "MainWindow.cs"));
+		Assert.Contains("int.TryParse(match.Groups[1].Value, out int parsedIndex)", main);
+		Assert.DoesNotContain("num = int.Parse(match.Groups[1].Value)", main);
+	}
+}
