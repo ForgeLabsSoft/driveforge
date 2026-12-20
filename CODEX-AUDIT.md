@@ -367,7 +367,7 @@ Left, with reasons:
 | Report | Finding | State |
 |---|---|---|
 | b11 #12 | A second process overwrites `activeProcess`, so Stop kills only the newer one | Not changed: operations run one process at a time; no path starts two at once |
-| b12 #14 | Pause enumerates a process tree asynchronously and may suspend a reused process ID | Open: needs the start time of each process to be compared |
+| b12 #14 | Pause enumerates a process tree asynchronously and may suspend a reused process ID | Fixed: the tree is built with each process's start time (`BuildProcessTree`); a "child" older than its parent, or one whose start time cannot be read, is left out; Pause records what it froze and Resume thaws exactly that, and both re-check the start time (`IsSameProcess`) before touching a process. A number reused in the microseconds between that check and the suspend call is still possible |
 
 ### Round 7, group "disk or letter reused between confirmation and write"
 

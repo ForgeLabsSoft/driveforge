@@ -127,6 +127,7 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private volatile bool stopRequested; // polled in worker-thread hot loops; volatile so Stop is always observed
 
+	private IReadOnlyList<(int Pid, DateTime Start)>? _pausedTree;   // what Pause froze, with start times; null when nothing is frozen
 	private volatile bool isPaused; // polled in worker-thread hot loops; volatile so Pause is always observed
 
 	/// <summary>
@@ -1524,13 +1525,15 @@ public partial class MainWindow : Window, IComponentConnector
 		}
 		try
 		{
-			IReadOnlyList<int> ids = await GetProcessTreeIdsAsync(process!.Id);   // alive (above) implies non-null
+			// Resume thaws exactly what Pause froze (with the start times it recorded), not a fresh look at the tree.
+			IReadOnlyList<(int Pid, DateTime Start)> ids = isPaused && _pausedTree != null ? _pausedTree : await GetProcessTreeIdsAsync(process!.Id);   // alive (above) implies non-null
 			if (!isPaused)
 			{
-				foreach (int id in ids)
+				foreach (var (id, start) in ids)
 				{
-					SuspendProcessById(id);
+					SuspendProcessById(id, start);
 				}
+				_pausedTree = ids;
 				isPaused = true;
 				operationStopwatch.Stop();
 				PauseButton.Content = L("BtnResume");
@@ -1541,10 +1544,11 @@ public partial class MainWindow : Window, IComponentConnector
 			}
 			else
 			{
-				foreach (int id in ids)
+				foreach (var (id, start) in ids)
 				{
-					ResumeProcessById(id);
+					ResumeProcessById(id, start);
 				}
+				_pausedTree = null;
 				isPaused = false;
 				operationStopwatch.Start();
 				lastProcessOutputUtc = DateTime.UtcNow;   // resume: restart the stall clock, or the watchdog fires on the paused gap

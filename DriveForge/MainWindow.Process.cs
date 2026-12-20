@@ -702,37 +702,45 @@ public partial class MainWindow
 		Log("Working…");
 	}
 
-	private async Task<IReadOnlyList<int>> GetProcessTreeIdsAsync(int rootPid)
+	private async Task<IReadOnlyList<(int Pid, DateTime Start)>> GetProcessTreeIdsAsync(int rootPid)
+		=> await Task.Run(() => BuildProcessTree(rootPid));
+
+	// The processes under rootPid, each with the time it started. A process's recorded parent is only a number, and
+	// Windows reuses numbers: a stranger whose old parent died and whose parent's number now belongs to our tool
+	// would be listed as its child and suspended with it. A real child cannot be older than its parent, so one that
+	// is, or whose start time cannot be read, is left out. The start time also travels with the entry, so Pause and
+	// Resume can both check they are still talking to the same process.
+	private static IReadOnlyList<(int Pid, DateTime Start)> BuildProcessTree(int rootPid)
 	{
-		return await Task.Run(() =>
+		var all = new Dictionary<int, (int Parent, DateTime Start)>();
+		foreach (Process process in Process.GetProcesses())
 		{
-			Dictionary<int, List<int>> children = Process.GetProcesses().Select(process =>
+			using (process)
 			{
-				try
-				{
-					return new { process.Id, ParentId = GetParentProcessId(process.Id) };
-				}
-				catch
-				{
-					return new { process.Id, ParentId = 0 };
-				}
-			}).Where(item => item.ParentId > 0).GroupBy(item => item.ParentId).ToDictionary(group => group.Key, group => group.Select(item => item.Id).ToList());
-			List<int> ids = new List<int>();
-			void AddTree(int pid)
-			{
-				if (ids.Contains(pid)) return;   // a reused PID can make the parent links circular
-				ids.Add(pid);
-				if (children.TryGetValue(pid, out List<int>? childIds))
-				{
-					foreach (int child in childIds)
-					{
-						AddTree(child);
-					}
-				}
+				try { all[process.Id] = (GetParentProcessId(process.Id), process.StartTime.ToUniversalTime()); }
+				catch { }   // gone already, or not ours to read: it cannot be shown to belong to the tree
 			}
-			AddTree(rootPid);
-			return (IReadOnlyList<int>)ids;
-		});
+		}
+		var children = all.Where(kv => kv.Value.Parent > 0).GroupBy(kv => kv.Value.Parent)
+			.ToDictionary(g => g.Key, g => g.Select(kv => kv.Key).ToList());
+		var ids = new List<(int Pid, DateTime Start)>();
+		var seen = new HashSet<int>();
+		void AddTree(int pid)
+		{
+			if (!seen.Add(pid)) return;   // a reused PID can make the parent links circular
+			ids.Add((pid, all[pid].Start));
+			if (children.TryGetValue(pid, out List<int>? kids))
+				foreach (int child in kids)
+					if (all[child].Start >= all[pid].Start) AddTree(child);
+		}
+		if (all.ContainsKey(rootPid)) AddTree(rootPid);
+		return ids;
+	}
+
+	private static bool IsSameProcess(int pid, DateTime startUtc)
+	{
+		try { using Process p = Process.GetProcessById(pid); return p.StartTime.ToUniversalTime() == startUtc; }
+		catch { return false; }
 	}
 
 	private static int GetParentProcessId(int pid)
@@ -748,8 +756,9 @@ public partial class MainWindow
 		return status == 0 ? info.InheritedFromUniqueProcessId.ToInt32() : 0;
 	}
 
-	private static void SuspendProcessById(int pid)
+	private static void SuspendProcessById(int pid, DateTime startUtc)
 	{
+		if (!IsSameProcess(pid, startUtc)) return;   // the number now belongs to another process: not ours to freeze
 		using SafeProcessHandle handle = OpenProcess(ProcessSuspendResume, false, pid);
 		if (!handle.IsInvalid)
 		{
@@ -757,8 +766,9 @@ public partial class MainWindow
 		}
 	}
 
-	private static void ResumeProcessById(int pid)
+	private static void ResumeProcessById(int pid, DateTime startUtc)
 	{
+		if (!IsSameProcess(pid, startUtc)) return;   // the process we froze is gone and its number reused: do not thaw a stranger
 		using SafeProcessHandle handle = OpenProcess(ProcessSuspendResume, false, pid);
 		if (!handle.IsInvalid)
 		{

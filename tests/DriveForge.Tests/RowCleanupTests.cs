@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -1357,5 +1358,50 @@ public class ShredAncestorLinkTests
 		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "NtfsRawClone.cs"));
 		Assert.Contains("if (!PrepareParentDir(root + rd + nm, root, stats)) break;", src);
 		Assert.Contains("_linkDirCache.Clear();\n\t\t\tif (node.CreatedUtc", src.Replace("\r\n", "\n"));
+	}
+}
+
+public class PauseProcessTreeTests
+{
+	private static IReadOnlyList<(int Pid, DateTime Start)> Tree(int pid) =>
+		((IReadOnlyList<(int Pid, DateTime Start)>)Mw.Method("BuildProcessTree").Invoke(null, new object[] { pid })!);
+
+	/// <summary>
+	/// Pause freezes a process tree found through parent-process numbers, and Windows reuses numbers. The tree
+	/// therefore carries each process's start time: a "child" older than its parent is a reused number and is
+	/// left out, and Pause and Resume both check the start time before touching a process.
+	/// </summary>
+	[Fact]
+	public void TheTreeCarriesStartTimesAndNoChildIsOlderThanItsParent()
+	{
+		var me = System.Diagnostics.Process.GetCurrentProcess();
+		var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c ping -n 6 127.0.0.1 >nul") { CreateNoWindow = true, UseShellExecute = false };
+		using var child = System.Diagnostics.Process.Start(psi)!;
+		try
+		{
+			IReadOnlyList<(int Pid, DateTime Start)> tree = Tree(me.Id);
+			for (int i = 0; i < 40 && tree.Count < 3; i++) { System.Threading.Thread.Sleep(100); tree = Tree(me.Id); }
+			Assert.Equal(me.Id, tree[0].Pid);
+			Assert.Equal(me.StartTime.ToUniversalTime(), tree[0].Start);
+			Assert.Contains(tree, t => t.Pid == child.Id && t.Start == child.StartTime.ToUniversalTime());
+			Assert.All(tree, t => Assert.True(t.Start >= tree[0].Start));
+		}
+		finally { try { child.Kill(true); } catch { } }
+	}
+
+	[Fact]
+	public void AProcessIsOnlyTouchedWhileItIsTheSameOneThatWasRecorded()
+	{
+		var me = System.Diagnostics.Process.GetCurrentProcess();
+		bool Same(int pid, DateTime t) => (bool)Mw.Method("IsSameProcess").Invoke(null, new object[] { pid, t })!;
+		Assert.True(Same(me.Id, me.StartTime.ToUniversalTime()));
+		Assert.False(Same(me.Id, me.StartTime.ToUniversalTime().AddSeconds(1)));   // same number, different process
+		Assert.False(Same(int.MaxValue - 7, me.StartTime.ToUniversalTime()));      // no such process
+
+		string proc = System.IO.File.ReadAllText(System.IO.Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.Process.cs"));
+		Assert.Contains("if (!IsSameProcess(pid, startUtc)) return;", proc);
+		string main = System.IO.File.ReadAllText(System.IO.Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		Assert.Contains("_pausedTree = ids;", main);
+		Assert.Contains("isPaused && _pausedTree != null ? _pausedTree", main);
 	}
 }
