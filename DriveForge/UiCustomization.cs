@@ -372,6 +372,7 @@ public partial class MainWindow
 		}
 		Set(FindName("HelpButton") as System.Windows.DependencyObject, "A11yHelp");
 		Set(FindName("SettingsButton") as System.Windows.DependencyObject, "SbSettingsT");
+		Set(FindName("NavWindowsSetup") as System.Windows.DependencyObject, "SbSetupT");
 		Set(FindName("NavCreate") as System.Windows.DependencyObject, "SbCreateT");
 		Set(FindName("NavClonePortable") as System.Windows.DependencyObject, "SbClonePT");
 		Set(FindName("NavCloneInternal") as System.Windows.DependencyObject, "SbCloneIT");

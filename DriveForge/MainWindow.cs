@@ -75,6 +75,8 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private const int ModeWriteIsoImage = 5;
 
+	private const int ModeWindowsSetupUsb = 6;
+
 	private const int ToolHealth = 0;
 
 	private const int ToolSpeed = 1;
@@ -273,6 +275,7 @@ public partial class MainWindow : Window, IComponentConnector
 		ModeBox.Items.Add("Clone This PC → internal disk (normal Windows install)");
 		ModeBox.Items.Add("Back up this PC to an image file (.wim)");
 		ModeBox.Items.Add("Create bootable USB from an ISO image (Linux / other)");
+		ModeBox.Items.Add("Windows Setup USB: check an ISO and a stick (nothing is written)");
 		// Open on "Create Windows USB": it is the first task in the sidebar, the one most people arrive for, and the
 		// only one that touches nothing until a file is chosen. Landing on a clone task instead put a destructive
 		// operation - "the selected disk will be formatted" - under the cursor before the user had asked for it.
@@ -1370,6 +1373,7 @@ public partial class MainWindow : Window, IComponentConnector
 			: ModeBox.SelectedIndex == ModeCloneInternal ? L("TaskTitleCloneInternal")
 			: ModeBox.SelectedIndex == ModeBackupImage ? L("TaskTitleBackup")
 			: ModeBox.SelectedIndex == ModeWriteIsoImage ? L("TaskTitleIsoWrite")
+			: ModeBox.SelectedIndex == ModeWindowsSetupUsb ? L("TaskTitleSetup")
 			: L("TaskTitleRestore");
 
 	private void ModeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1381,14 +1385,15 @@ public partial class MainWindow : Window, IComponentConnector
 			bool restoreMode = ModeBox.SelectedIndex == ModeRestoreSavedClone;
 			bool backupMode = ModeBox.SelectedIndex == ModeBackupImage;
 			bool isoWriteMode = ModeBox.SelectedIndex == ModeWriteIsoImage;
+			bool setupMode = ModeBox.SelectedIndex == ModeWindowsSetupUsb;
 
-			SourceHelpText.Text = isoWriteMode ? L("DescIsoWrite")
+			SourceHelpText.Text = setupMode ? L("DescSetup") : isoWriteMode ? L("DescIsoWrite")
 				: backupMode ? L("DescBackup") : cloneMode ? L("DescClone") : restoreMode ? L("DescRestore") : L("DescInstall");
 			// Section 2 heading reflects what the source actually is for the current task.
 			Step2Title.Text = isoWriteMode ? L("Step2IsoImage") : restoreMode ? L("Step2ImageFile") : L("Step2Title");
 
 			// Browse for a file only when a file is the source: ISO install, restore, or writing an ISO image.
-			SourceFileRow.Visibility = (installMode || restoreMode || isoWriteMode) ? Visibility.Visible : Visibility.Collapsed;
+			SourceFileRow.Visibility = (installMode || restoreMode || isoWriteMode || setupMode) ? Visibility.Visible : Visibility.Collapsed;
 			EditionLabel.Visibility = installMode ? Visibility.Visible : Visibility.Collapsed;
 			EditionBox.Visibility = installMode ? Visibility.Visible : Visibility.Collapsed;
 			EditionLabel.IsEnabled = installMode;
@@ -1463,7 +1468,7 @@ public partial class MainWindow : Window, IComponentConnector
 
 			BootModeText.Text = L("BootModeText");
 
-			StartButton.Content = isoWriteMode ? L("StartWriteIso") : backupMode ? L("StartBackup") : cloneMode ? L("StartClone") : restoreMode ? L("StartRestore") : L("StartInstall");
+			StartButton.Content = setupMode ? L("StartSetup") : isoWriteMode ? L("StartWriteIso") : backupMode ? L("StartBackup") : cloneMode ? L("StartClone") : restoreMode ? L("StartRestore") : L("StartInstall");
 
 			// Always "", and the assignment is still needed for that: switching away from Restore has to clear
 			// the path shown here before `sourcePath = null` below drops the file it pointed at, or the box keeps
@@ -1478,6 +1483,7 @@ public partial class MainWindow : Window, IComponentConnector
 			sourcePath = null;
 			EditionBox.Items.Clear();
 			CreateKitButton.Visibility = Visibility.Collapsed;
+			ShowSetupControls(setupMode);
 			Log("Mode selected: " + ModeBox.SelectedItem);
 			// Keep the sidebar highlight in sync with the selected task (covers settings-restored task too).
 			if (NavCreate != null)
@@ -1487,6 +1493,7 @@ public partial class MainWindow : Window, IComponentConnector
 					: i == ModeCloneInternal ? NavCloneInternal
 					: i == ModeBackupImage ? NavBackup
 					: i == ModeRestoreSavedClone ? NavRestore
+					: i == ModeWindowsSetupUsb ? NavWindowsSetup
 					: i == ModeWriteIsoImage ? NavLinux
 					: NavClonePortable);
 			}
@@ -1677,6 +1684,7 @@ public partial class MainWindow : Window, IComponentConnector
 			sourcePath = openFileDialog.FileName;
 			SourcePathBox.Text = sourcePath;
 			Log("Source selected: " + sourcePath);
+			ClearSetupResult();
 			UpdateStartReadiness();
 			if (ModeBox.SelectedIndex == ModeInstallFromImage)
 			{
@@ -1814,6 +1822,7 @@ public partial class MainWindow : Window, IComponentConnector
 			try { DiagDiskBox.SelectedItem = DiskBox.SelectedItem; }
 			finally { _syncingDisk = false; }
 		}
+		ClearSetupResult();   // a Setup USB answer was for the stick that was selected when it was asked
 		UpdateDiskSummary();
 		UpdateDriveToolOverview();
 		UpdateDriveVerdict();
@@ -1838,7 +1847,7 @@ public partial class MainWindow : Window, IComponentConnector
 		// The "slow for Windows To Go" warning only applies to portable use. For a normal internal install
 		// (or non-clone modes) the drive runs like any system disk, so don't show the WTG speed warning.
 		// Writing a disk image (Linux, rescue tools) never runs Windows from the stick either, so it gets no speed warning.
-		bool slow = NeedsStrongPerformanceWarning(disk) && ModeBox.SelectedIndex != ModeCloneInternal && ModeBox.SelectedIndex != ModeWriteIsoImage;
+		bool slow = NeedsStrongPerformanceWarning(disk) && ModeBox.SelectedIndex != ModeCloneInternal && ModeBox.SelectedIndex != ModeWriteIsoImage && ModeBox.SelectedIndex != ModeWindowsSetupUsb;
 		Color green = Color.FromRgb(22, 163, 74);
 		Color amber = Color.FromRgb(180, 120, 10);
 		Color red = Color.FromRgb(180, 40, 40);
@@ -1886,7 +1895,11 @@ public partial class MainWindow : Window, IComponentConnector
 		if (_toolsView || (LeftPanelScroll != null && LeftPanelScroll.Visibility != Visibility.Visible))
 		{ StartHintText.Visibility = Visibility.Collapsed; return; }
 		string hint = "";
-		if (!IsAdministrator())
+		if (ModeBox.SelectedIndex == ModeWindowsSetupUsb)
+		{
+			hint = L("HintSetupSoon"); // phase 1 only checks: this task never starts a write
+		}
+		else if (!IsAdministrator())
 		{
 			hint = L("HintAdmin");
 		}
@@ -1922,6 +1935,8 @@ public partial class MainWindow : Window, IComponentConnector
 		_startInProgress = true;
 		try
 		{
+		// Setup USB is check-only in this version: nothing below may run for it, however Start was reached.
+		if (ModeBox.SelectedIndex == ModeWindowsSetupUsb) return;
 		// Backup-to-image needs no target disk — it writes a file. Handle it first.
 		if (ModeBox.SelectedIndex == ModeBackupImage)
 		{

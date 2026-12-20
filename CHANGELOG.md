@@ -2,6 +2,14 @@
 
 All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD).
 
+## Unreleased
+
+### Added
+- **Windows Setup USB** (check only, first step). A new task above "Create Windows USB": choose a Windows ISO and a USB stick and press "Check ISO and USB". It tells you whether the ISO is one it can prepare (Windows 7, 8.1, 10 and 11, 64-bit and 32-bit; Windows XP is refused), whether it would start on BIOS and UEFI PCs or on BIOS only, whether the install image is over FAT32's 4 GB file limit and would have to be split, how much room it needs and the smallest stick that holds it. It only reads: nothing is written to any drive, and creating the stick comes in a later version.
+
+### Changed
+- A drive image written to a USB no longer shows the "slow for Windows To Go" warning, and an internal-disk clone onto a USB drive is no longer called good for an internal install.
+
 ## v4.6.0 — 2026-12-20
 
 A read-only command line, DriveForge's own message windows, a choice of which drive to back up, a tidier source tree
