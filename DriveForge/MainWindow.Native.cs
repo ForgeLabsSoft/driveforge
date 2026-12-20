@@ -187,6 +187,9 @@ public partial class MainWindow
 	[DllImport("kernel32.dll", SetLastError = true)]
 	private static extern SafeProcessHandle OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
 
+	[DllImport("kernel32.dll", SetLastError = true)]
+	private static extern bool GetProcessTimes(SafeProcessHandle hProcess, out long creation, out long exit, out long kernel, out long user);
+
 	[DllImport("ntdll.dll")]
 	private static extern int NtSuspendProcess(SafeProcessHandle processHandle);
 

@@ -785,10 +785,21 @@ public partial class MainWindow
 		return status == 0 ? info.InheritedFromUniqueProcessId.ToInt32() : 0;
 	}
 
+	/// <summary>
+	/// Is the process behind this OPEN handle the one that started at startUtc? Asked of the handle itself: a check made
+	/// by number before OpenProcess leaves a gap in which the process can exit and its number go to another one.
+	/// </summary>
+	internal static bool HandleStartedAt(SafeProcessHandle handle, DateTime startUtc)
+	{
+		if (handle.IsInvalid || !GetProcessTimes(handle, out long creation, out _, out _, out _)) return false;
+		return Math.Abs((DateTime.FromFileTimeUtc(creation) - startUtc).TotalMilliseconds) < 50;
+	}
+
 	private static void SuspendProcessById(int pid, DateTime startUtc)
 	{
 		if (!IsSameProcess(pid, startUtc)) return;   // the number now belongs to another process: not ours to freeze
-		using SafeProcessHandle handle = OpenProcess(ProcessSuspendResume, false, pid);
+		using SafeProcessHandle handle = OpenProcess(ProcessSuspendResume | 0x1000, false, pid);   // 0x1000 = query limited information
+		if (!HandleStartedAt(handle, startUtc)) return;   // the number was reused between the check above and the open
 		if (!handle.IsInvalid)
 		{
 			NtSuspendProcess(handle);
@@ -798,7 +809,8 @@ public partial class MainWindow
 	private static void ResumeProcessById(int pid, DateTime startUtc)
 	{
 		if (!IsSameProcess(pid, startUtc)) return;   // the process we froze is gone and its number reused: do not thaw a stranger
-		using SafeProcessHandle handle = OpenProcess(ProcessSuspendResume, false, pid);
+		using SafeProcessHandle handle = OpenProcess(ProcessSuspendResume | 0x1000, false, pid);
+		if (!HandleStartedAt(handle, startUtc)) return;   // the number was reused between the check above and the open
 		if (!handle.IsInvalid)
 		{
 			NtResumeProcess(handle);

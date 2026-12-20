@@ -1649,3 +1649,25 @@ public class RoundNineFixTests
 		Assert.Contains("catch { continue; }   // unplugged while the list is built", Src("MainWindow.BackupSource.cs"));
 	}
 }
+
+public class PauseHandleIdentityTests
+{
+	/// <summary>The start time is read from the open handle, so a number reused between the check and the open is refused.</summary>
+	[Fact]
+	public void TheOpenHandleKnowsWhenItsProcessStarted()
+	{
+		var psi = new System.Diagnostics.ProcessStartInfo("ping.exe", "-n 30 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true };
+		using var p = System.Diagnostics.Process.Start(psi)!;
+		try
+		{
+			DateTime started = p.StartTime.ToUniversalTime();
+			bool At(DateTime t) => (bool)Mw.Method("HandleStartedAt").Invoke(null, new object[] { p.SafeHandle, t })!;
+			Assert.True(At(started));
+			Assert.False(At(started.AddHours(1)));      // another process under the same number
+			Assert.False(At(started.AddSeconds(-2)));
+			string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.Process.cs")).Replace("\r\n", "\n");
+			Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(src, @"if \(!HandleStartedAt\(handle, startUtc\)\) return;").Count);   // suspend and resume
+		}
+		finally { try { p.Kill(true); } catch { } }
+	}
+}

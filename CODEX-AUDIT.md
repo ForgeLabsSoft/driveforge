@@ -573,7 +573,7 @@ Codex was given the diff from round 8 to the pop-up window (35 files, about 86 K
 | 5 | Clean falls back to the elevated account's folders when the interactive profile cannot be read | Left on purpose: the files are caches and recent lists, and refusing to clean at all would be worse; the fallback is the old behaviour |
 | 6 | "Temp" also lists the elevating account's temp folder | Left on purpose: it was in the list before; temp files only |
 | 7 | The backup source is remembered as a drive letter | Open: the same letter-identity row as b05 #2/#4 |
-| 8 | PID reuse between the start-time check and `OpenProcess` | Open: a window of microseconds; closing it needs the start time read from the opened handle |
+| 8 | PID reuse between the start-time check and `OpenProcess` | Fixed: the start time is read from the OPEN handle (`GetProcessTimes`, `HandleStartedAt`) and a different one is refused; test with a real process |
 | 9 | Two quick Pause clicks act on different process-tree lists | Fixed: `_pauseBusy` ignores a click while one is in progress |
 | 10 | The pop-up window read `Application.MainWindow` before asking whether it was on the UI thread (it throws off-thread) | Fixed: the dispatcher is asked first |
 | 11 | The output bound counted characters before a line, so one endless line was kept whole | Fixed: a line is cut at 64 K characters before it is kept or queued |
