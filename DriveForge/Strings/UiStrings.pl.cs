@@ -477,6 +477,7 @@ public partial class MainWindow
 			["EstFromLastClone"] = ", z prędkością ostatniego klonowania na tym komputerze ({0} MB/s)",
 			["EstCloneCapped"] = ", z typową prędkością pełnego klonowania — kopiuje setki tysięcy plików, więc jest wolniejsze, niż sugeruje krótki test prędkości",
 			["PtLostUnreadable"] = "\n\nOstrzeżenie: nie udało się odczytać {0} obszar(ów) dysku, więc wynik może być niepełny — dysk może być uszkodzony lub używany.",
+			["MvLayoutChanged"] = "Tablica partycji tego dysku zmieniła się po wybraniu przeniesienia (inny program lub Windows mógł ją przepisać). Nic nie zostało przeniesione. Otwórz ponownie „Przenieś partycję”, aby przejrzeć aktualny układ.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

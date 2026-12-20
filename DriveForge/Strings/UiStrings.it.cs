@@ -477,6 +477,7 @@ public partial class MainWindow
 			["EstFromLastClone"] = ", alla velocità della tua ultima clonazione su questo PC ({0} MB/s)",
 			["EstCloneCapped"] = ", alla velocità tipica di una clonazione completa — copia centinaia di migliaia di file, quindi è più lenta di quanto suggerisca un breve test di velocità",
 			["PtLostUnreadable"] = "\n\nAttenzione: {0} area/e del disco non sono state leggibili, quindi il risultato potrebbe essere incompleto — il disco potrebbe essere guasto o in uso.",
+			["MvLayoutChanged"] = "La tabella delle partizioni di questo disco è cambiata dopo la scelta dello spostamento (un altro programma o Windows potrebbe averla riscritta). Non è stato spostato nulla. Riapri «Sposta partizione» per rivedere il layout attuale.",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

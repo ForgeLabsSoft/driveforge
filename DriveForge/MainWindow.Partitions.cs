@@ -780,6 +780,7 @@ public partial class MainWindow
 		if (overlappingMove && MessageBox.Show(L("MvOverlapWarn"), L("MvTitle"),
 				MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
 		if (!await VerifyTargetDiskUnchangedAsync(disk)) return; // disks can renumber between refresh and click — confirm identity before moving raw sectors
+		if (!MbrLayoutUnchanged(disk.Number, entries, containers)) { MessageBox.Show(L("MvLayoutChanged"), L("MvTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 		// Keep a copy of the original 512-byte partition table before anything destructive: if the move is interrupted the
 		// table can at least be restored to describe the original layout while recovery tools work on the data.
 		string? mbrBackup = SaveMbrBackup(disk.Number);
@@ -1035,6 +1036,34 @@ public partial class MainWindow
 		UpdateHiddenSectors(diskNumber, newFirst, count, g.SectorSize);
 	}
 
+	// The table the person chose a move from was read before two dialogs and a confirmation. The disk is the same
+	// disk by then (VerifyTargetDiskUnchangedAsync), but another tool - or Windows - may have rewritten its table, and
+	// the move's start, end and overlap checks were made against the old one. It is read again right before the first
+	// write and compared; any difference ends the flow with nothing moved.
+	private bool MbrLayoutUnchanged(int diskNumber, List<MbrEntry> entries, List<MbrEntry> containers)
+	{
+		try
+		{
+			static bool Same(List<MbrEntry> a, List<MbrEntry> b) =>
+				a.Count == b.Count && a.Zip(b).All(t => t.First.Index == t.Second.Index && t.First.Type == t.Second.Type
+					&& t.First.StartLBA == t.Second.StartLBA && t.First.Sectors == t.Second.Sectors);
+			return Same(entries, ReadMbrEntries(diskNumber)) && Same(containers, ReadMbrContainers(diskNumber));
+		}
+		catch { return false; }
+	}
+
+	private bool GptLayoutUnchanged(int diskNumber, GptInfo before)
+	{
+		try
+		{
+			GptInfo now = ReadGpt(diskNumber);
+			return now.Verified && now.FirstUsableLBA == before.FirstUsableLBA && now.LastUsableLBA == before.LastUsableLBA
+				&& now.NumEntries == before.NumEntries && now.EntrySize == before.EntrySize
+				&& now.Entries.AsSpan().SequenceEqual(before.Entries);
+		}
+		catch { return false; }
+	}
+
 	private async Task MoveGptFlow(DiskItem disk)
 	{
 		GptInfo g;
@@ -1088,6 +1117,7 @@ public partial class MainWindow
 		if (overlappingMove && MessageBox.Show(L("MvOverlapWarn"), L("MvTitle"),
 				MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
 		if (!await VerifyTargetDiskUnchangedAsync(disk)) return; // disks can renumber between refresh and click — confirm identity before moving raw sectors
+		if (!GptLayoutUnchanged(disk.Number, g)) { MessageBox.Show(L("MvLayoutChanged"), L("MvTitle"), MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 		// Keep a copy of the original GPT table before anything destructive, same as the MBR move path.
 		string? gptBackup = SaveGptBackup(disk.Number, g);
 		if (gptBackup != null) Log("Saved the original GPT partition table to: " + gptBackup);

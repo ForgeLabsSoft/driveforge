@@ -476,6 +476,7 @@ public partial class MainWindow
 			["EstFromLastClone"] = ", met de snelheid van uw laatste kloon op deze pc ({0} MB/s)",
 			["EstCloneCapped"] = ", met de gebruikelijke snelheid van een volledige kloon — er worden honderdduizenden bestanden gekopieerd, dus het is langzamer dan een korte snelheidstest doet vermoeden",
 			["PtLostUnreadable"] = "\n\nWaarschuwing: {0} gebied(en) van de schijf konden niet worden gelezen, dus dit resultaat is mogelijk onvolledig — de schijf is mogelijk defect of in gebruik.",
+			["MvLayoutChanged"] = "De partitietabel van deze schijf is gewijzigd nadat u het verplaatsen koos (een ander programma of Windows kan hem hebben herschreven). Er is niets verplaatst. Open \"Partitie verplaatsen\" opnieuw om de huidige indeling te bekijken.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

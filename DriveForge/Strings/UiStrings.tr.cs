@@ -476,6 +476,7 @@ public partial class MainWindow
 			["EstFromLastClone"] = ", bu bilgisayardaki son klonunuzun hızıyla ({0} MB/sn)",
 			["EstCloneCapped"] = ", tam bir klonun olağan hızıyla — yüz binlerce dosya kopyalanır, bu yüzden kısa bir hız testinin gösterdiğinden daha yavaştır",
 			["PtLostUnreadable"] = "\n\nUyarı: diskin {0} bölgesi okunamadı, bu nedenle sonuç eksik olabilir — disk arızalı veya kullanımda olabilir.",
+			["MvLayoutChanged"] = "Bu diskin bölüm tablosu, taşımayı seçtikten sonra değişti (başka bir program veya Windows yeniden yazmış olabilir). Hiçbir şey taşınmadı. Güncel düzeni gözden geçirmek için \"Bölümü taşı\" işlemini yeniden açın.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

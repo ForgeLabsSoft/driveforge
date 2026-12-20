@@ -1477,3 +1477,28 @@ public class LiveSystemDiskCheckTests
 		Assert.Contains("if (!disk.IsSystem && DiskQuery.IsSystemDisk(root)) return FailTargetDiskChanged(silent);", main);
 	}
 }
+
+public class MoveLayoutRecheckTests
+{
+	/// <summary>
+	/// A move is planned against the partition table read before two dialogs and a confirmation. Right before the
+	/// first write both the MBR and the GPT flow read it again and refuse, with nothing moved, if it is no longer the
+	/// table the person chose from - after the disk-identity check, and before the table backup and any write.
+	/// </summary>
+	[Fact]
+	public void TheTableIsReadAgainAndComparedBeforeTheFirstWriteOfAMove()
+	{
+		string root = System.IO.Path.Combine(Mw.RepoRoot, "DriveForge");
+		string src = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "MainWindow.Partitions.cs")).Replace("\r\n", "\n");
+		int mbrVerify = src.IndexOf("MbrLayoutUnchanged(disk.Number, entries, containers)", StringComparison.Ordinal);
+		int mbrBackup = src.IndexOf("SaveMbrBackup(disk.Number)", StringComparison.Ordinal);
+		int gptVerify = src.IndexOf("GptLayoutUnchanged(disk.Number, g)", StringComparison.Ordinal);
+		int gptBackup = src.IndexOf("SaveGptBackup(disk.Number, g)", StringComparison.Ordinal);
+		Assert.True(mbrVerify > 0 && mbrVerify < mbrBackup, "the MBR re-read must come before the backup and the write");
+		Assert.True(gptVerify > 0 && gptVerify < gptBackup, "the GPT re-read must come before the backup and the write");
+		Assert.Contains("now.Entries.AsSpan().SequenceEqual(before.Entries)", src);
+		Assert.Contains("a.Count == b.Count && a.Zip(b).All(", src);
+		foreach (var lang in System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "Strings"), "UiStrings.*.cs"))
+			Assert.Contains("[\"MvLayoutChanged\"]", System.IO.File.ReadAllText(lang));
+	}
+}

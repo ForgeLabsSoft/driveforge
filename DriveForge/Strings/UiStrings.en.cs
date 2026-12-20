@@ -474,6 +474,7 @@ public partial class MainWindow
 			["EstFromLastClone"] = ", at the speed of your last clone on this PC ({0} MB/s)",
 			["EstCloneCapped"] = ", at the typical speed of a full clone — it copies hundreds of thousands of files, so it is slower than a short speed test suggests",
 			["PtLostUnreadable"] = "\n\nWarning: {0} area(s) of the disk could not be read, so this result may be incomplete — the disk may be failing or in use.",
+			["MvLayoutChanged"] = "The partition table of this disk changed after you chose the move (another program or Windows may have rewritten it). Nothing was moved. Open \"Move partition\" again to review the current layout.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

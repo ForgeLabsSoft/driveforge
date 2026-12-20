@@ -105,7 +105,7 @@ The reports are kept outside the repository; numbers below are the ones in their
 | # | Finding | Status |
 |---|---|---|
 | F01, F02, F03 | Resize/delete act on a letter that can change | Fixed (b5a2d4f, 34faeae), tested read-only; not on a live resize |
-| F04 | Raw move uses a layout captured before confirmation | **Open** |
+| F04 | Raw move uses a layout captured before confirmation | Fixed: right before the first write the MBR and GPT flows read the table again and refuse, with nothing moved, if it is not the one the person chose from (`MbrLayoutUnchanged`, `GptLayoutUnchanged`, key `MvLayoutChanged`); not tried on a live disk with a table changed mid-dialog |
 | F05, F06 | Physical-drive identity lost between steps; erase/format bound to a disk number | Fixed for the partition tools: every destructive flow ends its dialog in `ConfirmDestructive` or `VerifyTargetDiskUnchangedAsync` (size, device path, serial, name), and the multi-step ones (Initialize, Convert) call `RequireSameDiskAsync` between the clean and each later step |
 | F07, F08 | Set-active without identity; system-disk protection from cached state | Fixed: Set active verifies the disk first; and the identity check now asks Windows again whether the disk is the system or boot disk (same rule as the disk list), refusing a disk reviewed as ordinary that has become the system disk (`LiveSystemDiskCheckTests`) |
 | F09, F10, F11 | Interrupted overlapping moves destroy data; failed move brings a damaged disk online; no offline check | Fixed in part (recovery journal): GPT proven on hardware too (Disk 2, 2026-12-19: 5000 MiB right, cable pulled mid-copy, resumed from the record; both GPT tables and their CRCs valid and identical, 8 of 8 hashes, chkdsk clean); a cut during the table write itself is still untried; the move is resumable from its record (`MoveJournal.cs`, `MainWindow.MoveResume.cs`), proven by a power-cut simulation at every write and by a real virtual-disk crash at 48% then resume with chkdsk clean. A failed move still leaves the disk offline-until-resumed only through the startup offer; tried on physical hardware (Disk 2, 2026-12-19): cable pulled at 37%, restart offered to finish, finished, 8 files hash-identical, chkdsk clean; the first attempt found and fixed a real bug (diskpart refuses to offline an already-offline disk) |
@@ -388,7 +388,7 @@ Left, with reasons:
 
 | Report | Finding | State |
 |---|---|---|
-| b03 #2 | Raw move uses a layout read before a dialog | Open: the move journal already refuses a changed table at resume; the window between the dialog and the first write is still unchecked |
+| b03 #2 | Raw move uses a layout read before a dialog | Fixed together with F04: the table is re-read and compared after the identity check and before the backup and the first write |
 | b05 #2, #4, b10 #3, b06 #7 | Drive LETTER reassigned during a capacity test, export, clone or speed test | Open: the letter is pinned to a volume at the start (speed test) but not re-pinned for each file |
 | b05 #3 | Test boot offlines by number once the check passes | Not changed: the gap is the PowerShell start-up |
 | b08 #4 | Ventoy is run right after the check | Not changed: nothing runs between them |

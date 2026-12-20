@@ -477,6 +477,7 @@ public partial class MainWindow
 			["EstFromLastClone"] = ", dengan kecepatan kloning terakhir Anda di PC ini ({0} MB/dtk)",
 			["EstCloneCapped"] = ", dengan kecepatan umum kloning penuh — ratusan ribu file disalin, jadi lebih lambat daripada yang ditunjukkan uji kecepatan singkat",
 			["PtLostUnreadable"] = "\n\nPeringatan: {0} area disk tidak dapat dibaca, sehingga hasil ini mungkin tidak lengkap — disk mungkin rusak atau sedang digunakan.",
+			["MvLayoutChanged"] = "Tabel partisi disk ini berubah setelah Anda memilih pemindahan (program lain atau Windows mungkin menulis ulang). Tidak ada yang dipindahkan. Buka \"Pindahkan partisi\" lagi untuk meninjau tata letak saat ini.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",
