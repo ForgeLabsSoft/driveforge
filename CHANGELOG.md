@@ -2,11 +2,18 @@
 
 All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD).
 
-## Unreleased
+## v4.6.0 — 2026-12-20
 
-A read-only command line, a tidier source tree and a round of fixes. No saved setting or file format is
-touched.
+A read-only command line, DriveForge's own message windows, a choice of which drive to back up, a tidier source tree
+and a long round of fixes found by reviewing the whole program. Updating is safe from any 4.x; no saved setting
+or file format changes.
 ### Fixed
+- A clone made with the Microsoft engine (DISM) reads the captured image back in full before the target is formatted: a damaged capture is no longer accepted, only its header was checked before.
+- A partition move re-reads the disk's partition table right before its first write and stops with "Nothing was moved" if it changed while the confirmation was open.
+- Pause and Resume freeze and thaw exactly the processes the operation started, even when Windows reuses a process number; a second click while the first is still working is ignored.
+- "Clean traces": browser caches, recent files, thumbnails and temp now act on the profile of the person at the keyboard when the program was started with another administrator's password.
+- A drive picked for a backup, and a clone's extra data partitions, are tracked by the volume itself, not by its drive letter: a drive swapped meanwhile is refused instead of being imaged under the first one's name.
+- One recovery scan at a time; a scan that cannot read part of the disk says so instead of reporting that nothing was found; one endless line of output from a tool can no longer exhaust memory.
 - Delete and resize partition no longer report success they did not measure: a deletion counts only when the exact partition is gone (the disk's partition count is a fallback), and a result that could not be read back is shown as unconfirmed instead of as done. CHKDSK scan/repair checks that the drive letter still belongs to the disk that was selected, before and after the confirmation.
 - Delete and resize partition: the partition is now pinned by disk, start and length before the question is asked, checked again right before the operation, and the Windows command is piped from an exact match on those three - never from a drive letter. Two letters exchanged on the same disk can no longer make it delete or resize the neighbour. The diskpart fallback, which can only use a letter, runs only if the letter still points at the confirmed partition.
 - Partition move: a GPT whose checksums are right but whose addresses are not (its backup table over a partition, a usable range reaching the headers, a number that wraps when multiplied) is refused before anything is written. NTFS recovery refuses impossible boot-sector geometry. The generated write test uses a fresh file name instead of overwriting an existing driveforge-test.bin. Deleting from the analyzer only hands the shell ordinary files, not a folder that replaced one.
@@ -86,6 +93,11 @@ touched.
 - **Esc closes the chooser and input windows**, and Enter confirms the input window.
 
 ### Added
+- Messages and confirmations use DriveForge's own dark window with an accent for the kind of message (blue for information, amber for warnings, red for errors). The safe button stays the default, and Esc or the close box answer No or Cancel. Yes and No are translated in all 17 languages.
+- Back up to image: choose which NTFS drive to save, not only this Windows (the drive is checked again right before the snapshot).
+- Recover deleted files: the image and session actions are visible buttons instead of a hidden menu.
+- The time estimate in a clone's confirmation window is based on the speed of a real clone (about an hour for 130 GB), not on a short speed test, and learns from your last clone on this PC.
+- Repair, Format and Partition look like the other tool buttons; the warning is in their confirmation windows.
 - **Automatic backup of this PC**, daily or weekly, keeping only the newest few. An old backup is deleted
   only after a new one has been made and checked, and only files the schedule itself created.
 - **Backups leave out DriveForge's own earlier images**, so one kept on C: does not swallow the others.
