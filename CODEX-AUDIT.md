@@ -550,3 +550,8 @@ The Recover screen's "..." overflow menu (Create disk image, Create image of the
 Save session, Open session) is replaced by a row of five buttons under the toolbar, named after their language
 keys so the generic translation pass covers them. The index-based menu translation and its two pinning tests are
 gone; `RecoverImageButtonsAreVisibleTests` checks the five buttons, their handlers and their keys in 17 languages.
+
+## Back up to image: choice of source drive (2026-12-20)
+The screen offers a "Drive to back up" list (fixed, ready NTFS volumes; this Windows first and by default). The
+snapshot, the used-bytes estimate, the image name and the blocked-file hint follow the chosen volume. A scheduled
+(unattended) run ignores the list and always saves this Windows. Not yet run on a real second volume.

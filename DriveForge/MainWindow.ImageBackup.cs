@@ -930,7 +930,7 @@ public partial class MainWindow
 	// logs an opaque inode number). Extract the most recent such path so the failure message can tell the user WHICH
 	// file to unquarantine / exclude / delete — typically an unsigned build artifact the antivirus has locked (e.g. a
 	// freshly-built .exe under bin\Release\...\publish).
-	private static string TryGetDismBlockedPath(char shadowLetter)
+	private static string TryGetDismBlockedPath(char shadowLetter, string? realDrive = null)
 	{
 		try
 		{
@@ -944,7 +944,7 @@ public partial class MainWindow
 			}
 			// Map the VSS snapshot drive letter back to the real system drive so the path is recognizable to the user.
 			if (found.Length > 2 && char.ToUpperInvariant(found[0]) == char.ToUpperInvariant(shadowLetter) && found[1] == ':')
-				found = (Environment.GetEnvironmentVariable("SystemDrive") ?? "C:") + found.Substring(2);
+				found = (realDrive ?? Environment.GetEnvironmentVariable("SystemDrive") ?? "C:").TrimEnd('\\') + found.Substring(2);
 			return found;
 		}
 		catch { return ""; }
@@ -975,7 +975,10 @@ public partial class MainWindow
 			Tell(L("Mb011"), MessageBoxImage.Exclamation);
 			return;
 		}
-		long usedBytes = GetCurrentWindowsUsedBytes();
+		// An unattended (scheduled) run always saves this Windows; only a person at the screen picks another drive.
+		string sourceVolume = unattendedPath == null ? SelectedBackupSourceVolume() : SystemVolumeRoot();
+		bool sourceIsSystem = string.Equals(sourceVolume, SystemVolumeRoot(), StringComparison.OrdinalIgnoreCase);
+		long usedBytes = sourceIsSystem ? GetCurrentWindowsUsedBytes() : UsedBytesOfVolume(sourceVolume);
 		(string? outPath, bool incremental) = unattendedPath == null ? ChooseBackupTarget(usedBytes) : (unattendedPath, false);
 		if (outPath == null) return;
 
@@ -1007,7 +1010,7 @@ public partial class MainWindow
 			ProgressBar.Value = 0.0;
 
 			SetStage(L("StgVssSnapshot"), 4.0);
-			string systemDrive = Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
+			string systemDrive = sourceIsSystem ? (Environment.GetEnvironmentVariable("SystemDrive") ?? "C:") : sourceVolume;
 			shadowCopy = await CreateShadowCopyAsync(systemDrive);
 			shadowDosTarget = GetDosDeviceTarget(shadowCopy.DeviceObject);
 			MapSnapshotDrive(shadowLetter, shadowDosTarget);
@@ -1020,7 +1023,7 @@ public partial class MainWindow
 			await File.WriteAllTextAsync(captureConfigPath, BuildCaptureConfig() + OwnBackupExclusions, Encoding.ASCII);
 			if (!incremental) TryDeleteFile(capturePath);   // clear a stale temp from a prior interrupted run — the real backup is left untouched
 			int threads = Math.Max(2, Math.Min(Environment.ProcessorCount, 8));
-			string imageName = (incremental ? "Backup " : "DriveForge backup ") + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+			string imageName = (incremental ? "Backup " : "DriveForge backup ") + (sourceIsSystem ? "" : sourceVolume + " ") + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
 			// "append" deduplicates against the existing images (true incremental); "capture" makes a fresh file.
 			string verb = incremental ? "append" : "capture";
 			string args = verb + " " + QuoteArgument(sourceRoot.TrimEnd('\\') + "\\.") + " " + QuoteArgument(capturePath) +
@@ -1127,7 +1130,7 @@ public partial class MainWindow
 			else if (IsWimlibReadFailure(ex))
 			{
 				// Turn the cryptic "exited with code 47" (AV blocked wimlib AND the DISM fallback) into an actionable note.
-				string blocked = TryGetDismBlockedPath(shadowLetter);
+				string blocked = TryGetDismBlockedPath(shadowLetter, sourceVolume);
 				string msg = L("MbBackupReadFail") + (blocked.Length > 0 ? "\n\n→  " + blocked : "");
 				Tell(msg, MessageBoxImage.Exclamation);
 			}

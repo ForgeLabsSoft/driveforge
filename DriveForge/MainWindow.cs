@@ -1368,6 +1368,8 @@ public partial class MainWindow : Window, IComponentConnector
 			VerifyIsoButton.Visibility = installMode ? Visibility.Visible : Visibility.Collapsed;
 			// Backup writes to a file you choose — it needs no target disk. Everything else does.
 			TargetSection.Visibility = backupMode ? Visibility.Collapsed : Visibility.Visible;
+			BackupSourceSection.Visibility = backupMode ? Visibility.Visible : Visibility.Collapsed;
+			if (backupMode) FillBackupSources();
 			// Options only apply to a fresh ISO setup or a clone. Restore applies an image as-is; backup makes a file.
 			OptionsSection.Visibility = (installMode || cloneMode) ? Visibility.Visible : Visibility.Collapsed;
 			// Backup writes a single file — the disk Diagnostic Center (and the step that points to it) are

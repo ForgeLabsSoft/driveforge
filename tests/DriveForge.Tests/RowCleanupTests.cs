@@ -1204,3 +1204,30 @@ public class RecoverImageButtonsAreVisibleTests
 		}
 	}
 }
+
+public class BackupSourcePickerTests
+{
+	/// <summary>
+	/// "Back up to image" saved only the running Windows. The drive is a choice now, but a scheduled (unattended)
+	/// run must still save this Windows whatever a person last picked on screen, and only a fixed, ready NTFS
+	/// volume - the only kind a snapshot can read as a whole - is offered.
+	/// </summary>
+	[Fact]
+	public void OnlyAPersonPicksTheDriveAndOnlyNtfsFixedVolumesAreOffered()
+	{
+		string flow = System.IO.File.ReadAllText(System.IO.Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.ImageBackup.cs"));
+		Assert.Contains("unattendedPath == null ? SelectedBackupSourceVolume() : SystemVolumeRoot()", flow);
+		Assert.Contains("CreateShadowCopyAsync(systemDrive)", flow);
+		string src = System.IO.File.ReadAllText(System.IO.Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.BackupSource.cs"));
+		Assert.Contains("DriveType.Fixed", src);
+		Assert.Contains("\"NTFS\"", src);
+		string xaml = System.IO.File.ReadAllText(System.IO.Path.Combine(Mw.RepoRoot, "MainWindow.xaml"));
+		Assert.Contains("Name=\"BackupSourceBox\"", xaml);
+		foreach (var lang in System.IO.Directory.GetFiles(System.IO.Path.Combine(Mw.RepoRoot, "DriveForge", "Strings"), "UiStrings.*.cs"))
+		{
+			string t = System.IO.File.ReadAllText(lang);
+			foreach (string key in new[] { "BackupSourceTitle", "BackupSourceDesc", "BackupSourceThisWindows" })
+				Assert.Contains("[\"" + key + "\"]", t);
+		}
+	}
+}

@@ -347,6 +347,13 @@
             <Button Padding="10,0" Name="VerifyIsoButton" Content="Verify ISO checksum" Margin="0,6,0,0" HorizontalAlignment="Left" MinWidth="170" Style="{StaticResource GhostButtonStyle}" Click="VerifyIsoButton_Click" ToolTip="Compute the SHA-256 of the selected ISO so you can compare it with the value on the official download page — confirms the file is genuine and not corrupted." />
           </StackPanel>
         </Border>
+        <Border Name="BackupSourceSection" Visibility="Collapsed" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,6,0,0">
+          <StackPanel>
+            <TextBlock Name="BackupSourceTitle" Text="Drive to back up" FontSize="16" FontWeight="SemiBold" />
+            <TextBlock Name="BackupSourceDesc" Text="A snapshot is taken first, so the drive can stay in use. Only NTFS drives are listed." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,4" />
+            <ComboBox Name="BackupSourceBox" Height="30" />
+          </StackPanel>
+        </Border>
         <Border Name="TargetSection" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,6,0,0">
           <StackPanel>
             <TextBlock Name="Step3Title" Text="Target drive (USB / SSD / HDD)" FontSize="16" FontWeight="SemiBold" />
