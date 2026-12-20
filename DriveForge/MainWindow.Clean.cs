@@ -336,7 +336,7 @@ public partial class MainWindow
 	// Chromium + Firefox on-disk cache folders that actually exist on this PC.
 	private static List<string> BrowserCacheDirs()
 	{
-		string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+		string local = UserAppDataRoots().Local;
 		var dirs = new List<string>();
 		var bases = new[]
 		{
@@ -386,13 +386,14 @@ public partial class MainWindow
 	// Static mirror used from background threads (CleanTargets touches no instance state, but keep it explicit).
 	private static IEnumerable<string> StaticCleanTargets(string key)
 	{
-		string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-		string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+		var (local, roaming) = UserAppDataRoots();
 		string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
 		switch (key)
 		{
 			case "Temp":
-				foreach (var d in new[] { Path.GetTempPath(), Path.Combine(win, "Temp") })
+				// This account's %TEMP%, the person at the keyboard's (when that is someone else), and Windows's - each once.
+				foreach (var d in new[] { Path.GetTempPath(), Path.Combine(local, "Temp"), Path.Combine(win, "Temp") }
+					.Select(p => p.TrimEnd('\\')).Distinct(StringComparer.OrdinalIgnoreCase))
 					foreach (var f in SafeFiles(d)) yield return f;
 				break;
 			case "Recent":
@@ -475,8 +476,7 @@ public partial class MainWindow
 	// Electron/app cache folders (Teams, Discord, Spotify, VS Code) that actually exist — they can reach multiple GB.
 	private static List<string> AppCacheDirs()
 	{
-		string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-		string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+		var (local, roaming) = UserAppDataRoots();
 		var cand = new[]
 		{
 			Path.Combine(roaming, @"discord\Cache"), Path.Combine(roaming, @"discord\Code Cache"), Path.Combine(roaming, @"discord\GPUCache"),
@@ -752,6 +752,39 @@ public partial class MainWindow
 		}
 		catch { }
 		return null;
+	}
+
+	// Where the person at the keyboard keeps their files. The app runs elevated, and when a standard user elevates it with
+	// a DIFFERENT admin account, Environment.GetFolderPath answers for the ADMIN: "Clean" would measure and delete the
+	// admin's browser caches and recent-file lists while the real user's stayed, and report success. The registry
+	// categories already target the interactive user's hive (ClearRegistryValues); this is the same decision for files.
+	// Pure so it can be tried: when the interactive SID is known and is not ours, and its profile folder is known, the
+	// roots are under that profile; in every other case (same user, or no way to tell) they are the process's own.
+	internal static (string Local, string Roaming) ResolveAppDataRoots(string? interactiveSid, string? ownSid, string? interactiveProfile, string ownLocal, string ownRoaming)
+	{
+		bool other = interactiveSid != null && ownSid != null && !string.Equals(interactiveSid, ownSid, StringComparison.OrdinalIgnoreCase);
+		if (!other || string.IsNullOrWhiteSpace(interactiveProfile)) return (ownLocal, ownRoaming);
+		return (Path.Combine(interactiveProfile, @"AppData\Local"), Path.Combine(interactiveProfile, @"AppData\Roaming"));
+	}
+
+	private static (string Local, string Roaming) UserAppDataRoots()
+	{
+		string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+		string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+		try
+		{
+			string? sid = TryGetInteractiveUserSid();
+			string? mine = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
+			string? profile = null;
+			if (sid != null && mine != null && !string.Equals(sid, mine, StringComparison.OrdinalIgnoreCase))
+			{
+				using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\" + sid);
+				profile = k?.GetValue("ProfileImagePath") as string;
+				if (profile != null && !Directory.Exists(profile)) profile = null;   // a stale entry is not a folder to clean
+			}
+			return ResolveAppDataRoots(sid, mine, profile, local, roaming);
+		}
+		catch { return (local, roaming); }
 	}
 
 	// Clears the values + subkeys under the user's MRU keys (Run history, recent docs, typed paths, search terms). The

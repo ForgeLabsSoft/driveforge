@@ -486,7 +486,7 @@ Left, with reasons:
 |---|---|---|
 | b02 #15 | Two scans can enter while the first is still looking up the volume's identity (a quick scan, then the Recycle Bin button) | Fixed: all five recovery scan entry points (quick, Recycle Bin, deep, open image, resume deep) claim one slot with `TryEnterRecoverScan` in the same turn as the busy test, before their first await, and release it in their finally (`_recoverScanEntered`); a second press answers "busy" instead of replacing the first scan's cancellation source (`RecoverScanEntryTests`) |
 | b02 #4, #6, b04 #6, #12 | Cleanup deleting a file another process created at the same path; source re-opened after the destination dialog; shell delete resolving names again; Undo restoring a different file with the same size | Open: each needs a held handle or file identity across the step |
-| b04 #7, #8 | Clean categories (history, browser, recent) act on the elevated user's profile when that is not the person at the keyboard | Open: needs the interactive user's profile resolved for the file categories as it already is for the registry ones |
+| b04 #7, #8 | Clean categories (history, browser, recent) act on the elevated user's profile when that is not the person at the keyboard | Fixed: the file categories (browser caches, recent files, thumbnails, app caches, temp) resolve the person at the keyboard's profile with the rule the registry ones already used - the owner of the console session's explorer.exe, profile folder from `ProfileList` (`ResolveAppDataRoots`, `UserAppDataRoots`); the process's own folders stay in use when the person is the same or cannot be told (`CleanInteractiveProfileTests`). Not tried with a second Windows account |
 
 ### Round 7, group "secure deletion"
 

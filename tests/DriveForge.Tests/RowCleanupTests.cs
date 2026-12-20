@@ -1554,3 +1554,37 @@ public class RecoverScanEntryTests
 		}
 	}
 }
+
+public class CleanInteractiveProfileTests
+{
+	private static (string Local, string Roaming) Roots(string? interactive, string? own, string? profile) =>
+		((string Local, string Roaming))Mw.Method("ResolveAppDataRoots").Invoke(null,
+			new object?[] { interactive, own, profile, @"C:\Users\Admin\AppData\Local", @"C:\Users\Admin\AppData\Roaming" })!;
+
+	/// <summary>
+	/// The app runs elevated; when a standard user elevates it with a different admin account the process's
+	/// AppData is the ADMIN's. The file categories of Clean (browser caches, recent files, thumbnails, app caches,
+	/// temp) now resolve the person at the keyboard's profile, as the registry categories already did - and keep the
+	/// process's own folders whenever that person is the same, or cannot be told.
+	/// </summary>
+	[Fact]
+	public void CleanTargetsThePersonAtTheKeyboardNotTheAccountThatElevated()
+	{
+		var other = Roots("S-1-5-21-1-1-1-1001", "S-1-5-21-1-1-1-500", @"C:\Users\Maria");
+		Assert.Equal(@"C:\Users\Maria\AppData\Local", other.Local);
+		Assert.Equal(@"C:\Users\Maria\AppData\Roaming", other.Roaming);
+
+		var admin = (@"C:\Users\Admin\AppData\Local", @"C:\Users\Admin\AppData\Roaming");
+		Assert.Equal(admin, Roots("S-1-5-21-1-1-1-500", "S-1-5-21-1-1-1-500", @"C:\Users\Maria"));       // same user
+		Assert.Equal(admin, Roots("s-1-5-21-1-1-1-500", "S-1-5-21-1-1-1-500", @"C:\Users\Maria"));       // SIDs compare without case
+		Assert.Equal(admin, Roots(null, "S-1-5-21-1-1-1-500", @"C:\Users\Maria"));                       // cannot tell who is at the keyboard
+		Assert.Equal(admin, Roots("S-1-5-21-1-1-1-1001", null, @"C:\Users\Maria"));                      // cannot tell who we are
+		Assert.Equal(admin, Roots("S-1-5-21-1-1-1-1001", "S-1-5-21-1-1-1-500", null));                   // profile folder unknown
+		Assert.Equal(admin, Roots("S-1-5-21-1-1-1-1001", "S-1-5-21-1-1-1-500", "  "));
+
+		string clean = System.IO.File.ReadAllText(System.IO.Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.Clean.cs")).Replace("\r\n", "\n");
+		Assert.Contains("string local = UserAppDataRoots().Local;", clean);                 // browser caches
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(clean, @"var \(local, roaming\) = UserAppDataRoots\(\);").Count);   // clean targets, app caches
+		Assert.Single(System.Text.RegularExpressions.Regex.Matches(clean, @"string local = Environment\.GetFolderPath\(Environment\.SpecialFolder\.LocalApplicationData\);"));   // only inside the resolver itself
+	}
+}
