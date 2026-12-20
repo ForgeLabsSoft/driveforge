@@ -192,6 +192,7 @@ public partial class MainWindow
 				else
 				{
 					st.DismWimPath = await DismCaptureToWimAsync(st.SourceRoot, scratchDir);
+					await VerifyDismCaptureAsync(st);
 				}
 			}
 	}

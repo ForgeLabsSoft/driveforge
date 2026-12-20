@@ -301,7 +301,7 @@ Left, with reasons:
 | b03 #12 | An unreadable lost-partition scan returns "none found" | Fixed: each 1 MiB step that could not be read is counted and the result carries a warning in all 17 languages (`PtLostUnreadable`); the dialog is a warning, not "none found" |
 | b05 #13 | A failed write and a failed flush near the end of a nearly full drive | Not changed: a write that fails at the very end of a full volume is how the test normally ends, and a flush error there is the same event |
 | b06 #11 | Zero-fill wipe on a compressed folder uses fewer clusters than it counts | Open: needs the compression change to be verified |
-| b07 #11, b09 #9/#10/#12, b10 #8/#12 | DISM clone checks metadata only; completion shown before the flush; inaccessible directories skipped in verification; extra data partitions not content-verified; unreadable attribute lists; short compressed copies | Open |
+| b07 #11 fixed (see below); b09 #9/#10/#12, b10 #8/#12 | DISM clone checks metadata only; completion shown before the flush; inaccessible directories skipped in verification; extra data partitions not content-verified; unreadable attribute lists; short compressed copies | Open |
 
 ### Round 7, group "memory and malformed input"
 
@@ -437,7 +437,7 @@ Left, with reasons:
 |---|---|---|
 | b07 #6 | A full backup deletes an existing `.dfnew` staging file | Not changed: the name is the app's own staging file |
 | b07 #7, #8 | Verification of one file and promotion or restore of another that replaced it in between | Open: needs the file held open, or hashed, across the whole step |
-| b07 #11 | The DISM clone capture is declared verified after reading only metadata | Open |
+| b07 #11 | The DISM clone capture is declared verified after reading only metadata | Fixed: after the capture the image is read back in full with `wimlib verify` (`VerifyDismCaptureAsync`), before the target is cleaned; a failure deletes the scratch image and stops the clone with `ErrDismWimVerify`. The old log line that called a metadata read "complete" is reworded. Not run against a live DISM capture (needs elevation and ~half an hour) |
 | b08 #5 | An existing `.part` is deleted or truncated | Not changed: it is the download's own staging name |
 | b08 #14, #15 | Unbounded Ventoy archive; any validly signed executable accepted as the cached engine | Open |
 

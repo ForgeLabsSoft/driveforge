@@ -478,6 +478,7 @@ public partial class MainWindow
 			["EstCloneCapped"] = "，按完整克隆的典型速度 — 需要复制数十万个文件，因此比简短的速度测试所显示的更慢",
 			["PtLostUnreadable"] = "\n\n警告: 磁盘有 {0} 个区域无法读取，因此此结果可能不完整 — 磁盘可能已损坏或正被使用。",
 			["MvLayoutChanged"] = "在您选择移动之后，此磁盘的分区表发生了变化（可能是其他程序或 Windows 重写了它）。未移动任何内容。请重新打开“移动分区”以查看当前布局。",
+			["ErrDismWimVerify"] = "捕获的映像未通过回读检查（已损坏或不完整），因此在触及目标驱动器之前已停止克隆。未擦除任何内容。请检查用于临时映像的驱动器后重试。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

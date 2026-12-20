@@ -478,6 +478,7 @@ public partial class MainWindow
 			["EstCloneCapped"] = ", a la velocidad habitual de un clon completo: copia cientos de miles de archivos, así que es más lento de lo que sugiere una prueba de velocidad corta",
 			["PtLostUnreadable"] = "\n\nAdvertencia: no se pudieron leer {0} zona(s) del disco, por lo que este resultado puede estar incompleto: el disco puede estar fallando o en uso.",
 			["MvLayoutChanged"] = "La tabla de particiones de este disco cambió después de elegir el movimiento (otro programa o Windows pudo haberla reescrito). No se movió nada. Abra «Mover partición» de nuevo para revisar la disposición actual.",
+			["ErrDismWimVerify"] = "La imagen capturada no pasó la comprobación de relectura (está dañada o incompleta), por lo que el clon se detuvo antes de tocar la unidad de destino. No se borró nada. Revise la unidad usada para la imagen temporal e inténtelo de nuevo.",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

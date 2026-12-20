@@ -478,6 +478,7 @@ public partial class MainWindow
 			["EstCloneCapped"] = ", à la vitesse habituelle d'un clone complet — il copie des centaines de milliers de fichiers, donc c'est plus lent qu'un court test de vitesse ne le laisse penser",
 			["PtLostUnreadable"] = "\n\nAttention : {0} zone(s) du disque n'ont pas pu être lues, ce résultat peut donc être incomplet — le disque est peut-être défaillant ou utilisé.",
 			["MvLayoutChanged"] = "La table de partitions de ce disque a changé après votre choix du déplacement (un autre programme ou Windows l'a peut-être réécrite). Rien n'a été déplacé. Rouvrez « Déplacer la partition » pour revoir la disposition actuelle.",
+			["ErrDismWimVerify"] = "L'image capturée n'a pas passé la vérification par relecture (elle est endommagée ou incomplète) ; le clonage a été arrêté avant de toucher le lecteur cible. Rien n'a été effacé. Vérifiez le lecteur utilisé pour l'image temporaire et réessayez.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

@@ -478,6 +478,7 @@ public partial class MainWindow
 			["EstCloneCapped"] = ", z typową prędkością pełnego klonowania — kopiuje setki tysięcy plików, więc jest wolniejsze, niż sugeruje krótki test prędkości",
 			["PtLostUnreadable"] = "\n\nOstrzeżenie: nie udało się odczytać {0} obszar(ów) dysku, więc wynik może być niepełny — dysk może być uszkodzony lub używany.",
 			["MvLayoutChanged"] = "Tablica partycji tego dysku zmieniła się po wybraniu przeniesienia (inny program lub Windows mógł ją przepisać). Nic nie zostało przeniesione. Otwórz ponownie „Przenieś partycję”, aby przejrzeć aktualny układ.",
+			["ErrDismWimVerify"] = "Przechwycony obraz nie przeszedł weryfikacji przez ponowny odczyt (jest uszkodzony lub niepełny), więc klonowanie zatrzymano, zanim dotknięto dysku docelowego. Nic nie zostało wymazane. Sprawdź dysk używany na obraz tymczasowy i spróbuj ponownie.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

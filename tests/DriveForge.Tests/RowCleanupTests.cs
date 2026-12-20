@@ -1502,3 +1502,30 @@ public class MoveLayoutRecheckTests
 			Assert.Contains("[\"MvLayoutChanged\"]", System.IO.File.ReadAllText(lang));
 	}
 }
+
+public class DismCaptureVerifyTests
+{
+	/// <summary>
+	/// `dism /Get-WimInfo` reads only an image's header, so a capture with damaged file data passed it and was called
+	/// "complete". The DISM clone now reads the captured image back in full with `wimlib verify` before the target is
+	/// formatted; a failure deletes the scratch image and stops the clone with a translated message, nothing erased.
+	/// </summary>
+	[Fact]
+	public void ACapturedImageIsReadBackInFullBeforeTheTargetIsFormatted()
+	{
+		string root = System.IO.Path.Combine(Mw.RepoRoot, "DriveForge");
+		string clone = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "MainWindow.CloneFullRoot.cs")).Replace("\r\n", "\n");
+		int capture = clone.IndexOf("st.DismWimPath = await DismCaptureToWimAsync(", StringComparison.Ordinal);
+		int verify = clone.IndexOf("await VerifyDismCaptureAsync(st);", StringComparison.Ordinal);
+		int format = clone.IndexOf("await CleanDiskAsync(targetDisk.Number);", StringComparison.Ordinal);
+		Assert.True(capture > 0 && verify > capture, "the read-back must follow the capture");
+		Assert.True(format > verify, "and come before the target is cleaned");
+
+		string img = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "MainWindow.ImageBackup.cs")).Replace("\r\n", "\n");
+		Assert.Contains("await WimIsValidAsync(st.WimlibPath, st.DismWimPath!)", img);
+		Assert.Contains("TryDeleteFile(st.DismWimPath!); st.DismWimPath = null;", img);
+		Assert.DoesNotContain("capture verified (image is complete)", img);
+		foreach (var lang in System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "Strings"), "UiStrings.*.cs"))
+			Assert.Contains("[\"ErrDismWimVerify\"]", System.IO.File.ReadAllText(lang));
+	}
+}

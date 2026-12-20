@@ -475,6 +475,7 @@ public partial class MainWindow
 			["EstCloneCapped"] = ", at the typical speed of a full clone — it copies hundreds of thousands of files, so it is slower than a short speed test suggests",
 			["PtLostUnreadable"] = "\n\nWarning: {0} area(s) of the disk could not be read, so this result may be incomplete — the disk may be failing or in use.",
 			["MvLayoutChanged"] = "The partition table of this disk changed after you chose the move (another program or Windows may have rewritten it). Nothing was moved. Open \"Move partition\" again to review the current layout.",
+			["ErrDismWimVerify"] = "The captured image failed its read-back check (it is damaged or incomplete), so the clone was stopped before the target drive was touched. Nothing was erased. Check the drive used for the temporary image and try again.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

@@ -478,6 +478,7 @@ public partial class MainWindow
 			["EstCloneCapped"] = ", dengan kecepatan umum kloning penuh — ratusan ribu file disalin, jadi lebih lambat daripada yang ditunjukkan uji kecepatan singkat",
 			["PtLostUnreadable"] = "\n\nPeringatan: {0} area disk tidak dapat dibaca, sehingga hasil ini mungkin tidak lengkap — disk mungkin rusak atau sedang digunakan.",
 			["MvLayoutChanged"] = "Tabel partisi disk ini berubah setelah Anda memilih pemindahan (program lain atau Windows mungkin menulis ulang). Tidak ada yang dipindahkan. Buka \"Pindahkan partisi\" lagi untuk meninjau tata letak saat ini.",
+			["ErrDismWimVerify"] = "Image yang ditangkap gagal pemeriksaan baca-ulang (rusak atau tidak lengkap), sehingga kloning dihentikan sebelum drive target disentuh. Tidak ada yang dihapus. Periksa drive yang dipakai untuk image sementara lalu coba lagi.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

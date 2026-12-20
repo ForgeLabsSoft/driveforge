@@ -478,6 +478,7 @@ public partial class MainWindow
 			["EstCloneCapped"] = ", la viteza obișnuită a unei clone complete — copiază sute de mii de fișiere, deci e mai lentă decât arată un test scurt de viteză",
 			["PtLostUnreadable"] = "\n\nAtenție: {0} zonă/zone a(le) discului nu au putut fi citite, deci rezultatul poate fi incomplet — discul poate fi defect sau în uz.",
 			["MvLayoutChanged"] = "Tabela de partiții a acestui disc s-a schimbat după ce ai ales mutarea (un alt program sau Windows ar putea să o fi rescris). Nu s-a mutat nimic. Deschide din nou „Mută partiția” ca să vezi aspectul curent.",
+			["ErrDismWimVerify"] = "Imaginea capturată nu a trecut de verificarea prin recitire (este deteriorată sau incompletă), așa că clona a fost oprită înainte să fie atins discul țintă. Nu s-a șters nimic. Verifică unitatea folosită pentru imaginea temporară și încearcă din nou.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

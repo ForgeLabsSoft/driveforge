@@ -477,6 +477,7 @@ public partial class MainWindow
 			["EstCloneCapped"] = ", tam bir klonun olağan hızıyla — yüz binlerce dosya kopyalanır, bu yüzden kısa bir hız testinin gösterdiğinden daha yavaştır",
 			["PtLostUnreadable"] = "\n\nUyarı: diskin {0} bölgesi okunamadı, bu nedenle sonuç eksik olabilir — disk arızalı veya kullanımda olabilir.",
 			["MvLayoutChanged"] = "Bu diskin bölüm tablosu, taşımayı seçtikten sonra değişti (başka bir program veya Windows yeniden yazmış olabilir). Hiçbir şey taşınmadı. Güncel düzeni gözden geçirmek için \"Bölümü taşı\" işlemini yeniden açın.",
+			["ErrDismWimVerify"] = "Yakalanan görüntü geri okuma denetimini geçemedi (hasarlı veya eksik), bu nedenle klonlama hedef sürücüye dokunulmadan durduruldu. Hiçbir şey silinmedi. Geçici görüntü için kullanılan sürücüyü kontrol edip yeniden deneyin.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

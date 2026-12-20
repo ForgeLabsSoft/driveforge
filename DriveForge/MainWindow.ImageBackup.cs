@@ -864,7 +864,7 @@ public partial class MainWindow
 			// Verify the captured image BEFORE the caller formats the target — a bad capture must not wipe the drive.
 			SetStage(L("StgVerifyCaptured"), 16.0);
 			await RunProcessAsync("dism.exe", "/Get-WimInfo /WimFile:" + QuoteArgument(wimPath) + " /Index:1");
-			Log("DISM engine: capture verified (image is complete). Safe to format the target now.");
+			Log("DISM engine: capture finished and its header and image list were read; every stream is checked next.");
 			return wimPath;
 		}
 		catch
@@ -873,6 +873,24 @@ public partial class MainWindow
 			throw;
 		}
 		finally { TryDeleteFile(configPath); }
+	}
+
+	// `dism /Get-WimInfo` reads an image's header and metadata and nothing else: a capture whose compressed file data
+	// is damaged passes it. The captured image is therefore read back in full with `wimlib verify` - the same check a
+	// backup gets - before the caller formats the target, so a bad capture is still found while the drive is untouched.
+	// The copy tool is the one the apply step needs anyway, and it is already verified and locked before the erase.
+	private async Task VerifyDismCaptureAsync(FullRootCloneState st)
+	{
+		SetStage(L("StgVerifyCaptured"), 16.0);
+		st.WimlibPath = await EnsureWimlibAsync();
+		Log("DISM engine: reading back every stream of the captured image (wimlib verify). The target is still untouched.");
+		if (await WimIsValidAsync(st.WimlibPath, st.DismWimPath!))
+		{
+			Log("DISM engine: captured image verified in full. Safe to format the target now.");
+			return;
+		}
+		TryDeleteFile(st.DismWimPath!); st.DismWimPath = null;
+		throw new UserFacingIoException(L("ErrDismWimVerify"));
 	}
 
 	// Apply the DISM-captured WIM onto the target with WIMLIB, not dism.exe. wimlib's apply tolerates the

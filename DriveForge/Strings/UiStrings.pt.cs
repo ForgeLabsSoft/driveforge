@@ -478,6 +478,7 @@ public partial class MainWindow
 			["EstCloneCapped"] = ", à velocidade habitual de um clone completo — copia centenas de milhares de ficheiros, por isso é mais lento do que um teste de velocidade curto sugere",
 			["PtLostUnreadable"] = "\n\nAviso: não foi possível ler {0} área(s) do disco, por isso este resultado pode estar incompleto — o disco pode estar a falhar ou em uso.",
 			["MvLayoutChanged"] = "A tabela de partições deste disco mudou depois de escolher a mudança (outro programa ou o Windows pode tê-la reescrito). Nada foi movido. Abra «Mover partição» novamente para rever a disposição atual.",
+			["ErrDismWimVerify"] = "A imagem capturada não passou a verificação por releitura (está danificada ou incompleta), por isso o clone foi interrompido antes de tocar na unidade de destino. Nada foi apagado. Verifique a unidade usada para a imagem temporária e tente novamente.",
 			["ProgSizeData"] = "dados: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificados: {0} de {1} GiB",
 			["StKitCreating"] = "A criar kit de diagnóstico...",

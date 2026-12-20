@@ -478,6 +478,7 @@ public partial class MainWindow
 			["EstCloneCapped"] = ", alla velocità tipica di una clonazione completa — copia centinaia di migliaia di file, quindi è più lenta di quanto suggerisca un breve test di velocità",
 			["PtLostUnreadable"] = "\n\nAttenzione: {0} area/e del disco non sono state leggibili, quindi il risultato potrebbe essere incompleto — il disco potrebbe essere guasto o in uso.",
 			["MvLayoutChanged"] = "La tabella delle partizioni di questo disco è cambiata dopo la scelta dello spostamento (un altro programma o Windows potrebbe averla riscritta). Non è stato spostato nulla. Riapri «Sposta partizione» per rivedere il layout attuale.",
+			["ErrDismWimVerify"] = "L'immagine acquisita non ha superato il controllo di rilettura (è danneggiata o incompleta), quindi la clonazione è stata interrotta prima di toccare l'unità di destinazione. Non è stato cancellato nulla. Controlla l'unità usata per l'immagine temporanea e riprova.",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",
