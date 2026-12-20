@@ -469,6 +469,7 @@ public partial class MainWindow
 			["ErrWimInfoUnreadable"] = "DriveForge tidak dapat membaca titik pemulihan atau ukuran cadangan ini, jadi tidak akan menghapus drive berdasarkan tebakan. Tidak ada yang diubah. Periksa file cadangan lalu coba lagi.",
 			["SecureDelStreamFailed"] = "File telah dihapus, tetapi satu atau beberapa aliran data tersembunyi tidak dapat ditimpa lebih dulu, sehingga isinya mungkin masih dapat dipulihkan.",
 			["SecureDelReplaced"] = "File diganti dengan file lain saat sedang dihapus, jadi DriveForge berhenti dan tidak menyentuhnya.",
+			["WipeCompressionStuck"] = "Folder yang dipakai untuk penghapusan disimpan terkompresi dan drive ini tidak mengizinkan kompresi dimatikan, sehingga angka nol nyaris tidak memakai ruang dan tidak ada yang benar-benar tertimpa. Penghapusan dihentikan.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

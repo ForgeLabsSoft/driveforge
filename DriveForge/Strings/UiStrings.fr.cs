@@ -469,6 +469,7 @@ public partial class MainWindow
 			["ErrWimInfoUnreadable"] = "DriveForge n’a pas pu lire les points de restauration ni la taille de cette sauvegarde ; il n’effacera donc pas le lecteur au hasard. Rien n’a été modifié. Vérifiez le fichier de sauvegarde et réessayez.",
 			["SecureDelStreamFailed"] = "Le fichier a été supprimé, mais un ou plusieurs flux de données cachés n’ont pas pu être écrasés au préalable ; leur contenu reste peut-être récupérable.",
 			["SecureDelReplaced"] = "Le fichier a été remplacé par un autre pendant l’effacement ; DriveForge s’est arrêté et n’y a pas touché.",
+			["WipeCompressionStuck"] = "Le dossier utilisé pour l’effacement est stocké compressé et ce lecteur n’autorise pas la désactivation de la compression : les zéros n’occuperaient presque rien et rien ne serait vraiment écrasé. L’effacement a été arrêté.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

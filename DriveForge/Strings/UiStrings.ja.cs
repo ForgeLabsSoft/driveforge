@@ -469,6 +469,7 @@ public partial class MainWindow
 			["ErrWimInfoUnreadable"] = "DriveForge はこのバックアップの復元ポイントまたはサイズを読み取れなかったため、推測でドライブを消去しません。何も変更されていません。バックアップファイルを確認して、もう一度お試しください。",
 			["SecureDelStreamFailed"] = "ファイルは削除されましたが、付随する非表示のデータストリームを事前に上書きできなかったため、内容が復元できる可能性があります。",
 			["SecureDelReplaced"] = "消去中にファイルが別のファイルに置き換えられたため、DriveForge は停止し、そのままにしました。",
+			["WipeCompressionStuck"] = "消去に使うフォルダーは圧縮されて保存されており、このドライブでは圧縮を無効にできないため、ゼロはほとんど領域を使わず、実際には何も上書きされません。消去を停止しました。",
 			["ProgSizeData"] = "データ: {0} / {1} GiB",
 			["ProgSizeChecked"] = "確認済み: {0} / {1} GiB",
 			["StKitCreating"] = "診断キットを作成中...",

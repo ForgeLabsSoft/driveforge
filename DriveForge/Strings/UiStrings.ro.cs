@@ -469,6 +469,7 @@ public partial class MainWindow
 			["ErrWimInfoUnreadable"] = "DriveForge nu a putut citi punctele de restaurare sau dimensiunea acestei copii de siguranță, așa că nu va șterge unitatea la întâmplare. Nu s-a modificat nimic. Verifică fișierul copiei și încearcă din nou.",
 			["SecureDelStreamFailed"] = "Fișierul a fost șters, dar unul sau mai multe fluxuri de date ascunse nu au putut fi suprascrise înainte, deci conținutul lor ar mai putea fi recuperabil.",
 			["SecureDelReplaced"] = "Fișierul a fost înlocuit cu altul în timp ce era șters, așa că DriveForge s-a oprit și nu l-a atins.",
+			["WipeCompressionStuck"] = "Folderul folosit pentru ștergere este stocat comprimat și această unitate nu permite dezactivarea comprimării, deci zerourile ar ocupa aproape nimic și nimic nu ar fi suprascris cu adevărat. Ștergerea a fost oprită.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

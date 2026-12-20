@@ -466,6 +466,7 @@ public partial class MainWindow
 			["ErrWimInfoUnreadable"] = "DriveForge could not read the restore points or the size of this backup, so it will not erase the drive on a guess. Nothing was changed. Check the backup file and try again.",
 			["SecureDelStreamFailed"] = "The file was deleted, but one or more hidden data streams attached to it could not be overwritten first, so their content may still be recoverable.",
 			["SecureDelReplaced"] = "The file was replaced by another one while it was being erased, so DriveForge stopped and left it alone.",
+			["WipeCompressionStuck"] = "The folder used for the wipe is stored compressed and this drive will not let compression be turned off, so the zeros would take almost no space and nothing would really be overwritten. The wipe was stopped.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

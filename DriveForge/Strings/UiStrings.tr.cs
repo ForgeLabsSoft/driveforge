@@ -468,6 +468,7 @@ public partial class MainWindow
 			["ErrWimInfoUnreadable"] = "DriveForge bu yedeğin geri yükleme noktalarını veya boyutunu okuyamadı, bu yüzden sürücüyü tahminle silmeyecek. Hiçbir şey değiştirilmedi. Yedek dosyasını kontrol edip yeniden deneyin.",
 			["SecureDelStreamFailed"] = "Dosya silindi, ancak ona bağlı bir veya daha fazla gizli veri akışı önceden üzerine yazılamadı; içerikleri hâlâ kurtarılabilir olabilir.",
 			["SecureDelReplaced"] = "Dosya silinirken başka bir dosyayla değiştirildi; DriveForge durdu ve ona dokunmadı.",
+			["WipeCompressionStuck"] = "Silme için kullanılan klasör sıkıştırılmış olarak saklanıyor ve bu sürücü sıkıştırmanın kapatılmasına izin vermiyor; sıfırlar neredeyse yer kaplamaz ve hiçbir şey gerçekten üzerine yazılmaz. Silme durduruldu.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

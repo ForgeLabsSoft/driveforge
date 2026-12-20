@@ -742,6 +742,13 @@ public partial class MainWindow
 		catch { }
 	}
 
+	/// <summary>True when the folder still passes compression on to the files made in it: zeros written there would be kept as holes.</summary>
+	private static bool FillFolderIsCompressed(string dir)
+	{
+		try { return (File.GetAttributes(dir) & FileAttributes.Compressed) != 0; }
+		catch { return false; }
+	}
+
 	// Removes a fill directory stranded by a crash / kill / power loss during a previous wipe. The cleanup in
 	// WipeFreeSpaceCore runs on a thread-pool thread, so process death skips it and can leave hundreds of GB behind
 	// with nothing to ever reclaim them. Best-effort, fire-and-forget at startup; the folder name is ours alone.
@@ -749,14 +756,15 @@ public partial class MainWindow
 	// folder from one that is being written right now. Cross-process: the app is NOT single-instance (no mutex), and
 	// a second instance's sweep would otherwise delete a live wipe's fill files — silently gutting the wipe while it
 	// still reported "free space overwritten".
-	private static readonly string WipeActiveMarker = Path.Combine(Path.GetTempPath(), "driveforge-wipe-active.lock");
+	// One marker PER PROCESS: a single shared file was deleted by whichever instance finished first, which told a later start-up that a wipe still running was a stray.
+	private static readonly string WipeActiveMarker = Path.Combine(Path.GetTempPath(), "driveforge-wipe-active-" + Environment.ProcessId + ".lock");
 
 	private static void SweepStrandedWipeFiles()
 	{
 		try
 		{
 			// A wipe is running (this or another instance) — its fill files are NOT strays. Leave them alone.
-			try { if (File.Exists(WipeActiveMarker) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(WipeActiveMarker)).TotalMinutes < 10) return; } catch { return; }
+			try { if (Directory.GetFiles(Path.GetTempPath(), "driveforge-wipe-active*.lock").Any(m => (DateTime.UtcNow - File.GetLastWriteTimeUtc(m)).TotalMinutes < 10)) return; } catch { return; }
 			foreach (var d in DriveInfo.GetDrives())
 			{
 				try
@@ -793,6 +801,7 @@ public partial class MainWindow
 				if (stopRequested) break;
 				Directory.CreateDirectory(dir);
 				TryDisableCompression(dir); // else zeros compress to nothing and the "wipe" allocates no clusters at all
+				if (FillFolderIsCompressed(dir)) throw new UserFacingException(L("WipeCompressionStuck"));   // said, not claimed: nothing would be overwritten
 				// Tell any other instance's startup sweep that these fill files are LIVE, not strays. Timestamped and
 				// refreshed below, so a crashed run's marker goes stale (10 min) instead of blocking the sweep forever.
 				try { File.WriteAllText(WipeActiveMarker, letter.ToString()); } catch { }

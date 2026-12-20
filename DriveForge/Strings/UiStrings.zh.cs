@@ -469,6 +469,7 @@ public partial class MainWindow
 			["ErrWimInfoUnreadable"] = "DriveForge 无法读取此备份的还原点或大小，因此不会凭猜测擦除驱动器。未更改任何内容。请检查备份文件后重试。",
 			["SecureDelStreamFailed"] = "文件已删除，但附加在其上的一个或多个隐藏数据流事先未能被覆盖，其内容可能仍可恢复。",
 			["SecureDelReplaced"] = "文件在擦除过程中被另一个文件替换，DriveForge 已停止并未触碰它。",
+			["WipeCompressionStuck"] = "用于擦除的文件夹以压缩方式存储，且此驱动器不允许关闭压缩，因此零几乎不占空间，实际上什么也不会被覆盖。擦除已停止。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",

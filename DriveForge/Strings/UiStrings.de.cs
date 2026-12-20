@@ -469,6 +469,7 @@ public partial class MainWindow
 			["ErrWimInfoUnreadable"] = "DriveForge konnte die Wiederherstellungspunkte oder die Größe dieser Sicherung nicht lesen und löscht das Laufwerk deshalb nicht auf Verdacht. Es wurde nichts geändert. Prüfen Sie die Sicherungsdatei und versuchen Sie es erneut.",
 			["SecureDelStreamFailed"] = "Die Datei wurde gelöscht, aber ein oder mehrere versteckte Datenströme konnten vorher nicht überschrieben werden; ihr Inhalt lässt sich daher möglicherweise noch wiederherstellen.",
 			["SecureDelReplaced"] = "Die Datei wurde während des Löschens durch eine andere ersetzt. DriveForge hat angehalten und sie nicht angerührt.",
+			["WipeCompressionStuck"] = "Der für das Löschen verwendete Ordner ist komprimiert gespeichert und dieses Laufwerk lässt das Abschalten der Komprimierung nicht zu. Die Nullen würden kaum Platz belegen und nichts würde wirklich überschrieben. Der Vorgang wurde abgebrochen.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

@@ -529,3 +529,12 @@ Fixed (this commit):
 | b13 #3 | Auto-eject uses the disk number after a modal dialog | Already fixed in the disk-reuse group |
 
 Left, with reasons: b13 #7 and b13 #10-#12 not re-read in this pass (see the lists above for the same problem in other files).
+
+### Round 8
+
+| Report | Finding | State |
+|---|---|---|
+| b06 #11 | The free-space wipe on a folder with inherited compression can allocate far less than it claims | Fixed: after the attempt to turn compression off, a folder that is still compressed stops the wipe with a message (17 languages) instead of reporting a wipe that overwrote nothing |
+| b06 #16 | Two instances share one wipe-active marker, so the first to finish unprotects the other's fill files | Fixed: one marker per process; the start-up sweep stays away while any fresh marker exists |
+| b02 #15 | Two scans entering before the busy flag | Left: the scan buttons are disabled before the first await, so the same button cannot enter twice; only the Recycle Bin button is not disabled by the other scans, a narrow window |
+| b06 #3 (deeper levels), b02 #4/#6, b04 #6/#12, b04 #7/#8 | Need a held handle or file identity across a step, or the interactive user's profile | Still open |

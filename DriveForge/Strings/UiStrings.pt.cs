@@ -469,6 +469,7 @@ public partial class MainWindow
 			["ErrWimInfoUnreadable"] = "O DriveForge não conseguiu ler os pontos de restauro nem o tamanho desta cópia de segurança, por isso não apagará a unidade às cegas. Nada foi alterado. Verifique o ficheiro da cópia e tente novamente.",
 			["SecureDelStreamFailed"] = "O ficheiro foi eliminado, mas um ou mais fluxos de dados ocultos não puderam ser substituídos antes, pelo que o seu conteúdo ainda pode ser recuperável.",
 			["SecureDelReplaced"] = "O ficheiro foi substituído por outro enquanto era apagado, por isso o DriveForge parou e não lhe tocou.",
+			["WipeCompressionStuck"] = "A pasta usada para o apagamento está guardada comprimida e esta unidade não permite desativar a compressão, por isso os zeros ocupariam quase nada e nada seria realmente substituído. O apagamento foi interrompido.",
 			["ProgSizeData"] = "dados: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificados: {0} de {1} GiB",
 			["StKitCreating"] = "A criar kit de diagnóstico...",

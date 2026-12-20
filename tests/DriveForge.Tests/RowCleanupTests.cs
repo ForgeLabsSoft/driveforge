@@ -1163,3 +1163,15 @@ public sealed class StateAndSettingsTests
 		Assert.Contains("VolumeIdOf(char.ToUpperInvariant(l) + \":\\\\\") == here", v);
 	}
 }
+
+public sealed class WipeMarkerAndCompressionTests
+{
+	[Fact]
+	public void EachInstanceHasItsOwnWipeMarkerAndAFolderThatStaysCompressedStopsTheWipe()
+	{
+		string s = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.SecureErase.cs")).Replace("\r\n", "\n");
+		Assert.Contains("\"driveforge-wipe-active-\" + Environment.ProcessId + \".lock\"", s);
+		Assert.Contains("Directory.GetFiles(Path.GetTempPath(), \"driveforge-wipe-active*.lock\").Any(", s);
+		Assert.Contains("if (FillFolderIsCompressed(dir)) throw new UserFacingException(L(\"WipeCompressionStuck\"));", s);
+	}
+}
