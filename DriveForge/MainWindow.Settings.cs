@@ -64,7 +64,7 @@ public partial class MainWindow
 				WinMaximized = WindowState == WindowState.Maximized
 			};
 			Directory.CreateDirectory(Path.GetDirectoryName(UserSettingsPath)!);
-			File.WriteAllText(UserSettingsPath, JsonSerializer.Serialize(settings), Encoding.UTF8);
+			WriteStateFileSafely(UserSettingsPath, JsonSerializer.Serialize(settings), Encoding.UTF8);
 		}
 		catch { }
 	}

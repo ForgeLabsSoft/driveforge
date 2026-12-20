@@ -20,6 +20,23 @@ public partial class MainWindow
 		return GetFileInformationByHandle(h, out var inf) ? inf.dwVolumeSerialNumber.ToString("X8") + ":" + inf.nFileIndexHigh.ToString("X8") + inf.nFileIndexLow.ToString("X8") : "";
 	}
 
+	/// <summary>
+	/// Writes a small state file so that a failure or a power cut leaves the previous one whole, and so that a file which is really a link to
+	/// something else is refused instead of having that something else overwritten with settings (this runs with administrator rights).
+	/// </summary>
+	private static void WriteStateFileSafely(string path, string content, System.Text.Encoding encoding)
+	{
+		if (File.Exists(path) && (IsFileLink(path) || HardLinkCount(path) > 1)) throw new IOException(path);
+		string staging = path + ".new";
+		try
+		{
+			File.WriteAllText(staging, content, encoding);
+			if (File.Exists(path)) File.Replace(staging, path, null);
+			else File.Move(staging, path);
+		}
+		finally { try { if (File.Exists(staging)) File.Delete(staging); } catch { } }
+	}
+
 	private static int HardLinkCount(string path)
 	{
 		try

@@ -196,7 +196,7 @@ public partial class MainWindow
 				operationTimer.Stop();
 				operationStopwatch.Stop();
 				UpdateProgressStats();
-				NotifyOperationDone(true);
+				NotifyOperationDone(!bitLockerFailedThisRun);   // a requested encryption that failed is not a plain success
 				string bootHelp = L("MbBootHelp");
 				// The antivirus-reinstall note only makes sense when restoring an actual PC backup/clone (WIM,
 				// VHDX, FFU) — that image can genuinely carry an installed, hardware-bound security suite. A
@@ -208,7 +208,11 @@ public partial class MainWindow
 				// "USB creation finished."
 				string doneHead = ModeBox.SelectedIndex == ModeRestoreSavedClone ? L("MbRestoreDone") : L("MbUsbDone");
 				MessageBox.Show(doneHead + bootHelp + (bitLockerEncrypting ? L("MbBitLockerNote") : "") + (bitLockerFailedThisRun ? "\n\n" + L("MbUsbBitlockerFailed") : "") + BuildDriverDebloatSummary() + BuildWithheldPromiseSummary() + BuildSkippedHiveSummary() + avNote, "DriveForge", MessageBoxButton.OK, bitLockerFailedThisRun ? MessageBoxImage.Exclamation : MessageBoxImage.Asterisk);
-				if (EjectWhenDoneCheck.IsChecked == true && !bitLockerEncrypting && await VerifyTargetDiskUnchangedAsync(diskItem, silent: true)) await EjectDiskAsync(diskItem.Number);
+				if (EjectWhenDoneCheck.IsChecked == true && !bitLockerEncrypting && await VerifyTargetDiskUnchangedAsync(diskItem, silent: true))
+				{
+					// The image is written and verified: a drive that will not eject is a note in the log, not a failed write.
+					try { await EjectDiskAsync(diskItem.Number); } catch (Exception ejectEx) { Log("Could not eject the drive: " + ejectEx.Message); }
+				}
 			}
 		}
 		catch (Exception ex)
@@ -249,7 +253,23 @@ public partial class MainWindow
 	private static bool IsFolderOnDrive(string folder, IEnumerable<char> letters)
 	{
 		string root = Path.GetPathRoot(folder) ?? "";
-		return root.Length >= 2 && root[1] == ':' && letters.Any(l => char.ToUpperInvariant(l) == char.ToUpperInvariant(root[0]));
+		if (root.Length >= 2 && root[1] == ':' && letters.Any(l => char.ToUpperInvariant(l) == char.ToUpperInvariant(root[0]))) return true;
+		// A folder mounted from the target's volume (C:\Mount\Keys) has another letter and the same volume.
+		string? here = VolumeIdOf(folder);
+		return here != null && letters.Any(l => VolumeIdOf(char.ToUpperInvariant(l) + ":\\") == here);
+	}
+
+	private static string? VolumeIdOf(string path)
+	{
+		try
+		{
+			var root = new StringBuilder(320);
+			if (!GetVolumePathName(path, root, (uint)root.Capacity) || root.Length == 0) return null;
+			string mount = root.ToString(); if (!mount.EndsWith("\\")) mount += "\\";
+			var guid = new StringBuilder(320);
+			return GetVolumeNameForVolumeMountPoint(mount, guid, (uint)guid.Capacity) && guid.Length > 0 ? guid.ToString() : null;
+		}
+		catch { return null; }
 	}
 
 	// The folder is remembered between runs, so it is checked against THIS target every time: a key saved on the drive

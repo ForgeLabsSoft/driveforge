@@ -65,9 +65,9 @@ public sealed class ShutdownAndSnapshotTests
 		try
 		{
 			Directory.CreateDirectory(folder);
-			File.WriteAllText(Path.Combine(folder, "a.snapshot"), "1|100|" + mine);
-			File.WriteAllText(Path.Combine(folder, "b.snapshot"), "2|100|" + reused);
-			File.WriteAllText(Path.Combine(folder, "c.snapshot"), "3|100|" + dead);
+			File.WriteAllText(Path.Combine(folder, Guid.Parse(mine).ToString("N") + ".snapshot"), "1|100|" + mine);
+			File.WriteAllText(Path.Combine(folder, Guid.Parse(reused).ToString("N") + ".snapshot"), "2|100|" + reused);
+			File.WriteAllText(Path.Combine(folder, Guid.Parse(dead).ToString("N") + ".snapshot"), "3|100|" + dead);
 			File.WriteAllText(Path.Combine(folder, "d.snapshot"), "3|100|'; Remove-Item C:\\ -Recurse; '");
 			File.WriteAllText(Path.Combine(folder, "e.snapshot"), "garbage");
 			File.WriteAllText(Path.Combine(folder, "f.snapshot"), "4|100|{" + Guid.NewGuid() + "}");   // its owner cannot be asked: stays
@@ -80,7 +80,7 @@ public sealed class ShutdownAndSnapshotTests
 
 			Mw.Method("NoteSnapshot").Invoke(null, new object[] { folder, mine });
 			Mw.Method("ForgetSnapshot").Invoke(null, new object[] { folder, mine });
-			Assert.Equal(6, Directory.GetFiles(folder).Length);
+			Assert.Equal(5, Directory.GetFiles(folder).Length);   // the note for "mine" is now the very file NoteSnapshot writes, so forgetting it removes that one too
 		}
 		finally { Directory.Delete(folder, recursive: true); }
 	}

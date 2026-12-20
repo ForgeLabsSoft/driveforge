@@ -876,7 +876,8 @@ public sealed class DiskReuseBetweenStagesTests
 		Assert.True(System.Text.RegularExpressions.Regex.Matches(p, @"\n\t+await RequireSameDiskAsync\(disk\);\n\t+(outp \+= )?await (CreateAndFormatAsync|RunDiskpartAsync)").Count >= 4);
 		Assert.Contains("await RequireSameDiskAsync(disk);   // DISM addresses the disk by number", Src("MainWindow.ImageBackup.cs"));
 		Assert.Contains("await VerifyTargetDiskUnchangedAsync(targetDisk, silent: true)) await EjectDiskAsync", Src("MainWindow.CloneFullRoot.cs"));
-		Assert.Contains("await VerifyTargetDiskUnchangedAsync(diskItem, silent: true)) await EjectDiskAsync", Src("MainWindow.StartFlows.cs"));
+		Assert.Contains("await VerifyTargetDiskUnchangedAsync(diskItem, silent: true))", Src("MainWindow.StartFlows.cs"));
+		Assert.Contains("try { await EjectDiskAsync(diskItem.Number); }", Src("MainWindow.StartFlows.cs"));
 		Assert.Contains("if (await VerifyTargetDiskUnchangedAsync(disk, silent: true)) { await RunDiskpartAsync(DiskpartScript.OnlineDisk(disk.Number)); onlined = true; }", Src("MainWindow.ImageWrite.cs"));
 		Assert.Contains("stillSame ? \"Set-Disk -Number \"", Src("MainWindow.DriveTools.cs"));
 	}
@@ -1104,5 +1105,61 @@ public sealed class SecureDeleteShapeTests
 		string c = Src("MainWindow.Clean.cs");
 		Assert.Contains("catch { adsFailed++; }", c);
 		Assert.Contains("catch { if (target != path) { try { File.Move(target, path); } catch { } } throw; }", c);
+	}
+}
+
+public sealed class StateAndSettingsTests
+{
+	private static readonly System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static;
+
+	[Fact]
+	public void AStateFileIsReplacedWholeAndAFileThatIsReallyALinkIsRefused()
+	{
+		string dir = Path.Combine(Path.GetTempPath(), "df-state-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(dir);
+		try
+		{
+			var write = typeof(MainWindow).GetMethod("WriteStateFileSafely", Any)!;
+			string path = Path.Combine(dir, "settings.json");
+			write.Invoke(null, new object[] { path, "one", System.Text.Encoding.UTF8 });
+			write.Invoke(null, new object[] { path, "two", System.Text.Encoding.UTF8 });
+			Assert.Equal("two", File.ReadAllText(path).TrimStart('\uFEFF'));
+			Assert.False(File.Exists(path + ".new"));
+
+			string other = Path.Combine(dir, "document.txt");
+			File.WriteAllText(other, "a person's document");
+			string linked = Path.Combine(dir, "ui-settings.ini");
+			try { File.CreateSymbolicLink(linked, other); }
+			catch (Exception) { return; }   // creating a symbolic link needs a right this account may not have
+			Assert.Throws<System.Reflection.TargetInvocationException>(() => write.Invoke(null, new object[] { linked, "lang=en", System.Text.Encoding.UTF8 }));
+			Assert.Equal("a person's document", File.ReadAllText(other));
+		}
+		finally { Directory.Delete(dir, true); }
+	}
+
+	[Fact]
+	public void ASnapshotRecordNotNamedForItsSnapshotIsIgnored()
+	{
+		string dir = Path.Combine(Path.GetTempPath(), "df-snap-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(dir);
+		try
+		{
+			var id = Guid.NewGuid();
+			File.WriteAllText(Path.Combine(dir, id.ToString("N") + ".snapshot"), $"2147483647|1|{id}");
+			File.WriteAllText(Path.Combine(dir, "anything.snapshot"), $"2147483647|1|{Guid.NewGuid()}");
+			Func<int, long?> gone = _ => null;
+			var found = (System.Collections.Generic.List<string>)typeof(MainWindow).GetMethod("StrandedSnapshots", Any)!.Invoke(null, new object[] { dir, gone })!;
+			Assert.Equal(new[] { id.ToString() }, found);
+		}
+		finally { Directory.Delete(dir, true); }
+	}
+
+	[Fact]
+	public void TheVerdictTheEjectAndTheMountedFolderAreHandledInTheSource()
+	{
+		string v = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.StartFlows.cs")).Replace("\r\n", "\n");
+		Assert.Contains("NotifyOperationDone(!bitLockerFailedThisRun);", v);
+		Assert.Contains("try { await EjectDiskAsync(diskItem.Number); } catch (Exception ejectEx)", v);
+		Assert.Contains("VolumeIdOf(char.ToUpperInvariant(l) + \":\\\\\") == here", v);
 	}
 }

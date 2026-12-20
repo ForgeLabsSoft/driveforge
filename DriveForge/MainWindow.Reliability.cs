@@ -140,7 +140,8 @@ public partial class MainWindow
 			{
 				string[] part = BoundedText.Read(note, 4096).Split('|');
 				if (part.Length != 3 || !int.TryParse(part[0], out int pid) || !long.TryParse(part[1], out long ticks)
-					|| !Guid.TryParse(part[2], out _)) continue;
+					|| !Guid.TryParse(part[2], out Guid noted)
+					|| !string.Equals(Path.GetFileNameWithoutExtension(note), noted.ToString("N"), StringComparison.OrdinalIgnoreCase)) continue;   // a record not named for the snapshot it lists was not written by NoteSnapshot
 				long? started = startTicksOf(pid);
 				// Null means the process is confirmed gone. One that cannot be asked (access denied) proves nothing,
 				// so its snapshot stays: a copy removed under a live clone would ruin it.

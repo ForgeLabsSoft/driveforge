@@ -512,3 +512,20 @@ Left, with reasons:
 | b06 #11 | The zero-fill wipe on a folder with inherited compression can allocate far less than it claims | Open |
 | b06 #16 | Two instances share one wipe-active marker | Open |
 | b06 #3 (deeper levels) | A junction swapped in higher than the immediate folder | Open: needs a held handle on the root |
+
+### Round 7, group "state and settings"
+
+Fixed (this commit):
+
+| Report | Finding | State |
+|---|---|---|
+| b13 #6 | A failed or interrupted settings save destroys the previous valid settings (both the JSON and the INI file are truncated first) | Fixed: written to `name.new` and swapped in with `File.Replace`; the old file survives any failure. A real test covers it |
+| b13 #4 | An elevated settings write follows a link and overwrites an unrelated file | Fixed: a settings file that is a symbolic link or has a second hard link is refused. A real test links the INI to a document and checks the document is untouched (skipped quietly on an account that may not create symbolic links) |
+| b13 #8 | The INI loader reads without a limit | Fixed: the same 1 MiB bound as the JSON loader |
+| b13 #1 | A user-writable snapshot record can name any snapshot for the elevated start to delete | Partly fixed: a record is honoured only when its file name is the snapshot's own id, as the writer names it, so a record cannot be dropped under an arbitrary name. A person who can write that folder can still name a real snapshot id; proving DriveForge created a snapshot is not possible from a text file |
+| b13 #2 | The BitLocker recovery-key folder check accepts a folder mounted from the target disk | Fixed: besides the drive letter, the folder's volume is compared with each target letter's volume |
+| b13 #5 | A failed BitLocker encryption still sends a success notice | Fixed: the completion notice is a failure when the encryption failed (the dialog already said so) |
+| b13 #9 | A drive that will not eject turns a finished image write into a reported failure | Fixed: the eject failure goes to the log |
+| b13 #3 | Auto-eject uses the disk number after a modal dialog | Already fixed in the disk-reuse group |
+
+Left, with reasons: b13 #7 and b13 #10-#12 not re-read in this pass (see the lists above for the same problem in other files).

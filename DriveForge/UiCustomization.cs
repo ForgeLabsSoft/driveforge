@@ -632,7 +632,7 @@ public partial class MainWindow
 			if (File.Exists(SettingsFilePath))
 			{
 				string lang = "en"; string? accent = null; string? baseTheme = null; string theme = "dark";
-				foreach (string line in File.ReadAllLines(SettingsFilePath))
+				foreach (string line in BoundedText.Read(SettingsFilePath, 1L << 20).Split('\n'))
 				{
 					int eq = line.IndexOf('=');
 					if (eq <= 0) { continue; }
@@ -660,13 +660,13 @@ public partial class MainWindow
 			string baseTheme = IsLightTheme(currentThemeMode)
 				? (LoadSettings().baseTheme ?? "0F172A")
 				: (Resources["NavyBrush"] is SolidColorBrush n ? ColorToHex(n.Color) : "0F172A");
-			File.WriteAllLines(SettingsFilePath, new[]
+			WriteStateFileSafely(SettingsFilePath, string.Join(Environment.NewLine, new[]
 			{
 				"lang=" + currentLanguage,
 				"accent=" + accent,
 				"base=" + baseTheme,
 				"theme=" + currentThemeMode,
-			});
+			}) + Environment.NewLine, new System.Text.UTF8Encoding(false));
 		}
 		catch { }
 	}
