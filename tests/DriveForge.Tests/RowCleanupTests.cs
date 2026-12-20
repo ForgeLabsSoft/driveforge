@@ -1047,10 +1047,13 @@ public sealed class ImageStagingRealTests
 			run.Invoke(mw, new object[] { vr, dest, (long)data.Length, progress });
 			Assert.Equal("the previous, complete image", File.ReadAllText(dest));
 			Assert.False(File.Exists(dest + ".dfnew"));
+			var kept = typeof(MainWindow).GetField("_imageKeptThePreviousOne", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+			Assert.True((bool)kept.GetValue(mw)!);   // and the message that follows says so
 
 			stop.SetValue(stop.IsStatic ? null : mw, false);
 			run.Invoke(mw, new object[] { vr, dest, (long)data.Length, progress });
 			Assert.Equal(data, File.ReadAllBytes(dest));
+			Assert.False((bool)kept.GetValue(mw)!);
 			Assert.False(File.Exists(dest + ".dfnew"));
 		}
 		finally { Directory.Delete(dir, true); }

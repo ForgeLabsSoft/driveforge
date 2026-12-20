@@ -470,6 +470,7 @@ public partial class MainWindow
 			["SecureDelStreamFailed"] = "ファイルは削除されましたが、付随する非表示のデータストリームを事前に上書きできなかったため、内容が復元できる可能性があります。",
 			["SecureDelReplaced"] = "消去中にファイルが別のファイルに置き換えられたため、DriveForge は停止し、そのままにしました。",
 			["WipeCompressionStuck"] = "消去に使うフォルダーは圧縮されて保存されており、このドライブでは圧縮を無効にできないため、ゼロはほとんど領域を使わず、実際には何も上書きされません。消去を停止しました。",
+			["RfImgStoppedKept"] = "イメージの作成を停止しました。新しいイメージは破棄され、以前のイメージは変更されずに残っています：\n    {0}",
 			["ProgSizeData"] = "データ: {0} / {1} GiB",
 			["ProgSizeChecked"] = "確認済み: {0} / {1} GiB",
 			["StKitCreating"] = "診断キットを作成中...",

@@ -470,6 +470,7 @@ public partial class MainWindow
 			["SecureDelStreamFailed"] = "Le fichier a été supprimé, mais un ou plusieurs flux de données cachés n’ont pas pu être écrasés au préalable ; leur contenu reste peut-être récupérable.",
 			["SecureDelReplaced"] = "Le fichier a été remplacé par un autre pendant l’effacement ; DriveForge s’est arrêté et n’y a pas touché.",
 			["WipeCompressionStuck"] = "Le dossier utilisé pour l’effacement est stocké compressé et ce lecteur n’autorise pas la désactivation de la compression : les zéros n’occuperaient presque rien et rien ne serait vraiment écrasé. L’effacement a été arrêté.",
+			["RfImgStoppedKept"] = "Création d’image arrêtée. La nouvelle image a été abandonnée et la précédente a été conservée intacte :\n    {0}",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

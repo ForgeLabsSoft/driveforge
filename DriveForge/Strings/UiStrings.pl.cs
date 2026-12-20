@@ -470,6 +470,7 @@ public partial class MainWindow
 			["SecureDelStreamFailed"] = "Plik został usunięty, ale jednego lub więcej ukrytych strumieni danych nie udało się wcześniej nadpisać, więc ich zawartość może nadal dać się odzyskać.",
 			["SecureDelReplaced"] = "Plik został zastąpiony innym podczas wymazywania, więc DriveForge zatrzymał się i nie dotknął go.",
 			["WipeCompressionStuck"] = "Folder używany do czyszczenia jest przechowywany jako skompresowany, a ten dysk nie pozwala wyłączyć kompresji, więc zera zajęłyby prawie zero miejsca i nic nie zostałoby naprawdę nadpisane. Czyszczenie zatrzymano.",
+			["RfImgStoppedKept"] = "Tworzenie obrazu zatrzymano. Nowy obraz odrzucono, a poprzedni pozostał bez zmian:\n    {0}",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

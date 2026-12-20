@@ -480,7 +480,7 @@ public partial class MainWindow
 			// exactly the case where knowing that matters.
 			string badNote = (badSectors > 0 ? "\n\n" + string.Format(L("RfImgBadSectors"), badSectors) : "");
 			MessageBox.Show((stopRequested
-				? string.Format(L("RfImgStopped"), dest)
+				? (_imageKeptThePreviousOne ? string.Format(L("RfImgStoppedKept"), dest) : string.Format(L("RfImgStopped"), dest))
 				: string.Format(L("RfImgDone"), dest)) + badNote,
 				L("RfImgTitle"), MessageBoxButton.OK,
 				badSectors > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
@@ -572,7 +572,7 @@ public partial class MainWindow
 			// and is wrong. Both endings therefore carry the bad-sector note.
 			string badNote = (badSectors > 0 ? "\n\n" + string.Format(L("RfImgBadSectors"), badSectors) : "");
 			MessageBox.Show((stopRequested
-				? string.Format(L("RfImgStopped"), dest)
+				? (_imageKeptThePreviousOne ? string.Format(L("RfImgStoppedKept"), dest) : string.Format(L("RfImgStopped"), dest))
 				: string.Format(L("RfImgDone"), dest)) + badNote,
 				L("RfImgTitle"), MessageBoxButton.OK,
 				badSectors > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);

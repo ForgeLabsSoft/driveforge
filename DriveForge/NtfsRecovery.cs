@@ -1539,8 +1539,12 @@ public partial class MainWindow
 	/// An image written over an existing file is staged beside it and swapped in only when it is whole: a Stop or a failure half way used to leave
 	/// a short image under the name of the complete one it had replaced. With nothing to protect it is written straight to the name.
 	/// </summary>
+	/// <summary>Set when the last image run left an existing file untouched and threw its own result away: the message that follows says so.</summary>
+	private bool _imageKeptThePreviousOne;
+
 	private long ImageKeepingThePreviousOne(VolumeReader vr, string destPath, long totalSize, Action<int> progress)
 	{
+		_imageKeptThePreviousOne = false;
 		if (!File.Exists(destPath)) return CreateImageFromReader(vr, destPath, totalSize, progress);
 		string staging = destPath + ".dfnew";
 		bool whole = false;
@@ -1551,7 +1555,7 @@ public partial class MainWindow
 			if (whole) File.Move(staging, destPath, true);
 			return bad;
 		}
-		finally { if (!whole) { try { File.Delete(staging); } catch { } } }
+		finally { if (!whole) { _imageKeptThePreviousOne = true; try { File.Delete(staging); } catch { } } }
 	}
 
 	private long CreateImageFromReader(VolumeReader vr, string destPath, long totalSize, Action<int> progress)

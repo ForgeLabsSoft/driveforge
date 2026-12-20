@@ -470,6 +470,7 @@ public partial class MainWindow
 			["SecureDelStreamFailed"] = "El archivo se eliminó, pero uno o más flujos de datos ocultos no pudieron sobrescribirse antes, por lo que su contenido aún podría recuperarse.",
 			["SecureDelReplaced"] = "Otro archivo reemplazó al original mientras se borraba, así que DriveForge se detuvo y no lo tocó.",
 			["WipeCompressionStuck"] = "La carpeta usada para el borrado se guarda comprimida y esta unidad no permite desactivar la compresión, así que los ceros casi no ocuparían espacio y nada se sobrescribiría de verdad. Se detuvo el borrado.",
+			["RfImgStoppedKept"] = "Imagen detenida. La imagen nueva se descartó y la anterior se conservó sin cambios:\n    {0}",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

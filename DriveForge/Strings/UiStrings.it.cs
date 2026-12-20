@@ -470,6 +470,7 @@ public partial class MainWindow
 			["SecureDelStreamFailed"] = "Il file è stato eliminato, ma uno o più flussi di dati nascosti non hanno potuto essere sovrascritti prima, quindi il loro contenuto potrebbe essere ancora recuperabile.",
 			["SecureDelReplaced"] = "Il file è stato sostituito da un altro durante la cancellazione, quindi DriveForge si è fermato e non lo ha toccato.",
 			["WipeCompressionStuck"] = "La cartella usata per la cancellazione è memorizzata compressa e questa unità non permette di disattivare la compressione, quindi gli zeri occuperebbero quasi nulla e nulla verrebbe davvero sovrascritto. La cancellazione è stata interrotta.",
+			["RfImgStoppedKept"] = "Creazione dell’immagine interrotta. La nuova immagine è stata scartata e la precedente è rimasta invariata:\n    {0}",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

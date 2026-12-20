@@ -469,6 +469,7 @@ public partial class MainWindow
 			["SecureDelStreamFailed"] = "Het bestand is verwijderd, maar een of meer verborgen gegevensstromen konden niet eerst worden overschreven; hun inhoud is mogelijk nog te herstellen.",
 			["SecureDelReplaced"] = "Het bestand werd tijdens het wissen door een ander bestand vervangen; DriveForge is gestopt en heeft het met rust gelaten.",
 			["WipeCompressionStuck"] = "De map voor het wissen is gecomprimeerd opgeslagen en deze schijf laat niet toe de compressie uit te zetten, waardoor de nullen bijna geen ruimte innemen en niets echt wordt overschreven. Het wissen is gestopt.",
+			["RfImgStoppedKept"] = "Het maken van het image is gestopt. Het nieuwe image is weggegooid en het vorige is ongewijzigd bewaard:\n    {0}",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

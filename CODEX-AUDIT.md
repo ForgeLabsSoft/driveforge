@@ -538,3 +538,9 @@ Left, with reasons: b13 #7 and b13 #10-#12 not re-read in this pass (see the lis
 | b06 #16 | Two instances share one wipe-active marker, so the first to finish unprotects the other's fill files | Fixed: one marker per process; the start-up sweep stays away while any fresh marker exists |
 | b02 #15 | Two scans entering before the busy flag | Left: the scan buttons are disabled before the first await, so the same button cannot enter twice; only the Recycle Bin button is not disabled by the other scans, a narrow window |
 | b06 #3 (deeper levels), b02 #4/#6, b04 #6/#12, b04 #7/#8 | Need a held handle or file identity across a step, or the interactive user's profile | Still open |
+
+### Round 8, found on hardware
+
+| Finding | State |
+|---|---|
+| Stopping an image written over an existing file kept the old image, as intended, but the dialog still said "A partial image was saved to ...", which reads as if the complete image had been replaced | Fixed: the dialog now says the new image was discarded and the previous one kept unchanged (17 languages). A real test checks the flag. Found by the person testing: the old image's hash was identical after the stop |
