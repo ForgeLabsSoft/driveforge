@@ -698,6 +698,31 @@ public partial class MainWindow
 	// 2026-12-13 on a VHDX export: Stop took four presses, because each press only armed the flag and the walker had
 	// not reached its next chunk boundary. The copy callback therefore also returns at once when Stop is set, which
 	// bounds the wait to the one file in hand.
+	// The geometry in an NTFS boot sector sizes every buffer the walker allocates (a cluster, a run of clusters,
+	// an MFT record), and the sector is read from a disk that may be damaged - or forged. A byte count of 0xFFFF
+	// times 255 sectors is a 16 MB "cluster", and a record size of 127 of those wraps an int. So it is refused
+	// unless it is something an NTFS volume can be: a power-of-two sector of 512-4096 bytes, a power-of-two cluster
+	// of at most 2 MiB (a byte above 0x80 is the negative-power form some large-sector volumes use), and a record
+	// of 512 bytes to 64 KiB. A record size that is merely odd falls back to 1 KiB, as before.
+	private static bool TryReadNtfsGeometry(byte[] boot, out int bytesPerSector, out int clusterSize, out int recSize)
+	{
+		bytesPerSector = 0; clusterSize = 0; recSize = 0;
+		if (boot.Length < 0x41) return false;
+		int bps = BitConverter.ToUInt16(boot, 0x0B);
+		if (bps is not (512 or 1024 or 2048 or 4096)) return false;
+		int spcRaw = boot[0x0D];
+		long cluster;
+		if (spcRaw == 0) return false;
+		else if (spcRaw <= 0x80) { if ((spcRaw & (spcRaw - 1)) != 0) return false; cluster = (long)bps * spcRaw; }
+		else { int shift = 256 - spcRaw; if (shift < 9 || shift > 21) return false; cluster = 1L << shift; }
+		if (cluster < bps || cluster > (1L << 21)) return false;
+		sbyte cpr = unchecked((sbyte)boot[0x40]);
+		long rec = cpr > 0 ? cpr * cluster : (-cpr <= 16 ? 1L << (-cpr) : 0);
+		if (rec < 512 || rec > 65536 || (rec & (rec - 1)) != 0) rec = 1024;
+		bytesPerSector = bps; clusterSize = (int)cluster; recSize = (int)rec;
+		return true;
+	}
+
 	private RawCloneStats RawNtfsWriteClone(char sourceLetter, string targetRoot)
 	{
 		var stats = new RawCloneStats(); _linkDirCache.Clear();
@@ -705,14 +730,9 @@ public partial class MainWindow
 		byte[] boot = vr.Read(0, 512);
 		if (boot.Length < 0x50 || boot[3] != (byte)'N' || boot[4] != (byte)'T' || boot[5] != (byte)'F' || boot[6] != (byte)'S')
 			throw new UserFacingIoException(L("ErrRawEngineNotNtfs"));
-		int bytesPerSector = BitConverter.ToUInt16(boot, 0x0B);
-		int sectorsPerCluster = boot[0x0D];
-		if (bytesPerSector == 0 || sectorsPerCluster == 0) throw new UserFacingIoException(string.Format(L("ErrBootSector"), "NTFS"));
-		int clusterSize = bytesPerSector * sectorsPerCluster;
+		if (!TryReadNtfsGeometry(boot, out int bytesPerSector, out int clusterSize, out int recSize))
+			throw new UserFacingIoException(string.Format(L("ErrBootSector"), "NTFS"));
 		long mftStartCluster = BitConverter.ToInt64(boot, 0x30);
-		sbyte cpr = unchecked((sbyte)boot[0x40]);
-		int recSize = cpr > 0 ? cpr * clusterSize : 1 << (-cpr);
-		if (recSize <= 0 || recSize > (1 << 20)) recSize = 1024;
 		long mftByteOffset = mftStartCluster * (long)clusterSize;
 		var mftRuns = ReadMftRuns(vr, mftByteOffset, recSize, bytesPerSector);
 		if (mftRuns.Count == 0) mftRuns.Add((mftStartCluster, 64));

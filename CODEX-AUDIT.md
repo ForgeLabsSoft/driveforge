@@ -298,7 +298,7 @@ Left, with reasons:
 | Report | Finding | State |
 |---|---|---|
 | b03 #11 | Resize after both engines fail and the letter is reassigned, or growth by 1 MiB | Not changed: needs a letter reassigned inside the operation; a 1 MiB growth is real growth |
-| b03 #12 | An unreadable lost-partition scan returns "none found" | Open |
+| b03 #12 | An unreadable lost-partition scan returns "none found" | Fixed: each 1 MiB step that could not be read is counted and the result carries a warning in all 17 languages (`PtLostUnreadable`); the dialog is a warning, not "none found" |
 | b05 #13 | A failed write and a failed flush near the end of a nearly full drive | Not changed: a write that fails at the very end of a full volume is how the test normally ends, and a flush error there is the same event |
 | b06 #11 | Zero-fill wipe on a compressed folder uses fewer clusters than it counts | Open: needs the compression change to be verified |
 | b07 #11, b09 #9/#10/#12, b10 #8/#12 | DISM clone checks metadata only; completion shown before the flush; inaccessible directories skipped in verification; extra data partitions not content-verified; unreadable attribute lists; short compressed copies | Open |
@@ -322,7 +322,7 @@ Left, with reasons:
 | Report | Finding | State |
 |---|---|---|
 | b01 #17 | A damaged volume size disables the MFT run clamp, so a huge run count takes very long | Not changed: the clamp is off on purpose when the boot sector cannot be trusted, which is the case recovery exists for; Stop works throughout |
-| b10 #13 | Boot-sector geometry can force a very large allocation | Open |
+| b10 #13 | Boot-sector geometry can force a very large allocation | Fixed in the raw NTFS clone: `TryReadNtfsGeometry` refuses a sector that is not 512-4096 bytes and a power of two, a cluster that is not a power of two or is over 2 MiB, and falls back to 1 KiB for an odd record size (no int wrap) |
 | b11 #9/#10, b12 #12 | Unbounded process output, progress overflow, a forged DISM index | Open |
 
 ### Round 7, group "recovery accuracy"
@@ -346,7 +346,7 @@ Left, with reasons:
 |---|---|---|
 | b01 #5, #6 | A saved image session, or a live deep scan whose first sector is unreadable, accepts a replaced image or device | Open: already confirmed for saved sessions of a live volume; image sessions and unreadable first sectors have no fingerprint to compare |
 | b01 #8 | A backup replaced between listing and extraction | Open |
-| b01 #9 | Wipe cleanup deletes a user file that happens to be named `fsNNNNN.tmp` in the wipe folder | Open |
+| b01 #9 | Wipe cleanup deletes a user file that happens to be named `fsNNNNN.tmp` in the wipe folder | Not changed: deliberate. `RemoveFillFolder` deletes only files named `fsNNNNN.tmp`, only in the folder named `__driveforge_freespace__`, never recursively and never through a link; a folder holding anything else stays and the wipe refuses |
 | b01 #21 (token) | Deep scans read `stopRequested`, not the cancellation token | Not changed: the Stop button sets the flag the scans read |
 
 ### Round 7, group "Stop and pause"

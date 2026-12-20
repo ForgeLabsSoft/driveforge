@@ -1270,3 +1270,55 @@ public class CloneTimeEstimateTests
 		Assert.Contains("{0}", System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Strings", "UiStrings.en.cs")).Split("[\"EstFromLastClone\"]")[1].Split("\n")[0]);
 	}
 }
+
+public class NtfsGeometryAndLostScanTests
+{
+	private static (bool Ok, int Bps, int Cluster, int Rec) Geometry(ushort bps, byte spc, sbyte cpr)
+	{
+		var boot = new byte[512];
+		BitConverter.GetBytes(bps).CopyTo(boot, 0x0B);
+		boot[0x0D] = spc; boot[0x40] = unchecked((byte)cpr);
+		var args = new object?[] { boot, 0, 0, 0 };
+		bool ok = (bool)Mw.Method("TryReadNtfsGeometry").Invoke(null, args)!;
+		return (ok, (int)args[1]!, (int)args[2]!, (int)args[3]!);
+	}
+
+	/// <summary>
+	/// The boot sector's geometry sizes the walker's buffers and comes from a disk that may be damaged. A real
+	/// volume passes unchanged; a sector size that is not a power of two, a cluster count that is not a power of two,
+	/// or a cluster over 2 MiB is refused; an odd record size falls back to 1 KiB instead of wrapping an int.
+	/// </summary>
+	[Fact]
+	public void ABootSectorThatCannotBeNtfsIsRefusedBeforeItSizesABuffer()
+	{
+		var typical = Geometry(512, 8, -10);              // 4 KiB clusters, 1 KiB records
+		Assert.True(typical.Ok); Assert.Equal(4096, typical.Cluster); Assert.Equal(1024, typical.Rec);
+		var fourK = Geometry(4096, 1, -12);               // 4Kn drive, 4 KiB records
+		Assert.True(fourK.Ok); Assert.Equal(4096, fourK.Cluster); Assert.Equal(4096, fourK.Rec);
+		var negative = Geometry(512, 0xF4, -10);          // 0xF4 = 2^12 bytes per cluster
+		Assert.True(negative.Ok); Assert.Equal(4096, negative.Cluster);
+		var wrapped = Geometry(4096, 128, 127);           // 127 clusters of 512 KiB would wrap an int: falls back
+		Assert.True(wrapped.Ok); Assert.Equal(1024, wrapped.Rec);
+
+		Assert.False(Geometry(0xFFFF, 255, -10).Ok);      // the forged 16 MB cluster
+		Assert.False(Geometry(0, 8, -10).Ok);
+		Assert.False(Geometry(512, 0, -10).Ok);
+		Assert.False(Geometry(512, 3, -10).Ok);           // not a power of two
+		Assert.False(Geometry(512, 0xFF, -10).Ok);        // 2^1 bytes
+		Assert.True(Geometry(4096, 0xEB, -10).Ok);        // 2^21 bytes: the largest cluster allowed
+		Assert.False(Geometry(4096, 0xEA, -10).Ok);       // 2^22: refused
+	}
+
+	/// <summary>An unreadable stretch of the disk is counted and warned about, in every language - it is not "no partition found".</summary>
+	[Fact]
+	public void AnUnreadableLostPartitionScanSaysSoInsteadOfNoneFound()
+	{
+		string root = System.IO.Path.Combine(Mw.RepoRoot, "DriveForge");
+		string src = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "MainWindow.Partitions.cs"));
+		Assert.Contains("if (got < 512) unreadable++;", src);
+		Assert.Contains("_lostScanUnreadable = unreadable;", src);
+		Assert.Contains("lostScanPartial |= unreadable > 0;", src);
+		foreach (var lang in System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "Strings"), "UiStrings.*.cs"))
+			Assert.Contains("[\"PtLostUnreadable\"]", System.IO.File.ReadAllText(lang));
+	}
+}

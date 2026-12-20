@@ -84,7 +84,7 @@ public class LayoutTests
 		// Keyed by containing type, name and parameter types (SourceModel.Signature), so an overload or a same-named method
 		// elsewhere cannot inherit the allowance. The number is the exact current length: a method that has shrunk must have
 		// its number lowered here, which is what makes the list a ratchet that only goes down.
-		["MainWindow.RawNtfsWriteClone(char, string)"] = 248,
+		["MainWindow.RawNtfsWriteClone(char, string)"] = 243,
 		["MainWindow.ExportBootableVhdxCoreAsync(string, string, long)"] = 217,
 	};
 

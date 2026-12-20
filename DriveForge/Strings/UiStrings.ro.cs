@@ -476,6 +476,7 @@ public partial class MainWindow
 			["BackupSourceThisWindows"] = "acest Windows",
 			["EstFromLastClone"] = ", la viteza ultimei tale clone pe acest PC ({0} MB/s)",
 			["EstCloneCapped"] = ", la viteza obișnuită a unei clone complete — copiază sute de mii de fișiere, deci e mai lentă decât arată un test scurt de viteză",
+			["PtLostUnreadable"] = "\n\nAtenție: {0} zonă/zone a(le) discului nu au putut fi citite, deci rezultatul poate fi incomplet — discul poate fi defect sau în uz.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

@@ -476,6 +476,7 @@ public partial class MainWindow
 			["BackupSourceThisWindows"] = "dieses Windows",
 			["EstFromLastClone"] = ", mit der Geschwindigkeit Ihres letzten Klons auf diesem PC ({0} MB/s)",
 			["EstCloneCapped"] = ", mit der üblichen Geschwindigkeit eines vollständigen Klons — es werden Hunderttausende Dateien kopiert, daher ist es langsamer, als ein kurzer Geschwindigkeitstest vermuten lässt",
+			["PtLostUnreadable"] = "\n\nWarnung: {0} Bereich(e) des Datenträgers konnten nicht gelesen werden, das Ergebnis ist daher möglicherweise unvollständig — der Datenträger ist eventuell defekt oder in Benutzung.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

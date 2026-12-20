@@ -476,6 +476,7 @@ public partial class MainWindow
 			["BackupSourceThisWindows"] = "ten Windows",
 			["EstFromLastClone"] = ", z prędkością ostatniego klonowania na tym komputerze ({0} MB/s)",
 			["EstCloneCapped"] = ", z typową prędkością pełnego klonowania — kopiuje setki tysięcy plików, więc jest wolniejsze, niż sugeruje krótki test prędkości",
+			["PtLostUnreadable"] = "\n\nOstrzeżenie: nie udało się odczytać {0} obszar(ów) dysku, więc wynik może być niepełny — dysk może być uszkodzony lub używany.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

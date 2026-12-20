@@ -476,6 +476,7 @@ public partial class MainWindow
 			["BackupSourceThisWindows"] = "ce Windows",
 			["EstFromLastClone"] = ", à la vitesse de votre dernier clone sur ce PC ({0} Mo/s)",
 			["EstCloneCapped"] = ", à la vitesse habituelle d'un clone complet — il copie des centaines de milliers de fichiers, donc c'est plus lent qu'un court test de vitesse ne le laisse penser",
+			["PtLostUnreadable"] = "\n\nAttention : {0} zone(s) du disque n'ont pas pu être lues, ce résultat peut donc être incomplet — le disque est peut-être défaillant ou utilisé.",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

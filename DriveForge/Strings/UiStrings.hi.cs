@@ -476,6 +476,7 @@ public partial class MainWindow
 			["BackupSourceThisWindows"] = "यह Windows",
 			["EstFromLastClone"] = ", इस PC पर आपके पिछले क्लोन की गति से ({0} MB/s)",
 			["EstCloneCapped"] = ", पूरे क्लोन की सामान्य गति से — इसमें लाखों फ़ाइलें कॉपी होती हैं, इसलिए यह छोटे स्पीड टेस्ट से धीमा है",
+			["PtLostUnreadable"] = "\n\nचेतावनी: डिस्क के {0} क्षेत्र पढ़े नहीं जा सके, इसलिए यह परिणाम अधूरा हो सकता है — डिस्क खराब या उपयोग में हो सकती है।",
 			["ProgSizeData"] = "डेटा: {1} में से {0} GiB",
 			["ProgSizeChecked"] = "जाँचा गया: {1} में से {0} GiB",
 			["StKitCreating"] = "डायग्नोस्टिक किट बनाई जा रही है...",

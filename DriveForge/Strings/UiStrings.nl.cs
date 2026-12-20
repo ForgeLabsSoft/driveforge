@@ -475,6 +475,7 @@ public partial class MainWindow
 			["BackupSourceThisWindows"] = "deze Windows",
 			["EstFromLastClone"] = ", met de snelheid van uw laatste kloon op deze pc ({0} MB/s)",
 			["EstCloneCapped"] = ", met de gebruikelijke snelheid van een volledige kloon — er worden honderdduizenden bestanden gekopieerd, dus het is langzamer dan een korte snelheidstest doet vermoeden",
+			["PtLostUnreadable"] = "\n\nWaarschuwing: {0} gebied(en) van de schijf konden niet worden gelezen, dus dit resultaat is mogelijk onvolledig — de schijf is mogelijk defect of in gebruik.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

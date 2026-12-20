@@ -1460,8 +1460,13 @@ public partial class MainWindow
 			// the most load-bearing negative answer this tool gives - and it is the one a user presses Stop on,
 			// because the scan takes minutes. stopRequested is cleared here: it is this flow's to consume.
 			bool lostScanPartial = stopRequested || found.Count >= 128;
+			// A stretch of the disk that could not be READ is not a stretch with no partition in it. Each such
+			// 1 MiB step used to be swallowed, so a failing disk answered "no partition signatures were found".
+			int unreadable = _lostScanUnreadable;
 			stopRequested = false;
-			string lostNote = lostScanPartial ? L("PtLostStopped") : "";
+			string lostNote = (lostScanPartial ? L("PtLostStopped") : "")
+				+ (unreadable > 0 ? string.Format(L("PtLostUnreadable"), unreadable) : "");
+			lostScanPartial |= unreadable > 0;
 			if (found.Count == 0) { MessageBox.Show(string.Format(L("PtLostNone"), disk.Number) + lostNote, "DriveForge", MessageBoxButton.OK, lostScanPartial ? MessageBoxImage.Warning : MessageBoxImage.Information); return; }
 			var sb = new StringBuilder();
 			foreach (var p in found)
@@ -1482,6 +1487,9 @@ public partial class MainWindow
 		finally { operationTimer.Stop(); operationStopwatch.Stop(); _progressFullRange = false; SetBusy(busy: false); }
 	}
 
+	// 1 MiB steps of the last lost-partition scan that returned fewer than 512 bytes (read error or short read).
+	private int _lostScanUnreadable;
+
 	private List<FoundPart> ScanPhysicalForPartitions(int diskNumber, long diskSize, Action<int> progress)
 	{
 		var list = new List<FoundPart>();
@@ -1494,11 +1502,13 @@ public partial class MainWindow
 		// which was swallowed below and ended as "no partitions found" on a disk that was never actually read.
 		byte[] sec = new byte[4096];
 		var seen = new HashSet<long>();
+		int unreadable = 0;
 		for (long pos = 0; pos + 512 <= total && !stopRequested && list.Count < 128; pos += step)
 		{
 			int got;
 			try { fs.Seek(pos, SeekOrigin.Begin); got = 0; while (got < sec.Length) { int r = fs.Read(sec, got, sec.Length - got); if (r <= 0) break; got += r; } }
 			catch { got = 0; }
+			if (got < 512) unreadable++;
 			if (got >= 512)
 			{
 				var fp = IdentifyVbr(sec, pos);
@@ -1506,6 +1516,7 @@ public partial class MainWindow
 			}
 			if ((pos & ((1L << 30) - 1)) == 0) progress(total > 0 ? (int)Math.Min(99, pos * 100 / total) : 0);
 		}
+		_lostScanUnreadable = unreadable;
 		return list;
 	}
 

@@ -476,6 +476,7 @@ public partial class MainWindow
 			["BackupSourceThisWindows"] = "此 Windows",
 			["EstFromLastClone"] = "，按您上次在此电脑上克隆的速度 ({0} MB/秒)",
 			["EstCloneCapped"] = "，按完整克隆的典型速度 — 需要复制数十万个文件，因此比简短的速度测试所显示的更慢",
+			["PtLostUnreadable"] = "\n\n警告: 磁盘有 {0} 个区域无法读取，因此此结果可能不完整 — 磁盘可能已损坏或正被使用。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",
