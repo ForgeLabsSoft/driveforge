@@ -127,6 +127,7 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private volatile bool stopRequested; // polled in worker-thread hot loops; volatile so Stop is always observed
 
+	private bool _pauseBusy;   // Pause/Resume is mid-way: further clicks are ignored
 	private IReadOnlyList<(int Pid, DateTime Start)>? _pausedTree;   // what Pause froze, with start times; null when nothing is frozen
 	private volatile bool isPaused; // polled in worker-thread hot loops; volatile so Pause is always observed
 
@@ -621,7 +622,7 @@ public partial class MainWindow : Window, IComponentConnector
 		string ending = L(measured ? "EstFromBurst" : "EstNoTest");
 		if (isClone)
 		{
-			bool haveLast = _lastCloneMbps > 1;
+			bool haveLast = _lastCloneMbps >= 1;
 			double ceiling = haveLast ? _lastCloneMbps : CloneTypicalMbps;
 			if (ceiling < mbps)
 			{
@@ -750,7 +751,7 @@ public partial class MainWindow : Window, IComponentConnector
 			string script =
 				"$d = Get-Disk -Number " + disk.Number + " -ErrorAction SilentlyContinue;" +
 				"if(-not $d){ 'MISSING'; return };" +
-				"[pscustomobject]@{ Size=[int64]$d.Size; Serial=$d.SerialNumber; Name=$d.FriendlyName; Path=$d.Path; IsBoot=[bool]$d.IsBoot; IsSystem=[bool]$d.IsSystem } | ConvertTo-Json -Compress";
+				"[pscustomobject]@{ Size=[int64]$d.Size; Serial=$d.SerialNumber; Name=$d.FriendlyName; Path=$d.Path; IsBoot=$d.IsBoot; IsSystem=$d.IsSystem } | ConvertTo-Json -Compress";
 			string raw = await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(script));
 			if (string.IsNullOrWhiteSpace(raw) || raw.Trim().Equals("MISSING", StringComparison.Ordinal)) return FailTargetDiskChanged(silent); // script prints bare 'MISSING' only when the disk is gone; a FriendlyName containing "MISSING" must not false-trigger
 			string outp = ExtractJsonPayload(raw);
@@ -1528,6 +1529,8 @@ public partial class MainWindow : Window, IComponentConnector
 			}
 			return;
 		}
+		if (_pauseBusy) return;   // a second click while the first is still reading the process tree would act on a stale list
+		_pauseBusy = true;
 		try
 		{
 			// Resume thaws exactly what Pause froze (with the start times it recorded), not a fresh look at the tree.
@@ -1568,6 +1571,7 @@ public partial class MainWindow : Window, IComponentConnector
 		{
 			ShowError(L("ErrPauseResume"), ex);
 		}
+		finally { _pauseBusy = false; }
 	}
 
 	/// <summary>

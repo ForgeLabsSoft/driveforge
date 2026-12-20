@@ -41,11 +41,13 @@ internal static class MessageBox
 	public static MessageBoxResult Show(Window? owner, string text, string caption, MessageBoxButton button, MessageBoxImage icon, MessageBoxResult defaultResult)
 	{
 		var app = Application.Current;
-		if (app == null || app.MainWindow == null || !app.MainWindow.IsLoaded)
-			return NativeShow(owner, text, caption, button, icon, defaultResult);
-		// A message may be raised from a worker thread; the window must be built on the UI thread.
+		if (app == null) return NativeShow(owner, text, caption, button, icon, defaultResult);
+		// A message may be raised from a worker thread; the window must be built on the UI thread. This comes FIRST:
+		// Application.MainWindow belongs to the UI thread and throws when read from any other.
 		if (!app.Dispatcher.CheckAccess())
 			return app.Dispatcher.Invoke(() => Show(owner, text, caption, button, icon, defaultResult));
+		if (app.MainWindow == null || !app.MainWindow.IsLoaded)
+			return NativeShow(owner, text, caption, button, icon, defaultResult);
 		try { return ShowThemed(app, owner, text, caption, button, icon, defaultResult); }
 		catch (Exception) { return NativeShow(owner, text, caption, button, icon, defaultResult); }
 	}

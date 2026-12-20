@@ -37,8 +37,10 @@ public partial class MainWindow
 			bool isSystem = string.Equals(root, system, StringComparison.OrdinalIgnoreCase);
 			string label = "";
 			try { label = d.VolumeLabel; } catch { }
+			long used;
+			try { used = Math.Max(0L, d.TotalSize - d.AvailableFreeSpace); } catch { continue; }   // unplugged while the list is built
 			string text = root.TrimEnd('\\') + (label.Length > 0 ? " " + label : "")
-				+ " - " + FormatBytes(Math.Max(0L, d.TotalSize - d.AvailableFreeSpace))
+				+ " - " + FormatBytes(used)
 				+ (isSystem ? " (" + L("BackupSourceThisWindows") + ")" : "");
 			var item = new ComboBoxItem { Content = text, Tag = root };
 			BackupSourceBox.Items.Add(item);

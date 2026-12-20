@@ -692,8 +692,13 @@ public partial class MainWindow
 	private const string CapturedOutputCutNote = "[... further output was not kept ...]";
 	private int _pendingProcessLines;
 
+	private const int MaxCapturedLineChars = 64 * 1024;
+	private static string CapLine(string line) =>
+		line.Length <= MaxCapturedLineChars ? line : line.Substring(0, MaxCapturedLineChars) + " [... line cut ...]";
+
 	private static void AppendCapturedLine(StringBuilder output, string line)
 	{
+		line = CapLine(line);   // one endless line must not be kept whole either
 		lock (output)   // stdout and stderr call this from two pool threads
 		{
 			if (output.Length < MaxCapturedOutputChars) { output.AppendLine(line); return; }
@@ -706,6 +711,7 @@ public partial class MainWindow
 
 	private void QueueProcessLine(string data)
 	{
+		data = CapLine(data);
 		if (System.Threading.Interlocked.Increment(ref _pendingProcessLines) > MaxPendingProcessLines)
 		{
 			System.Threading.Interlocked.Decrement(ref _pendingProcessLines);

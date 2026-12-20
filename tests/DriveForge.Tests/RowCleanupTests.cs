@@ -1473,7 +1473,7 @@ public class LiveSystemDiskCheckTests
 		Assert.True(Sys("{\"IsBoot\":null,\"IsSystem\":false}"));
 
 		string main = System.IO.File.ReadAllText(System.IO.Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
-		Assert.Contains("IsBoot=[bool]$d.IsBoot; IsSystem=[bool]$d.IsSystem", main);
+		Assert.Contains("IsBoot=$d.IsBoot; IsSystem=$d.IsSystem", main);   // unknown stays null (no [bool] cast), which IsSystemDisk reads as "system"
 		Assert.Contains("if (!disk.IsSystem && DiskQuery.IsSystemDisk(root)) return FailTargetDiskChanged(silent);", main);
 	}
 }
@@ -1586,5 +1586,66 @@ public class CleanInteractiveProfileTests
 		Assert.Contains("string local = UserAppDataRoots().Local;", clean);                 // browser caches
 		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(clean, @"var \(local, roaming\) = UserAppDataRoots\(\);").Count);   // clean targets, app caches
 		Assert.Single(System.Text.RegularExpressions.Regex.Matches(clean, @"string local = Environment\.GetFolderPath\(Environment\.SpecialFolder\.LocalApplicationData\);"));   // only inside the resolver itself
+	}
+}
+
+public class RoundNineFixTests
+{
+	private static string Src(string name) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", name)).Replace("\r\n", "\n");
+
+	/// <summary>The folder the person chose is not judged, only the folders below it: a chosen junction root is still shredded.</summary>
+	[Fact]
+	public void TheChosenRootItselfIsNotTreatedAsALinkBehindWhichTheFileSits()
+	{
+		string baseDir = Path.Combine(Path.GetTempPath(), "dfshred9-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			Directory.CreateDirectory(Path.Combine(baseDir, "real", "sub"));
+			File.WriteAllText(Path.Combine(baseDir, "real", "sub", "f.txt"), "x");
+			string link = Path.Combine(baseDir, "link");
+			var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{Path.Combine(baseDir, "real")}\"")
+				{ CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+			using (var p = System.Diagnostics.Process.Start(psi)!) { p.WaitForExit(); }
+			if (!Directory.Exists(link)) return;
+			bool Behind(string file, string root) => (bool)Mw.Method("IsBehindLinkUnder").Invoke(null, new object[] { file, root })!;
+			// root = the junction the person picked; the file sits in a plain folder below it: not behind a link UNDER the root
+			Assert.False(Behind(Path.Combine(link, "sub", "f.txt"), link));
+			Assert.False(Behind(Path.Combine(link, "f.txt"), link));
+		}
+		finally { try { Directory.Delete(Path.Combine(baseDir, "link"), false); } catch { } try { Directory.Delete(baseDir, true); } catch { } }
+	}
+
+	/// <summary>One endless line of output is cut before it is kept or queued, so the bounds on the total hold.</summary>
+	[Fact]
+	public void OneHugeOutputLineIsCutBeforeItIsKept()
+	{
+		string cut = (string)Mw.Method("CapLine").Invoke(null, new object[] { new string('x', 5_000_000) })!;
+		Assert.True(cut.Length < 70_000);
+		Assert.EndsWith("[... line cut ...]", cut);
+		Assert.Equal("short", Mw.Method("CapLine").Invoke(null, new object[] { "short" }));
+		var sb = new System.Text.StringBuilder();
+		Mw.Method("AppendCapturedLine").Invoke(null, new object[] { sb, new string('y', 5_000_000) });
+		Assert.True(sb.Length < 70_000);
+		string src = Src("MainWindow.Process.cs");
+		Assert.Contains("data = CapLine(data);", src);
+	}
+
+	/// <summary>
+	/// The pop-up window asks the dispatcher BEFORE it reads Application.MainWindow (which throws off the UI thread); a second
+	/// Pause click is ignored while the first is still reading the process tree; the live disk check keeps "unknown" as null; a drive
+	/// that vanishes while the backup list is built is skipped; and a clone speed of exactly 1 MB/s is used.
+	/// </summary>
+	[Fact]
+	public void TheSmallRoundNineFixesStayInPlace()
+	{
+		string box = Src("ThemedMessageBox.cs");
+		Assert.True(box.IndexOf("CheckAccess()", StringComparison.Ordinal) < box.IndexOf("app.MainWindow == null", StringComparison.Ordinal));
+		string main = Src("MainWindow.cs");
+		Assert.Contains("if (_pauseBusy) return;", main);
+		Assert.Contains("finally { _pauseBusy = false; }", main);
+		Assert.Contains("IsBoot=$d.IsBoot; IsSystem=$d.IsSystem }", main);
+		Assert.DoesNotContain("[bool]$d.IsBoot", main);
+		Assert.Contains("bool haveLast = _lastCloneMbps >= 1;", main);
+		Assert.Contains("catch { continue; }   // unplugged while the list is built", Src("MainWindow.BackupSource.cs"));
 	}
 }

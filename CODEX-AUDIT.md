@@ -559,3 +559,26 @@ snapshot, the used-bytes estimate, the image name and the blocked-file hint foll
 ## Clone confirmation: the time estimate is capped at a real clone rate
 
 Measured 2026-12-20 on a real Fast Clone (123.2 GB, 283,343 files) to a USB SSD: the confirmation dialog said "about 12 minutes" (the speed test's 80 MB burst rate multiplied over the whole clone); the copy took 55 minutes and the content verification 7 more (1h02 in all). A clone is not one sequential write, so `EstimateOperationTime` now caps a clone at the rate of the last clone this PC finished (`_lastCloneMbps`, saved in `settings.json` as `LastCloneMbps`, recorded by `RawNtfsWriteCloneAsync` only from an uninterrupted, error-free copy of at least 1 GB and 30 s, and read back only between 1 and 5000 MB/s), else at a flat 60 MB/s. The sentence says which ("at the speed of your last clone on this PC (N MB/s)" or "at the typical speed of a full clone ..."). Restores and other non-clone flows are unchanged. Test: `CloneTimeEstimateTests`.
+
+## Round 9: review of everything changed since round 8 (14 findings)
+
+Codex was given the diff from round 8 to the pop-up window (35 files, about 86 KB) and asked for defects it could demonstrate.
+
+| # | Finding | Verdict |
+|---|---|---|
+| 1 | The live system-disk query cast `IsBoot`/`IsSystem` with `[bool]`, so a missing value became "false" = "not a system disk" | Fixed: the values are sent as they are; a missing one stays null and `IsSystemDisk` reads it as "system" |
+| 2 | A destructive pop-up whose caller gives no default button gets the first (affirmative) one | Not changed: Windows did the same, and every destructive caller passes an explicit safe default (pinned by the "RULE 3" invariant) |
+| 3 | Tab to the non-default button, press Enter: it is activated | Not a defect: in WPF Enter fires the button marked default, Space fires the focused one - the same as Windows. Enter on a focused "OK" in an OK/Cancel window with Cancel as default fires Cancel |
+| 4 | A junction swapped in after the shredder's ancestor checks | Known and left: the instant window of b06 #3 (needs the file held open through the steps) |
+| 5 | Clean falls back to the elevated account's folders when the interactive profile cannot be read | Left on purpose: the files are caches and recent lists, and refusing to clean at all would be worse; the fallback is the old behaviour |
+| 6 | "Temp" also lists the elevating account's temp folder | Left on purpose: it was in the list before; temp files only |
+| 7 | The backup source is remembered as a drive letter | Open: the same letter-identity row as b05 #2/#4 |
+| 8 | PID reuse between the start-time check and `OpenProcess` | Open: a window of microseconds; closing it needs the start time read from the opened handle |
+| 9 | Two quick Pause clicks act on different process-tree lists | Fixed: `_pauseBusy` ignores a click while one is in progress |
+| 10 | The pop-up window read `Application.MainWindow` before asking whether it was on the UI thread (it throws off-thread) | Fixed: the dispatcher is asked first |
+| 11 | The output bound counted characters before a line, so one endless line was kept whole | Fixed: a line is cut at 64 K characters before it is kept or queued |
+| 12 | A drive unplugged while the backup list is built made the list throw | Fixed: that drive is skipped |
+| 13 | A chosen junction root made every file below it "behind a link" | Fixed: only the folders below the chosen one are judged |
+| 14 | A saved clone speed of exactly 1 MB/s was accepted but ignored | Fixed |
+
+Tests: `RoundNineFixTests` (a real junction for 13, the 5-million-character line for 11, source pins for 1, 9, 10, 12, 14); 870 pass.
