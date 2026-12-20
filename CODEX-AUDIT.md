@@ -271,8 +271,8 @@ Left, with reasons:
 | b01 #10 | Stopping imaging leaves a partial image under the old name | Not changed: the person chose to replace it; a partial image is what a stop means |
 | b02 #4, b04 #3/#4, b06 #5 | Another program swaps a file during the short window of a confirmed delete/shred | Not changed: needs another process acting on exactly that file in that window; no safe fix without holding one handle through the whole operation |
 | b07 #6, b08 #5 | A leftover `.dfnew` or `.part` file is deleted at the next run | Not changed: both are the program's own staging names for an unfinished run |
-| b10 #1 | A malformed source MFT recreates a junction, then writes through it | Open: needs a check that every parent folder in the target is a real folder before each write |
-| b05 #9, b06 #3 | Export overwrites a file that appeared after the confirmation; folder shred follows a swapped junction | Open |
+| b10 #1 | A malformed source MFT recreates a junction, then writes through it | Fixed: files were already refused below a link; now the link replay itself goes through the same parent refusal (`PrepareParentDir`), and the per-folder "not a link" memory is cleared whenever a folder becomes a link, so a file listed after its junction can no longer ride a stale answer |
+| b05 #9, b06 #3 | Export overwrites a file that appeared after the confirmation; folder shred follows a swapped junction | Folder shred: fixed (below). Export overwrite: Open |
 
 ### Round 7, group "verdicts that cannot fail"
 
@@ -511,7 +511,7 @@ Left, with reasons:
 |---|---|---|
 | b06 #11 | The zero-fill wipe on a folder with inherited compression can allocate far less than it claims | Open |
 | b06 #16 | Two instances share one wipe-active marker | Open |
-| b06 #3 (deeper levels) | A junction swapped in higher than the immediate folder | Open: needs a held handle on the root |
+| b06 #3 (deeper levels) | A junction swapped in higher than the immediate folder | Fixed for the shredder: before each file the whole chain of folders between the chosen folder and the file is re-checked (`IsBehindLinkUnder`), not only the immediate folder. A swap in the instant between that check and the first write is still possible and needs a held handle |
 
 ### Round 7, group "state and settings"
 

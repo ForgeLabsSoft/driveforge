@@ -1322,3 +1322,40 @@ public class NtfsGeometryAndLostScanTests
 			Assert.Contains("[\"PtLostUnreadable\"]", System.IO.File.ReadAllText(lang));
 	}
 }
+
+public class ShredAncestorLinkTests
+{
+	/// <summary>
+	/// A junction swapped in anywhere between the chosen folder and the file, not only directly above it, makes the
+	/// shredder refuse the file. Built with a real junction (mklink /J needs no elevation); skipped where it cannot be made.
+	/// </summary>
+	[Fact]
+	public void AJunctionHigherThanTheImmediateFolderIsRefused()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "dfshred-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			Directory.CreateDirectory(Path.Combine(root, "real", "sub"));
+			File.WriteAllText(Path.Combine(root, "real", "sub", "f.txt"), "x");
+			var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{Path.Combine(root, "link")}\" \"{Path.Combine(root, "real")}\"")
+				{ CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+			using (var p = System.Diagnostics.Process.Start(psi)!) { p.WaitForExit(); }
+			if (!Directory.Exists(Path.Combine(root, "link"))) return;   // no junction on this machine: nothing to prove
+
+			bool Behind(string file) => (bool)Mw.Method("IsBehindLinkUnder").Invoke(null, new object[] { file, root })!;
+			Assert.False(Behind(Path.Combine(root, "real", "sub", "f.txt")));
+			Assert.True(Behind(Path.Combine(root, "link", "sub", "f.txt")));    // the link is two levels above the file
+			Assert.True(Behind(Path.Combine(root, "link", "f2.txt")));          // and one level above
+		}
+		finally { try { Directory.Delete(Path.Combine(root, "link"), false); } catch { } try { Directory.Delete(root, true); } catch { } }
+	}
+
+	/// <summary>The link replay of a clone goes through the same parent refusal a file does, and drops its folder memory when a folder becomes a link.</summary>
+	[Fact]
+	public void ALinkIsNotReplayedBelowAnotherLinkAndTheFolderMemoryIsDropped()
+	{
+		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "NtfsRawClone.cs"));
+		Assert.Contains("if (!PrepareParentDir(root + rd + nm, root, stats)) break;", src);
+		Assert.Contains("_linkDirCache.Clear();\n\t\t\tif (node.CreatedUtc", src.Replace("\r\n", "\n"));
+	}
+}

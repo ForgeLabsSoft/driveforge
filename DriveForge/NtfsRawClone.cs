@@ -449,6 +449,8 @@ public partial class MainWindow
 	// exactly what Bitdefender's service-config symlinks need so its services start on the clone. For a directory
 	// junction the empty dir already exists (dir pass); for a file symlink we create the empty file here first.
 	/// <summary>Is <paramref name="dir"/> - or a folder above it, down from <paramref name="root"/> - a reparse point?</summary>
+	// Link replay (RawNtfsWriteClone) goes through this too: a link must not be laid down inside - or below - another
+	// link, or the replay lands wherever the outer one points; a record that has such a parent is damaged.
 	/// <summary>
 	/// Makes the folder a file is about to go into, unless that folder is - or lies below - a junction or symlink, which would carry the write to wherever
 	/// it points. A real volume gives such a folder no children, so a record that has one is damaged: it is counted, not followed.
@@ -489,6 +491,9 @@ public partial class MainWindow
 		if (DeviceIoControl(h.Handle, FsctlSetReparsePoint, node.ReparseBuffer, node.ReparseBuffer.Length, null, 0, out _, IntPtr.Zero))
 		{
 			stats.ReparseSet++;
+			// IsBehindReparse remembers "not a link" per folder; this folder just became one, so what it remembered,
+			// for it and everything under it, is stale. Rare (a few hundred links on a whole Windows), so clear it all.
+			_linkDirCache.Clear();
 			if (node.CreatedUtc > 0 && node.ModifiedUtc > 0)
 			{
 				var cr = new FFileTime { Low = (uint)node.CreatedUtc, High = (uint)(node.CreatedUtc >> 32) };
@@ -797,7 +802,7 @@ public partial class MainWindow
 					string rr = "\\" + rd + nm;
 					if (rr.StartsWith("\\$Extend\\", StringComparison.OrdinalIgnoreCase)) continue;
 					if (IsNtfsCloneExcluded(rr, isDir)) continue;
-					if (!isDir) { try { Directory.CreateDirectory(Ext(Path.GetDirectoryName(root + rd + nm)!)); } catch { } }
+					if (!PrepareParentDir(root + rd + nm, root, stats)) break;
 					CreateReparse(node, root + rd + nm, isDir, stats);
 					break;   // the reparse is on the object itself; hardlinked reparse points are not a real case
 				}

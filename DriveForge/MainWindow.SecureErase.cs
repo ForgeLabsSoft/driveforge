@@ -201,7 +201,7 @@ public partial class MainWindow
 					// it is reported as skipped rather than as erased.
 					if (IsFileLink(f)) { skippedLinks++; continue; }
 					bool unreachable = OverwriteCannotReachClusters(f);
-					try { if (ShredOne(f, fills, acc)) { if (unreachable) noReach++; else done++; } } catch { fail++; }
+					try { if (ShredOne(f, fills, acc, baseFolder)) { if (unreachable) noReach++; else done++; } } catch { fail++; }
 				}
 				if (baseFolder != null && !stopRequested)
 				{
@@ -288,7 +288,18 @@ public partial class MainWindow
 		catch { return false; }
 	}
 
-	private bool ShredOne(string path, int[] fills, long[] acc)
+	// True when a folder between the chosen root and the file has become a junction or symlink since the walk listed
+	// the file. Only the folder directly above it was re-checked before; a link swapped in higher up carried the passes
+	// just the same. The root and what lies above it are the person's own choice and are not judged.
+	private static bool IsBehindLinkUnder(string path, string root)
+	{
+		string r = root.TrimEnd('\\');
+		for (string? d = Path.GetDirectoryName(path); d != null && d.Length >= r.Length && d.StartsWith(r, StringComparison.OrdinalIgnoreCase); d = Path.GetDirectoryName(d))
+			if (IsReparseDirectory(d)) return true;
+		return false;
+	}
+
+	private bool ShredOne(string path, int[] fills, long[] acc, string? root = null)
 	{
 		// Second line of defence behind EnumerateFilesReparseSafe. Overwriting through a link writes the passes onto
 		// its target, which may be on another drive entirely — irreversibly destroying a file the user never selected.
@@ -299,6 +310,7 @@ public partial class MainWindow
 		if (HardLinkCount(path) > 1) throw new IOException(path);
 		// The folder above may have been swapped for a junction since the walk listed this file, which would carry the passes to the junction's target.
 		if (Path.GetDirectoryName(path) is { Length: > 0 } parentDir && IsReparseDirectory(parentDir)) return false;
+		if (root != null && IsBehindLinkUnder(path, root)) return false;
 		string fileKey = PhysicalFileKey(path);   // which file this is now: the same one has to be the one renamed and deleted below
 		try { File.SetAttributes(path, FileAttributes.Normal); } catch { }
 		int[] passes = fills.Length == 0 ? new[] { 0 } : fills;
