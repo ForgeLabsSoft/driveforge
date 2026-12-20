@@ -17,7 +17,8 @@ internal static class WindowsSetupUsbLayout
 	{
 		"CON", "PRN", "AUX", "NUL",
 		"COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
-		"LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+		"LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+		"COM\u00B9", "COM\u00B2", "COM\u00B3", "LPT\u00B9", "LPT\u00B2", "LPT\u00B3"   // Windows treats the superscript digits as device names too
 	};
 
 	// ---------- names ----------
@@ -103,11 +104,24 @@ internal static class WindowsSetupUsbLayout
 		return null;
 	}
 
+	/// <summary>True for exactly the names the split produces, in sources\: install.swm, install2.swm, install3.swm ...</summary>
+	internal static bool IsGeneratedSwmPart(string path)
+	{
+		string key = Key(new SetupEntry(path, 0));
+		if (!key.StartsWith(@"sources\", StringComparison.OrdinalIgnoreCase)) return false;
+		string name = key.Substring(@"sources\".Length);
+		if (name.Contains('\\')) return false;
+		if (name.Equals("install.swm", StringComparison.OrdinalIgnoreCase)) return true;
+		if (!name.StartsWith("install", StringComparison.OrdinalIgnoreCase) || !name.EndsWith(".swm", StringComparison.OrdinalIgnoreCase)) return false;
+		string digits = name.Substring(7, name.Length - 11);
+		return digits.Length > 0 && digits.All(char.IsAsciiDigit) && digits[0] != '0' && digits != "1";
+	}
+
 	/// <summary>The manifest with the planner's ESTIMATED install*.swm entries replaced by the parts that were really produced.</summary>
 	internal static IReadOnlyList<SetupEntry> WithRealSplitParts(IReadOnlyList<SetupEntry> output, IReadOnlyList<SetupEntry> realParts)
 	{
-		var kept = output.Where(e => !Key(e).StartsWith(@"sources\install", StringComparison.OrdinalIgnoreCase)
-			|| !Key(e).EndsWith(".swm", StringComparison.OrdinalIgnoreCase)).ToList();
+		// Only the planner's own placeholders go: a file of the ISO that merely looks similar (installation.swm) stays.
+		var kept = output.Where(e => !IsGeneratedSwmPart(e.Path)).ToList();
 		kept.AddRange(realParts.Select(p => new SetupEntry(@"sources\" + System.IO.Path.GetFileName(p.Path), p.Bytes)));
 		return kept;
 	}
@@ -138,6 +152,7 @@ internal static class WindowsSetupUsbLayout
 		if (vbr == null || vbr.Length < 512) return "the first sector of the partition could not be read";
 		if (mbr[510] != 0x55 || mbr[511] != 0xAA) return "the MBR has no 55AA signature";
 		if (mbr.Take(440).All(b => b == 0)) return "the MBR holds no boot code";
+		if (mbr[0] != 0x33 || mbr[1] != 0xC0) return "the MBR boot code is not the Windows boot code";   // every NT6 MBR starts xor ax,ax
 		int active = 0;
 		for (int i = 0; i < 4; i++)
 		{
@@ -153,6 +168,7 @@ internal static class WindowsSetupUsbLayout
 		}
 		if ((active == 1) != expectActive) return expectActive ? "the partition is not marked active" : "the partition is already marked active";
 		if (vbr[510] != 0x55 || vbr[511] != 0xAA) return "the boot sector has no 55AA signature";
+		if (vbr[0] != 0xEB && vbr[0] != 0xE9) return "the boot sector does not start with a jump";
 		if (U16(vbr, 0x0B) != 512) return "the sector size is not 512 bytes";
 		int perCluster = vbr[0x0D];
 		if (perCluster == 0 || (perCluster & (perCluster - 1)) != 0) return "the cluster size is not a power of two";
@@ -160,6 +176,9 @@ internal static class WindowsSetupUsbLayout
 		if (vbr[0x10] != 2) return "the volume does not have two FAT copies";
 		if (U16(vbr, 0x11) != 0 || U16(vbr, 0x16) != 0) return "the boot sector is not FAT32";
 		if (U32(vbr, 0x20) != sectorCount) return "the boot sector size disagrees with the partition";
+		if (U32(vbr, 0x1C) != startSector) return "the boot sector hidden-sector count does not match where the partition starts";
+		if (U32(vbr, 0x24) == 0) return "the boot sector declares an empty FAT";
+		if (U32(vbr, 0x2C) < 2) return "the boot sector has no valid root cluster";
 		if (System.Text.Encoding.ASCII.GetString(vbr, 0x52, 8) != "FAT32   ") return "the boot sector does not name FAT32";
 		if (System.Text.Encoding.ASCII.GetString(vbr).IndexOf("BOOTMGR", StringComparison.Ordinal) < 0) return "the boot sector has no BOOTMGR loader";
 		return null;

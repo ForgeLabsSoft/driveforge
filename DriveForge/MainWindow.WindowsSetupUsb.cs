@@ -20,11 +20,8 @@ public partial class MainWindow
 	/// <summary>Shows the check controls for the Setup USB task only, and drops any answer left from another task.</summary>
 	private void ShowSetupControls(bool setupMode)
 	{
-		if (CheckSetupButton == null || SetupNotAvailable == null) return;
+		if (CheckSetupButton == null) return;
 		CheckSetupButton.Visibility = setupMode ? Visibility.Visible : Visibility.Collapsed;
-		SetupNotAvailable.Visibility = setupMode ? Visibility.Visible : Visibility.Collapsed;
-		// "Selected disk will be formatted" is false for a task that only reads the stick.
-		if (Step3Desc != null) Step3Desc.Visibility = setupMode ? Visibility.Collapsed : Visibility.Visible;
 		ClearSetupResult();
 	}
 

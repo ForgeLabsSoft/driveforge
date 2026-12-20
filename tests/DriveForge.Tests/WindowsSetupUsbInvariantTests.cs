@@ -48,25 +48,114 @@ public sealed class WindowsSetupUsbInvariantTests
 	}
 
 	[Fact]
-	public void Start_returns_for_the_Setup_task_before_any_write_path_is_reached()
+	public void Start_reaches_the_Setup_flow_only_through_the_same_gates_as_every_other_write()
 	{
 		string src = Main;
 		int start = src.IndexOf("private async void StartButton_Click", StringComparison.Ordinal);
-		Assert.True(start > 0);
-		int guard = src.IndexOf("if (ModeBox.SelectedIndex == ModeWindowsSetupUsb) return;", start, StringComparison.Ordinal);
-		int firstDispatch = src.IndexOf("ModeBox.SelectedIndex == ModeBackupImage", start, StringComparison.Ordinal);
-		Assert.True(guard > start && guard < firstDispatch, "the guard must come before the first task dispatch in StartButton_Click");
+		int noDisk = src.IndexOf("DiskBox.SelectedItem is DiskItem diskItem", start, StringComparison.Ordinal);
+		int system = src.IndexOf("diskItem.IsSystem", start, StringComparison.Ordinal);
+		int admin = src.IndexOf("!IsAdministrator()", start, StringComparison.Ordinal);
+		int preflight = src.IndexOf("RunRequiredPreflightAsync(diskItem)", start, StringComparison.Ordinal);
+		int dispatch = src.IndexOf("RunWindowsSetupUsbFlowAsync(diskItem)", start, StringComparison.Ordinal);
+		Assert.True(start > 0 && noDisk > start && system > noDisk && admin > system && preflight > admin && dispatch > preflight,
+			"a disk must be chosen, not be the system disk, the app must be elevated and the preflight must pass BEFORE the Setup flow is called");
 	}
 
 	[Fact]
-	public void Start_stays_disabled_for_the_Setup_task_whatever_else_is_ready()
+	public void The_Setup_flow_refuses_a_non_USB_target_and_vets_it_before_it_mounts_or_writes_anything()
 	{
-		string src = Main;
-		int fn = src.IndexOf("private void UpdateStartReadiness()", StringComparison.Ordinal);
-		int setup = src.IndexOf("ModeBox.SelectedIndex == ModeWindowsSetupUsb", fn, StringComparison.Ordinal);
-		int admin = src.IndexOf("!IsAdministrator()", fn, StringComparison.Ordinal);
-		Assert.True(setup > fn && setup < admin, "the Setup hint is decided before any other hint, so it always wins");
-		Assert.Contains("hint = L(\"HintSetupSoon\")", src);
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int flow = src.IndexOf("private async Task RunWindowsSetupUsbFlowAsync", StringComparison.Ordinal);
+		int usb = src.IndexOf("disk.IsLikelyUsbOrExternal", flow, StringComparison.Ordinal);
+		int reject = src.IndexOf("ImageTargetRejection(disk", flow, StringComparison.Ordinal);
+		int prepare = src.IndexOf("PrepareSetupRunAsync(run)", flow, StringComparison.Ordinal);
+		Assert.True(flow > 0 && usb > flow && reject > usb && prepare > reject);
+	}
+
+	[Fact]
+	public void Pause_is_off_for_the_Setup_flow_because_no_stage_can_be_paused_honestly()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		Assert.Matches(new Regex(@"SetBusy\(busy: true[^;]*\);\s*PauseButton\.IsEnabled = false;"), src);
+	}
+
+	[Fact]
+	public void Nothing_is_erased_before_the_person_has_confirmed_and_the_disk_was_proven_unchanged()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int prepare = src.IndexOf("private async Task<bool> PrepareSetupRunAsync", StringComparison.Ordinal);
+		int confirm = src.IndexOf("MessageBoxResult.Cancel) != MessageBoxResult.OK", prepare, StringComparison.Ordinal);
+		int health = src.IndexOf("ConfirmTargetHealthAsync(disk)", prepare, StringComparison.Ordinal);
+		int same = src.IndexOf("VerifyTargetDiskUnchangedAsync(disk)", prepare, StringComparison.Ordinal);
+		int clean = src.IndexOf("CleanDiskAsync(", StringComparison.Ordinal);
+		int write = src.IndexOf("private async Task WriteSetupUsbAsync", StringComparison.Ordinal);
+		Assert.True(prepare > 0 && confirm > prepare && health > confirm && same > health, "confirm, then health, then identity");
+		Assert.True(write > same && clean > write, "the erase lives only in the write phase, after the confirmation phase");
+		Assert.Single(Regex.Matches(src, @"CleanDiskAsync\("));
+	}
+
+	[Fact]
+	public void The_erase_is_bracketed_by_identity_checks_and_the_Erased_flag_is_set_before_it()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int erased = src.IndexOf("run.Erased = true;", StringComparison.Ordinal);
+		int clean = src.IndexOf("await CleanDiskAsync(", StringComparison.Ordinal);
+		int before = src.LastIndexOf("RequireSameDiskAsync(disk)", clean, StringComparison.Ordinal);
+		int after = src.IndexOf("RequireSameDiskAsync(disk)", clean, StringComparison.Ordinal);
+		int partition = src.IndexOf("BuildSetupUsbDiskpartScript", clean, StringComparison.Ordinal);
+		Assert.True(before > 0 && before < erased && erased < clean && after > clean && after < partition);
+	}
+
+	[Fact]
+	public void The_partition_is_activated_last_after_the_boot_files_were_checked_and_before_the_final_sector_check()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int payload = src.IndexOf("CopySetupFilesAsync(payloadItems", StringComparison.Ordinal);
+		int verifyPayload = src.IndexOf("VerifySetupFilesAsync(payloadItems", StringComparison.Ordinal);
+		int bootcode = src.IndexOf("InstallSetupBootCodeAsync(run)", StringComparison.Ordinal);
+		int bootCopy = src.IndexOf("CopySetupFilesAsync(bootItems", StringComparison.Ordinal);
+		int verifyBoot = src.IndexOf("VerifySetupFilesAsync(bootItems", StringComparison.Ordinal);
+		int activate = src.IndexOf("SetFirstPartitionActive(", StringComparison.Ordinal);
+		int sectors = src.IndexOf("await CheckSetupSectorsAsync(run)", StringComparison.Ordinal);
+		Assert.True(payload > 0 && payload < verifyPayload && verifyPayload < bootcode && bootcode < bootCopy && bootCopy < verifyBoot && verifyBoot < activate && activate < sectors);
+		Assert.Single(Regex.Matches(src, @"SetFirstPartitionActive\("));
+	}
+
+	[Fact]
+	public void Everything_is_written_through_the_volume_GUID_path_and_the_letter_is_proven_before_the_tools_that_need_it()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		Assert.Contains("CopySetupFilesAsync(payloadItems, run.VolumeRoot", src);
+		Assert.Contains("CopySetupFilesAsync(bootItems, run.VolumeRoot", src);
+		// Each use of the letter by an outside tool comes right after RequireVolumeStillTargetAsync.
+		foreach (string tool in new[] { "await RunProcessAsync(exe, WindowsSetupUsbLayout.BootsectArguments(run.Letter))", "await RunProcessAsync(run.Wimlib, \"split \" + QuoteArgument(source) + \" \" + QuoteArgument(run.Letter" })
+		{
+			int at = src.IndexOf(tool, StringComparison.Ordinal);
+			Assert.True(at > 0, tool);
+			Assert.True(src.LastIndexOf("RequireVolumeStillTargetAsync(run)", at, StringComparison.Ordinal) > src.LastIndexOf("private async Task", at, StringComparison.Ordinal), "proof must precede: " + tool);
+		}
+	}
+
+	[Fact]
+	public void Bootsect_runs_from_a_protected_copy_only_when_Microsoft_signed_and_is_never_forced()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int copy = src.IndexOf("File.Copy(source, exe)", StringComparison.Ordinal);
+		int sign = src.IndexOf("IsMicrosoftSignedAsync(exe)", StringComparison.Ordinal);
+		int run = src.IndexOf("BootsectArguments(run.Letter)", StringComparison.Ordinal);
+		Assert.True(copy > 0 && copy < sign && sign < run);
+		Assert.Contains("ElevatedTemp.Path", src.Substring(src.IndexOf("run.BootsectDir = ", StringComparison.Ordinal), 120));
+		Assert.DoesNotContain("/force", src, StringComparison.OrdinalIgnoreCase);
+		Assert.Contains("O=Microsoft Corporation", src);
+	}
+
+	[Fact]
+	public void The_run_cleans_up_its_mount_scratch_and_bootsect_copy_in_finally_and_reports_an_unusable_stick_once_erased()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		Assert.Matches(new Regex(@"finally\s*\{\s*await CleanUpSetupRunAsync\(run\);"), src);
+		Assert.Contains("if (run.Erased) { await NeutralizeFailedSetupStickAsync(run); message += ", src);
+		Assert.Contains("TryUnmountIsoAsync(run.Iso)", src);
 	}
 
 	[Theory]

@@ -356,7 +356,6 @@
             <ComboBox Name="EditionBox" Height="30" />
             <Button Padding="10,0" Name="VerifyIsoButton" Content="Verify ISO checksum" Margin="0,6,0,0" HorizontalAlignment="Left" MinWidth="170" Style="{StaticResource GhostButtonStyle}" Click="VerifyIsoButton_Click" ToolTip="Compute the SHA-256 of the selected ISO so you can compare it with the value on the official download page — confirms the file is genuine and not corrupted." />
             <Button Padding="10,0" Name="CheckSetupButton" Content="Check ISO and USB" Margin="0,6,0,0" HorizontalAlignment="Left" MinWidth="170" Visibility="Collapsed" Style="{StaticResource GhostButtonStyle}" Click="CheckSetupButton_Click" />
-            <TextBlock Name="SetupNotAvailable" Text="Creating the Setup USB is not available yet. This check does not change your drives." Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" />
             <TextBlock Name="SetupResultText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,8,0,0" />
           </StackPanel>
         </Border>

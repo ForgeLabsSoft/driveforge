@@ -164,6 +164,7 @@ public sealed class WindowsSetupUsbLayoutTests
 	{
 		var b = new byte[512];
 		for (int i = 0; i < 440; i++) b[i] = (byte)(i % 251 + 1);   // "boot code"
+		b[0] = 0x33; b[1] = 0xC0;   // xor ax,ax: how every NT6 MBR begins
 		b[446] = active ? (byte)0x80 : (byte)0x00;
 		b[446 + 4] = type;
 		BitConverter.GetBytes((uint)start).CopyTo(b, 446 + 8);
@@ -175,7 +176,11 @@ public sealed class WindowsSetupUsbLayoutTests
 	private static byte[] Vbr(long count = Count)
 	{
 		var b = new byte[512];
+		b[0] = 0xEB; b[1] = 0x58; b[2] = 0x90;
 		BitConverter.GetBytes((ushort)512).CopyTo(b, 0x0B);
+		BitConverter.GetBytes((uint)Start).CopyTo(b, 0x1C);
+		BitConverter.GetBytes((uint)15_000).CopyTo(b, 0x24);
+		BitConverter.GetBytes((uint)2).CopyTo(b, 0x2C);
 		b[0x0D] = 8;
 		BitConverter.GetBytes((ushort)32).CopyTo(b, 0x0E);
 		b[0x10] = 2;
@@ -216,4 +221,63 @@ public sealed class WindowsSetupUsbLayoutTests
 		Assert.Contains("could not be read", Check(new byte[10], Vbr())!);
 		Assert.Contains("could not be read", Check(Mbr(), new byte[10])!);
 	}
+	[Theory]
+	[InlineData(@"sources\install.swm", true)]
+	[InlineData(@"sources\install2.swm", true)]
+	[InlineData(@"sources\install10.swm", true)]
+	[InlineData(@"SOURCES\INSTALL3.SWM", true)]
+	[InlineData(@"sources\install1.swm", false)]
+	[InlineData(@"sources\install0.swm", false)]
+	[InlineData(@"sources\installation.swm", false)]
+	[InlineData(@"sources\install-extra.swm", false)]
+	[InlineData(@"recovery\install2.swm", false)]
+	[InlineData(@"sources\sub\install2.swm", false)]
+	[InlineData(@"sources\install.wim", false)]
+	public void Only_the_names_wimlib_generates_count_as_split_parts(string path, bool expected)
+		=> Assert.Equal(expected, WindowsSetupUsbLayout.IsGeneratedSwmPart(path));
+
+	[Fact]
+	public void Real_split_parts_replace_only_the_placeholders_and_keep_look_alike_files()
+	{
+		var output = new List<SetupEntry>
+		{
+			new(@"sources\boot.wim", 100), new(@"sources\install.swm", 3000), new(@"sources\install2.swm", 3000),
+			new(@"sources\installation.swm", 5), new(@"recovery\custom.swm", 7)
+		};
+		var real = new List<SetupEntry> { new(@"C:\scratch\install.swm", 3800), new(@"C:\scratch\install2.swm", 2200) };
+		var result = WindowsSetupUsbLayout.WithRealSplitParts(output, real).Select(e => e.Path + ":" + e.Bytes).ToList();
+		Assert.Contains(@"sources\installation.swm:5", result);
+		Assert.Contains(@"recovery\custom.swm:7", result);
+		Assert.Contains(@"sources\install.swm:3800", result);
+		Assert.Contains(@"sources\install2.swm:2200", result);
+		Assert.DoesNotContain(@"sources\install.swm:3000", result);
+	}
+
+	[Theory]
+	[InlineData("COM\u00B9.txt")]
+	[InlineData("LPT\u00B2")]
+	[InlineData("com\u00B3.dat")]
+	public void Superscript_device_names_are_not_FAT32_safe(string name)
+		=> Assert.False(WindowsSetupUsbLayout.IsFat32Safe(name));
+
+	[Fact]
+	public void Boot_sector_geometry_faults_are_reported()
+	{
+		byte[] vbr = Vbr(); BitConverter.GetBytes((uint)0).CopyTo(vbr, 0x1C);
+		Assert.Contains("hidden-sector", WindowsSetupUsbLayout.CheckBootStructures(Mbr(true), vbr, Start, Count, true));
+		vbr = Vbr(); BitConverter.GetBytes((uint)0).CopyTo(vbr, 0x24);
+		Assert.Contains("empty FAT", WindowsSetupUsbLayout.CheckBootStructures(Mbr(true), vbr, Start, Count, true));
+		vbr = Vbr(); BitConverter.GetBytes((uint)0).CopyTo(vbr, 0x2C);
+		Assert.Contains("root cluster", WindowsSetupUsbLayout.CheckBootStructures(Mbr(true), vbr, Start, Count, true));
+		vbr = Vbr(); vbr[0] = 0x00;
+		Assert.Contains("jump", WindowsSetupUsbLayout.CheckBootStructures(Mbr(true), vbr, Start, Count, true));
+	}
+
+	[Fact]
+	public void An_MBR_whose_code_is_not_the_Windows_boot_code_is_refused()
+	{
+		byte[] mbr = Mbr(true); mbr[0] = 0xF4; mbr[1] = 0x00;
+		Assert.Contains("not the Windows boot code", WindowsSetupUsbLayout.CheckBootStructures(mbr, Vbr(), Start, Count, true));
+	}
+
 }

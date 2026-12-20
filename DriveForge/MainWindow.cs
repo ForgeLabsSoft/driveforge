@@ -1426,7 +1426,7 @@ public partial class MainWindow : Window, IComponentConnector
 			// It lives in TargetSection, which is visible for every task that has a target disk - OptionsSection is
 			// collapsed for the raw image write, so the write flow used to read a checkbox nobody could see and
 			// ejected (or did not) on whatever the user last left it at during another task.
-			EjectWhenDoneCheck.Visibility = (installMode || cloneMode || isoWriteMode) ? Visibility.Visible : Visibility.Collapsed;
+			EjectWhenDoneCheck.Visibility = (installMode || cloneMode || isoWriteMode || setupMode) ? Visibility.Visible : Visibility.Collapsed;
 			// Only the raw image write reads anything back off the drive, so the choice only belongs to that task.
 			VerifyImageWriteCheck.Visibility = isoWriteMode ? Visibility.Visible : Visibility.Collapsed;
 			DuplicateToManyCheck.Visibility = isoWriteMode ? Visibility.Visible : Visibility.Collapsed;
@@ -1895,11 +1895,7 @@ public partial class MainWindow : Window, IComponentConnector
 		if (_toolsView || (LeftPanelScroll != null && LeftPanelScroll.Visibility != Visibility.Visible))
 		{ StartHintText.Visibility = Visibility.Collapsed; return; }
 		string hint = "";
-		if (ModeBox.SelectedIndex == ModeWindowsSetupUsb)
-		{
-			hint = L("HintSetupSoon"); // phase 1 only checks: this task never starts a write
-		}
-		else if (!IsAdministrator())
+		if (!IsAdministrator())
 		{
 			hint = L("HintAdmin");
 		}
@@ -1935,8 +1931,6 @@ public partial class MainWindow : Window, IComponentConnector
 		_startInProgress = true;
 		try
 		{
-		// Setup USB is check-only in this version: nothing below may run for it, however Start was reached.
-		if (ModeBox.SelectedIndex == ModeWindowsSetupUsb) return;
 		// Backup-to-image needs no target disk — it writes a file. Handle it first.
 		if (ModeBox.SelectedIndex == ModeBackupImage)
 		{
@@ -1970,6 +1964,11 @@ public partial class MainWindow : Window, IComponentConnector
 			if (ModeBox.SelectedIndex == ModeWriteIsoImage)
 			{
 				await WriteIsoImageFlowAsync(diskItem);
+				return;
+			}
+			if (ModeBox.SelectedIndex == ModeWindowsSetupUsb)
+			{
+				await RunWindowsSetupUsbFlowAsync(diskItem);
 				return;
 			}
 			await RunImageWriteFlowAsync(diskItem);
