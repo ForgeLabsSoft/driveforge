@@ -884,7 +884,6 @@ public partial class MainWindow
 			["EjectWhenDoneCheckTip"] = "Saat operasi selesai, mengosongkan cache dan mengeluarkan drive dengan aman agar bisa langsung dicabut. Dilewati jika BitLocker masih mengenkripsi.",
 			["ScheduleCloneButtonTip"] = "Membuat tugas terjadwal Windows yang menjalankan ulang klon ini secara otomatis (harian atau mingguan) ke drive terpilih — cadangan otomatis. Biarkan drive tetap terhubung pada waktu itu.",
 			["RecoverDeepScanButtonTip"] = "Menemukan berkas berdasarkan tanda tangan kontennya (header/footer) di seluruh drive, bahkan saat sistem berkas tak punya catatannya. Terbaik untuk foto dan dokumen; berkas hasil ukir begini tak punya nama asli.",
-			["RecoverMoreButtonTip"] = "Lainnya: image disk & sesi",
 			["RecoverZipButtonTip"] = "Memulihkan berkas yang dicentang langsung ke satu arsip .zip.",
 			["DonateButtonTip"] = "Membuka halaman Ko-fi DriveForge di browser Anda (bayar dengan kartu, Apple/Google Pay, atau PayPal — tanpa akun). Aplikasi tidak pernah meminta atau menangani detail pembayaran sendiri.",
 			["BitLockerCheckTip"] = "Mengenkripsi drive baru agar data terlindungi jika hilang atau dicuri. Anda memilih kata sandi; kunci pemulihan juga disimpan ke berkas yang Anda pilih.",

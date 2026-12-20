@@ -895,7 +895,6 @@ public partial class MainWindow
 			["EjectWhenDoneCheckTip"] = "When the operation completes, safely flush and eject the drive so you can unplug it right away. Skipped if BitLocker is still encrypting.",
 			["ScheduleCloneButtonTip"] = "Create a Windows scheduled task that re-runs this clone automatically (daily or weekly) to the selected drive — an automatic backup. Keep the drive connected at that time.",
 			["RecoverDeepScanButtonTip"] = "Find files by their content signature (header/footer) across the whole drive, even when the file system has no record of them. Best for photos and documents; carved files have no original name.",
-			["RecoverMoreButtonTip"] = "More: disk image & sessions",
 			["RecoverZipButtonTip"] = "Recover the ticked files straight into a single .zip archive.",
 			["DonateButtonTip"] = "Opens the DriveForge Ko-fi page in your browser (pay by card, Apple/Google Pay or PayPal — no account needed). The app never asks for or handles payment details itself.",
 			["BitLockerCheckTip"] = "Encrypt the new drive so the data is protected if it is lost or stolen. You choose a password; a recovery key is also saved to a file you pick.",

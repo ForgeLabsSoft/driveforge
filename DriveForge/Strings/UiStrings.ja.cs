@@ -884,7 +884,6 @@ public partial class MainWindow
 			["EjectWhenDoneCheckTip"] = "操作が完了すると、キャッシュをフラッシュしてドライブを安全に取り出し、すぐ取り外せるようにします。BitLocker がまだ暗号化中の場合はスキップします。",
 			["ScheduleCloneButtonTip"] = "このクローンを選択ドライブへ自動（毎日または毎週）で再実行する Windows のスケジュールタスクを作成します——自動バックアップです。その時刻にドライブを接続したままにしてください。",
 			["RecoverDeepScanButtonTip"] = "ファイルシステムに記録がなくても、ドライブ全体で内容の署名（ヘッダー/フッター）からファイルを探します。写真や文書に最適。こうして復元したファイルに元の名前はありません。",
-			["RecoverMoreButtonTip"] = "その他：ディスクイメージとセッション",
 			["RecoverZipButtonTip"] = "チェックしたファイルを 1 つの .zip アーカイブに直接復元します。",
 			["DonateButtonTip"] = "ブラウザーで DriveForge の Ko-fi ページを開きます（カード、Apple/Google Pay、PayPal で支払い——アカウント不要）。アプリ自体が支払い情報を求めたり扱ったりすることはありません。",
 			["BitLockerCheckTip"] = "新しいドライブを暗号化し、紛失や盗難でもデータを保護します。パスワードを選び、回復キーも指定したファイルに保存されます。",

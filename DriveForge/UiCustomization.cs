@@ -343,7 +343,7 @@ public partial class MainWindow
 		"CloneOtherPartitionsCheck", "VerifyContentCheck", "VerifyImageWriteCheck", "DuplicateToManyCheck", "CompactImageCheck", "EjectWhenDoneCheck",
 		"ScheduleCloneButton", "ScheduleBackupButton", "HealthToolButton", "SpeedToolButton", "ScanToolButton", "SurfaceToolButton",
 		"CapacityToolButton", "FormatToolButton", "PartitionToolButton", "TestBootToolButton",
-		"WipeToolButton", "ShredToolButton", "DiagDiskBox", "RecoverDeepScanButton", "RecoverMoreButton",
+		"WipeToolButton", "ShredToolButton", "DiagDiskBox", "RecoverDeepScanButton",
 		"RecoverZipButton", "DonateButton", "ReportProblemButton", "SourceButton", "AnalyzeMasterBox", "AnalyzeSimilarButton", "AnalyzeGalleryButton",
 		"RecoverRecycleButton", "RecoverGalleryButton",
 	};
@@ -498,15 +498,6 @@ public partial class MainWindow
 		// a failed run into an idle one, which is worse than a row whose labels are a language behind.
 		if (ProgressBar != null && isBusy) UpdateProgressStats();
 
-		// Recover "⋯ More" overflow menu items (ContextMenu is a separate namescope, so set by index).
-		if (RecoverMoreButton?.ContextMenu != null && RecoverMoreButton.ContextMenu.Items.Count >= 6)
-		{
-			if (RecoverMoreButton.ContextMenu.Items[0] is System.Windows.Controls.MenuItem mi0) mi0.Header = L("CreateImageButton");
-			if (RecoverMoreButton.ContextMenu.Items[1] is System.Windows.Controls.MenuItem mi1) mi1.Header = L("CreateWholeImageButton");
-			if (RecoverMoreButton.ContextMenu.Items[2] is System.Windows.Controls.MenuItem mi2) mi2.Header = L("OpenImageButton");
-			if (RecoverMoreButton.ContextMenu.Items[4] is System.Windows.Controls.MenuItem mi4) mi4.Header = L("RecoverSaveSessionButton");
-			if (RecoverMoreButton.ContextMenu.Items[5] is System.Windows.Controls.MenuItem mi5) mi5.Header = L("RecoverOpenSessionButton");
-		}
 	}
 
 	// ---------- Theming ----------

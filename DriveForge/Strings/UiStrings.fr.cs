@@ -884,7 +884,6 @@ public partial class MainWindow
 			["EjectWhenDoneCheckTip"] = "À la fin de l'opération, vide le cache et éjecte le lecteur en toute sécurité pour le débrancher aussitôt. Ignoré si BitLocker chiffre encore.",
 			["ScheduleCloneButtonTip"] = "Crée une tâche planifiée Windows qui relance ce clone automatiquement (chaque jour ou chaque semaine) sur le lecteur sélectionné — une sauvegarde automatique. Gardez le lecteur branché à cette heure-là.",
 			["RecoverDeepScanButtonTip"] = "Trouve des fichiers d'après la signature de leur contenu (en-tête/pied) sur tout le disque, même quand le système de fichiers n'en a plus trace. Idéal pour photos et documents ; les fichiers ainsi récupérés n'ont pas leur nom d'origine.",
-			["RecoverMoreButtonTip"] = "Plus : image disque et sessions",
 			["RecoverZipButtonTip"] = "Récupère les fichiers cochés directement dans une seule archive .zip.",
 			["DonateButtonTip"] = "Ouvre la page Ko-fi de DriveForge dans votre navigateur (paiement par carte, Apple/Google Pay ou PayPal — sans compte). L'appli ne demande ni ne gère jamais elle-même les informations de paiement.",
 			["BitLockerCheckTip"] = "Chiffre le nouveau lecteur pour protéger les données en cas de perte ou de vol. Vous choisissez un mot de passe ; une clé de récupération est aussi enregistrée dans un fichier que vous choisissez.",

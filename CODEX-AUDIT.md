@@ -544,3 +544,9 @@ Left, with reasons: b13 #7 and b13 #10-#12 not re-read in this pass (see the lis
 | Finding | State |
 |---|---|
 | Stopping an image written over an existing file kept the old image, as intended, but the dialog still said "A partial image was saved to ...", which reads as if the complete image had been replaced | Fixed: the dialog now says the new image was discarded and the previous one kept unchanged (17 languages). A real test checks the flag. Found by the person testing: the old image's hash was identical after the stop |
+
+## UI: image and session actions are visible buttons (2026-12-20)
+The Recover screen's "..." overflow menu (Create disk image, Create image of the whole drive, Open image,
+Save session, Open session) is replaced by a row of five buttons under the toolbar, named after their language
+keys so the generic translation pass covers them. The index-based menu translation and its two pinning tests are
+gone; `RecoverImageButtonsAreVisibleTests` checks the five buttons, their handlers and their keys in 17 languages.

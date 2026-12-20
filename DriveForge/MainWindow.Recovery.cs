@@ -221,17 +221,6 @@ public partial class MainWindow
 		}
 	}
 
-	// "⋯" overflow on the Recover toolbar: open its drop-down menu (disk image / sessions).
-	private void RecoverMore_Click(object sender, RoutedEventArgs e)
-	{
-		if (sender is Button b && b.ContextMenu != null)
-		{
-			b.ContextMenu.PlacementTarget = b;
-			b.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-			b.ContextMenu.IsOpen = true;
-		}
-	}
-
 	private async void RecoverDeepScan_Click(object sender, RoutedEventArgs e)
 	{
 		if (isBusy) { MessageBox.Show(L("MsgBusyWait"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }

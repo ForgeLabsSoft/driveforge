@@ -884,7 +884,6 @@ public partial class MainWindow
 			["EjectWhenDoneCheckTip"] = "Al termine dell'operazione, svuota la cache ed espelle l'unità in sicurezza così da scollegarla subito. Saltato se BitLocker sta ancora cifrando.",
 			["ScheduleCloneButtonTip"] = "Crea un'attività pianificata di Windows che riesegue questo clone automaticamente (ogni giorno o settimana) sull'unità selezionata — un backup automatico. Tieni l'unità collegata a quell'ora.",
 			["RecoverDeepScanButtonTip"] = "Trova file in base alla firma del contenuto (intestazione/fine) su tutto il disco, anche quando il file system non ne ha più traccia. Ideale per foto e documenti; i file così recuperati non hanno il nome originale.",
-			["RecoverMoreButtonTip"] = "Altro: immagine disco e sessioni",
 			["RecoverZipButtonTip"] = "Recupera i file selezionati direttamente in un unico archivio .zip.",
 			["DonateButtonTip"] = "Apre la pagina Ko-fi di DriveForge nel browser (paga con carta, Apple/Google Pay o PayPal — senza account). L'app non chiede né gestisce mai i dati di pagamento.",
 			["BitLockerCheckTip"] = "Cifra la nuova unità così i dati sono protetti in caso di smarrimento o furto. Scegli una password; una chiave di ripristino viene salvata anche in un file che scegli tu.",

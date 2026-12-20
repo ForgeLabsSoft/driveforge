@@ -884,7 +884,6 @@ public partial class MainWindow
 			["EjectWhenDoneCheckTip"] = "Nach Abschluss leert es den Cache und wirft das Laufwerk sicher aus, damit Sie es sofort abziehen können. Wird übersprungen, wenn BitLocker noch verschlüsselt.",
 			["ScheduleCloneButtonTip"] = "Erstellt eine geplante Windows-Aufgabe, die diesen Klon automatisch (täglich oder wöchentlich) auf das gewählte Laufwerk wiederholt — eine automatische Sicherung. Lassen Sie das Laufwerk zu dieser Zeit angeschlossen.",
 			["RecoverDeepScanButtonTip"] = "Findet Dateien anhand ihrer Inhaltssignatur (Kopf-/Fußbereich) auf dem ganzen Datenträger, selbst wenn das Dateisystem sie nicht mehr kennt. Ideal für Fotos und Dokumente; so geborgene Dateien haben keinen Originalnamen.",
-			["RecoverMoreButtonTip"] = "Mehr: Datenträgerabbild & Sitzungen",
 			["RecoverZipButtonTip"] = "Stellt die markierten Dateien direkt in ein einziges .zip-Archiv wieder her.",
 			["DonateButtonTip"] = "Öffnet die Ko-fi-Seite von DriveForge im Browser (Zahlung per Karte, Apple/Google Pay oder PayPal — ohne Konto). Die App fragt selbst nie nach Zahlungsdaten und verarbeitet sie nicht.",
 			["BitLockerCheckTip"] = "Verschlüsselt das neue Laufwerk, damit die Daten bei Verlust oder Diebstahl geschützt sind. Sie wählen ein Passwort; ein Wiederherstellungsschlüssel wird zusätzlich in einer Datei Ihrer Wahl gespeichert.",

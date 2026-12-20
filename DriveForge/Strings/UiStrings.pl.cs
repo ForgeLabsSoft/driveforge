@@ -884,7 +884,6 @@ public partial class MainWindow
 			["EjectWhenDoneCheckTip"] = "Po zakończeniu operacji opróżnia bufor i bezpiecznie wysuwa napęd, aby od razu go odłączyć. Pomijane, jeśli BitLocker wciąż szyfruje.",
 			["ScheduleCloneButtonTip"] = "Tworzy zaplanowane zadanie Windows, które automatycznie powtarza ten klon (codziennie lub co tydzień) na wybrany napęd — automatyczna kopia zapasowa. Miej napęd podłączony o tej porze.",
 			["RecoverDeepScanButtonTip"] = "Znajduje pliki po sygnaturze zawartości (nagłówek/stopka) na całym dysku, nawet gdy system plików nie ma już o nich śladu. Najlepsze do zdjęć i dokumentów; tak odzyskane pliki nie mają oryginalnej nazwy.",
-			["RecoverMoreButtonTip"] = "Więcej: obraz dysku i sesje",
 			["RecoverZipButtonTip"] = "Odzyskuje zaznaczone pliki bezpośrednio do jednego archiwum .zip.",
 			["DonateButtonTip"] = "Otwiera stronę Ko-fi DriveForge w przeglądarce (płatność kartą, Apple/Google Pay lub PayPal — bez konta). Aplikacja sama nigdy nie prosi o dane płatnicze ani ich nie obsługuje.",
 			["BitLockerCheckTip"] = "Szyfruje nowy napęd, aby dane były chronione w razie zgubienia lub kradzieży. Wybierasz hasło; klucz odzyskiwania jest też zapisywany w wybranym przez Ciebie pliku.",

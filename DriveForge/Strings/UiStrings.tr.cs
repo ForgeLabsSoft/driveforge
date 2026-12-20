@@ -884,7 +884,6 @@ public partial class MainWindow
 			["EjectWhenDoneCheckTip"] = "İşlem bitince önbelleği boşaltır ve sürücüyü güvenle çıkarır, böylece hemen ayırabilirsiniz. BitLocker hâlâ şifreliyorsa atlanır.",
 			["ScheduleCloneButtonTip"] = "Bu klonu seçili sürücüye otomatik olarak (günlük veya haftalık) yineleyen bir Windows zamanlanmış görevi oluşturur — otomatik yedekleme. O saatte sürücüyü bağlı tutun.",
 			["RecoverDeepScanButtonTip"] = "Dosyaları içerik imzasına (başlık/altbilgi) göre tüm sürücüde bulur; dosya sisteminde kaydı kalmasa bile. Fotoğraf ve belgeler için en iyisi; bu şekilde kurtarılan dosyaların özgün adı olmaz.",
-			["RecoverMoreButtonTip"] = "Daha fazla: disk görüntüsü ve oturumlar",
 			["RecoverZipButtonTip"] = "İşaretli dosyaları doğrudan tek bir .zip arşivine kurtarır.",
 			["DonateButtonTip"] = "DriveForge Ko-fi sayfasını tarayıcınızda açar (kartla, Apple/Google Pay veya PayPal ile ödeme — hesap gerekmez). Uygulama ödeme bilgilerini asla kendisi istemez veya işlemez.",
 			["BitLockerCheckTip"] = "Yeni sürücüyü şifreler, böylece kaybolur veya çalınırsa veriler korunur. Bir parola seçersiniz; ayrıca seçtiğiniz bir dosyaya kurtarma anahtarı kaydedilir.",

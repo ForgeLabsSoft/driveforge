@@ -884,7 +884,6 @@ public partial class MainWindow
 			["EjectWhenDoneCheckTip"] = "Als de bewerking klaar is, leegt het de cache en werpt de schijf veilig uit zodat je die meteen kunt loskoppelen. Overgeslagen als BitLocker nog versleutelt.",
 			["ScheduleCloneButtonTip"] = "Maakt een geplande Windows-taak die deze kloon automatisch (dagelijks of wekelijks) herhaalt naar de geselecteerde schijf — een automatische back-up. Houd de schijf op dat moment aangesloten.",
 			["RecoverDeepScanButtonTip"] = "Vindt bestanden op basis van hun inhoudssignatuur (kop/voet) over de hele schijf, zelfs als het bestandssysteem er geen record van heeft. Ideaal voor foto's en documenten; zo herstelde bestanden hebben geen oorspronkelijke naam.",
-			["RecoverMoreButtonTip"] = "Meer: schijfkopie & sessies",
 			["RecoverZipButtonTip"] = "Herstelt de aangevinkte bestanden rechtstreeks in één .zip-archief.",
 			["DonateButtonTip"] = "Opent de Ko-fi-pagina van DriveForge in je browser (betalen met kaart, Apple/Google Pay of PayPal — geen account nodig). De app vraagt of verwerkt zelf nooit betaalgegevens.",
 			["BitLockerCheckTip"] = "Versleutelt de nieuwe schijf zodat de gegevens beschermd zijn bij verlies of diefstal. Je kiest een wachtwoord; een herstelsleutel wordt ook opgeslagen in een bestand dat je kiest.",

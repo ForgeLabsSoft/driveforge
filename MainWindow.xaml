@@ -803,7 +803,6 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBlock Name="RecVolumeLabel" Text="Drive to scan" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="2,0,10,0" />
                   <ComboBox Name="RecoverVolumeBox" Grid.Column="1" Height="32" VerticalAlignment="Center" DropDownOpened="RecoverVolumeBox_DropDownOpened" />
@@ -812,20 +811,15 @@
                   <Button Name="RecoverRecycleButton" Grid.Column="4" Content="Recycle Bin" Height="32" Margin="8,0,0,0" Style="{StaticResource GhostButtonStyle}" Click="RecoverRecycle_Click" ToolTip="List files still in the Recycle Bin — original name, folder and date, recovered with a safe copy." />
                   <Button Padding="10,0" Name="RecoverPauseButton" Grid.Column="5" Content="Pause" MinWidth="80" Height="32" Margin="8,0,0,0" IsEnabled="False" Style="{StaticResource GhostButtonStyle}" Click="RecoverPause_Click" ToolTip="Pause a long deep scan; press again to resume. Save a session while stopped to continue it later." />
                   <Button Padding="10,0" Name="RecoverStopButton" Grid.Column="6" Content="Stop" MinWidth="74" Height="32" Margin="8,0,0,0" IsEnabled="False" Background="{StaticResource RedBrush}" BorderBrush="{StaticResource RedBrush}" Foreground="White" Click="RecoverStopButton_Click" />
-                  <Button Name="RecoverMoreButton" Grid.Column="7" Content="&#x22EF;" FontSize="16" Width="40" Height="32" Margin="8,0,0,0" Style="{StaticResource GhostButtonStyle}" Click="RecoverMore_Click" ToolTip="More: disk image &amp; sessions">
-                    <Button.ContextMenu>
-                      <ContextMenu>
-                        <MenuItem Header="Create disk image…" Click="CreateImage_Click" />
-                        <MenuItem Header="Create image of the whole drive…" Click="CreateWholeDiskImage_Click" />
-                        <MenuItem Header="Open image…" Click="OpenImage_Click" />
-                        <Separator />
-                        <MenuItem Header="Save session…" Click="RecoverSaveSession_Click" />
-                        <MenuItem Header="Open session…" Click="RecoverOpenSession_Click" />
-                      </ContextMenu>
-                    </Button.ContextMenu>
-                  </Button>
                 </Grid>
               </Border>
+              <WrapPanel Margin="0,8,0,0">
+                <Button Name="CreateImageButton" Content="Create disk image…" Height="28" Margin="0,0,8,0" Padding="10,0" Style="{StaticResource GhostButtonStyle}" Click="CreateImage_Click" />
+                <Button Name="CreateWholeImageButton" Content="Create image of the whole drive…" Height="28" Margin="0,0,8,0" Padding="10,0" Style="{StaticResource GhostButtonStyle}" Click="CreateWholeDiskImage_Click" />
+                <Button Name="OpenImageButton" Content="Open image…" Height="28" Margin="0,0,8,0" Padding="10,0" Style="{StaticResource GhostButtonStyle}" Click="OpenImage_Click" />
+                <Button Name="RecoverSaveSessionButton" Content="Save session…" Height="28" Margin="0,0,8,0" Padding="10,0" Style="{StaticResource GhostButtonStyle}" Click="RecoverSaveSession_Click" />
+                <Button Name="RecoverOpenSessionButton" Content="Open session…" Height="28" Margin="0,0,8,0" Padding="10,0" Style="{StaticResource GhostButtonStyle}" Click="RecoverOpenSession_Click" />
+              </WrapPanel>
               <Grid Margin="0,10,0,0">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />

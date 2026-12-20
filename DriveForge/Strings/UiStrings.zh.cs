@@ -884,7 +884,6 @@ public partial class MainWindow
 			["EjectWhenDoneCheckTip"] = "操作完成后，刷新缓存并安全弹出驱动器，以便立即拔出。如果 BitLocker 仍在加密则跳过。",
 			["ScheduleCloneButtonTip"] = "创建一个 Windows 计划任务，自动（每天或每周）将此克隆重做到所选驱动器——一个自动备份。请在那个时间保持驱动器已连接。",
 			["RecoverDeepScanButtonTip"] = "在整个驱动器上按内容特征（头部/尾部）查找文件，即使文件系统已无记录。最适合照片和文档；这样雕复的文件没有原始名称。",
-			["RecoverMoreButtonTip"] = "更多：磁盘镜像与会话",
 			["RecoverZipButtonTip"] = "将勾选的文件直接恢复到单个 .zip 压缩包。",
 			["DonateButtonTip"] = "在浏览器中打开 DriveForge 的 Ko-fi 页面（用银行卡、Apple/Google Pay 或 PayPal 付款——无需账户）。应用本身从不索取或处理任何支付信息。",
 			["BitLockerCheckTip"] = "对新驱动器加密，以便在丢失或被盗时保护数据。你设置一个密码；恢复密钥也会保存到你选择的文件中。",

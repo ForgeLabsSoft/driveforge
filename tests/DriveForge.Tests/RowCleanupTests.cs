@@ -1178,3 +1178,29 @@ public sealed class WipeMarkerAndCompressionTests
 		Assert.Contains("if (FillFolderIsCompressed(dir)) throw new UserFacingException(L(\"WipeCompressionStuck\"));", s);
 	}
 }
+
+public class RecoverImageButtonsAreVisibleTests
+{
+	/// <summary>
+	/// The disk-image and session actions used to sit behind a "..." menu that nobody found. They are plain
+	/// buttons now, named after their language keys so the generic FindName pass translates them in all
+	/// seventeen languages with nothing positional to keep in step.
+	/// </summary>
+	[Fact]
+	public void TheFiveImageAndSessionActionsAreButtonsNotAMenu()
+	{
+		string xaml = System.IO.File.ReadAllText(System.IO.Path.Combine(Mw.RepoRoot, "MainWindow.xaml"));
+		Assert.DoesNotContain("RecoverMoreButton", xaml);
+		foreach ((string name, string click) in new[]
+		{
+			("CreateImageButton", "CreateImage_Click"), ("CreateWholeImageButton", "CreateWholeDiskImage_Click"),
+			("OpenImageButton", "OpenImage_Click"), ("RecoverSaveSessionButton", "RecoverSaveSession_Click"),
+			("RecoverOpenSessionButton", "RecoverOpenSession_Click"),
+		})
+		{
+			Assert.Matches("<Button Name=\"" + name + "\"[^>]*Click=\"" + click + "\"", xaml);
+			foreach (var lang in System.IO.Directory.GetFiles(System.IO.Path.Combine(Mw.RepoRoot, "DriveForge", "Strings"), "UiStrings.*.cs"))
+				Assert.Contains("[\"" + name + "\"]", System.IO.File.ReadAllText(lang));
+		}
+	}
+}
