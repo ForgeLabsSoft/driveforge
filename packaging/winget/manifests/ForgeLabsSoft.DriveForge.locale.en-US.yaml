@@ -1,5 +1,5 @@
-# Created using wingetcreate 1.12.13.0
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
+# Created using wingetcreate 1.28.1.0
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: ForgeLabsSoft.DriveForge
 PackageVersion: 4.6.0
@@ -36,18 +36,9 @@ Tags:
 - rescue
 - portable
 - open-source
-ReleaseNotes: |-
-  Own message windows, a choice of which drive to back up, a read-only command line and a long round of
-  fixes. Updating is safe from any 4.x, and no file format or saved setting changes.
-
-  New: messages and confirmations use DriveForge's own dark window (the safe button is the default, Esc
-  answers No); Back up to image can save any NTFS drive, not only this Windows; the clone's time estimate
-  is based on a real clone's speed.
-
-  Fixed: a Microsoft-engine (DISM) clone reads its captured image back in full before the target is
-  formatted; a partition move stops if the partition table changed while the confirmation was open; a
-  drive swapped under the same letter during a backup or clone is refused; Pause and Resume no longer
-  touch an unrelated process; Clean traces acts on the logged-in person's profile.
 ReleaseNotesUrl: https://github.com/ForgeLabsSoft/driveforge/releases/tag/v4.6.0
+Documentations:
+- DocumentLabel: Wiki
+  DocumentUrl: https://github.com/ForgeLabsSoft/driveforge/wiki
 ManifestType: defaultLocale
-ManifestVersion: 1.12.0
+ManifestVersion: 1.28.0
