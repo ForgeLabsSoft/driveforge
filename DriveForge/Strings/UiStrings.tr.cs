@@ -969,7 +969,7 @@ public partial class MainWindow
 			["VerdictGood"] = "✓ Windows To Go için iyi.",
 			["VerdictGoodInternal"] = "✓ Dahili Windows kurulumu için uygun.",
 			["VerdictGoodGeneric"] = "✓ İyi — sürücü sağlıklı.",
-			["DescBackup"] = "Mevcut tüm Windows'u daha sonra geri yükleyebileceğiniz sıkıştırılmış bir görüntü dosyasına (.wim) kaydeder. Hiçbir disk biçimlendirilmez. Kaydedileceği yeri seçmek için «[[StartBackup]]» düğmesine basın.",
+			["DescBackup"] = "Bir sürücüyü (varsayılan olarak bu Windows) daha sonra geri yükleyebileceğiniz sıkıştırılmış bir imaj dosyasına (.wim) kaydeder. Hiçbir disk biçimlendirilmez. Kaydedileceği yeri seçmek için «[[StartBackup]]» düğmesine basın.",
 			["VerdictSlow"] = "⚠ Bu sürücü Windows To Go için yavaş olabilir. Çalışır ama Windows yavaş hissettirebilir. USB 3.x SSD önerilir.",
 			["VerdictBad"] = "⚠ Bu sürücü sağlık sorunları bildiriyor — verileri yedekleyin ve değiştirmeyi düşünün.",
 			["HintAdmin"] = "Sürücü oluşturmak için DriveForge'ı yönetici olarak yeniden başlatın.",

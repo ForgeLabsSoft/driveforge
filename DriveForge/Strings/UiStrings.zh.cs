@@ -969,7 +969,7 @@ public partial class MainWindow
 			["VerdictGood"] = "✓ 适合 Windows To Go。",
 			["VerdictGoodInternal"] = "✓ 适合安装到内部磁盘（普通 Windows 安装）。",
 			["VerdictGoodGeneric"] = "✓ 良好 — 驱动器状态正常。",
-			["DescBackup"] = "将当前整个 Windows 保存为压缩映像文件 (.wim)，以后可还原。不会格式化任何磁盘。点击「[[StartBackup]]」选择保存位置。",
+			["DescBackup"] = "将一个驱动器（默认为此 Windows）保存为可日后还原的压缩映像文件 (.wim)。不会格式化任何磁盘。点击「[[StartBackup]]」选择保存位置。",
 			["VerdictSlow"] = "⚠ 此驱动器用于 Windows To Go 可能较慢。能用，但 Windows 可能卡顿。建议使用 USB 3.x SSD。",
 			["VerdictBad"] = "⚠ 此驱动器报告健康问题 — 请备份数据并考虑更换。",
 			["HintAdmin"] = "以管理员身份重新启动 DriveForge 才能创建驱动器。",

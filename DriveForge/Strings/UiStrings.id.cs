@@ -969,7 +969,7 @@ public partial class MainWindow
 			["VerdictGood"] = "✓ Bagus untuk Windows To Go.",
 			["VerdictGoodInternal"] = "✓ Cocok untuk instalasi Windows internal.",
 			["VerdictGoodGeneric"] = "✓ Baik — drive dalam kondisi sehat.",
-			["DescBackup"] = "Menyimpan seluruh Windows saat ini ke berkas image terkompresi (.wim) yang bisa dipulihkan nanti. Tidak ada disk yang diformat. Tekan «[[StartBackup]]» untuk memilih lokasi penyimpanan.",
+			["DescBackup"] = "Menyimpan satu drive (secara bawaan Windows ini) ke file image terkompresi (.wim) yang dapat dipulihkan nanti. Tidak ada disk yang diformat. Tekan «[[StartBackup]]» untuk memilih lokasi penyimpanan.",
 			["VerdictSlow"] = "⚠ Drive ini mungkin lambat untuk Windows To Go. Bisa dipakai, tetapi Windows bisa terasa lambat. Disarankan SSD USB 3.x.",
 			["VerdictBad"] = "⚠ Drive ini melaporkan masalah kondisi — cadangkan data dan pertimbangkan menggantinya.",
 			["HintAdmin"] = "Mulai ulang DriveForge sebagai administrator untuk membuat drive.",

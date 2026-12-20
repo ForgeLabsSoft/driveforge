@@ -962,7 +962,7 @@ public partial class MainWindow
 			["DescClone"] = "Clonează acest PC: formatează discul și copiază tot Windows-ul (aplicații, fișiere, setări) ca să pornească exact ca acest computer.",
 			["DescInstall"] = "Alege un ISO Windows, install.wim sau install.esd. Modul recomandat, cel mai sigur.",
 			["DescRestore"] = "Alege o imagine de backup salvată (.wim, .vhdx sau .ffu) pentru a o scrie pe discul selectat. Un .vhdx (de la [[TbExportVhdx]]) se restaurează fidel cu motorul raw.",
-			["DescBackup"] = "Salvează tot Windows-ul curent într-un fișier-imagine comprimat (.wim) pe care îl poți restaura mai târziu. Niciun disc nu e formatat. Apasă „[[StartBackup]]” ca să alegi unde se salvează.",
+			["DescBackup"] = "Salvează o unitate (implicit acest Windows) într-un fișier-imagine comprimat (.wim) pe care îl poți restaura mai târziu. Niciun disc nu e formatat. Apasă „[[StartBackup]]” ca să alegi unde se salvează.",
 			["BootModeText"] = "Mod de boot: Automat (BIOS + UEFI).",
 			["StartClone"] = "Clonează acest PC",
 			["StartInstall"] = "Creează USB Windows",

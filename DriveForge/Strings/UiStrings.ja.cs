@@ -969,7 +969,7 @@ public partial class MainWindow
 			["VerdictGood"] = "✓ Windows To Go に適しています。",
 			["VerdictGoodInternal"] = "✓ 内蔵ディスクへの通常インストールに適しています。",
 			["VerdictGoodGeneric"] = "✓ 良好 — ドライブは正常です。",
-			["DescBackup"] = "現在の Windows 全体を圧縮イメージファイル (.wim) に保存し、後で復元できます。ディスクはフォーマットされません。「[[StartBackup]]」を押して保存先を選択してください。",
+			["DescBackup"] = "ドライブ（既定ではこの Windows）を、後で復元できる圧縮イメージファイル（.wim）に保存します。ディスクはフォーマットされません。「[[StartBackup]]」を押して保存先を選択してください。",
 			["VerdictSlow"] = "⚠ このドライブは Windows To Go には遅い可能性があります。動作はしますが Windows が重く感じることがあります。USB 3.x SSD を推奨。",
 			["VerdictBad"] = "⚠ このドライブは健全性の問題を報告しています — データをバックアップし、交換を検討してください。",
 			["HintAdmin"] = "ドライブを作成するには DriveForge を管理者として再起動してください。",

@@ -554,4 +554,4 @@ gone; `RecoverImageButtonsAreVisibleTests` checks the five buttons, their handle
 ## Back up to image: choice of source drive (2026-12-20)
 The screen offers a "Drive to back up" list (fixed, ready NTFS volumes; this Windows first and by default). The
 snapshot, the used-bytes estimate, the image name and the blocked-file hint follow the chosen volume. A scheduled
-(unattended) run ignores the list and always saves this Windows. Not yet run on a real second volume.
+(unattended) run ignores the list and always saves this Windows. Run on a real second volume (a 5 GB NTFS test volume on Disk 2): 7 files, wimlib verify passed, extracted files identical by SHA-256.

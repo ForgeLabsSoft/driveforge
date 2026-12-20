@@ -969,7 +969,7 @@ public partial class MainWindow
 			["VerdictGood"] = "✓ Goed voor Windows To Go.",
 			["VerdictGoodInternal"] = "✓ Geschikt voor een interne Windows-installatie.",
 			["VerdictGoodGeneric"] = "✓ Goed — schijf is gezond.",
-			["DescBackup"] = "Slaat het volledige huidige Windows op in een gecomprimeerd imagebestand (.wim) dat je later kunt herstellen. Er wordt geen schijf geformatteerd. Klik op «[[StartBackup]]» om te kiezen waar je het opslaat.",
+			["DescBackup"] = "Slaat een schijf (standaard deze Windows) op in een gecomprimeerd imagebestand (.wim) dat u later kunt terugzetten. Er wordt geen schijf geformatteerd. Klik op «[[StartBackup]]» om te kiezen waar je het opslaat.",
 			["VerdictSlow"] = "⚠ Deze schijf kan traag zijn voor Windows To Go. Het werkt, maar Windows kan traag aanvoelen. Een USB 3.x-SSD wordt aanbevolen.",
 			["VerdictBad"] = "⚠ Deze schijf meldt gezondheidsproblemen — maak een back-up en overweeg vervanging.",
 			["HintAdmin"] = "Start DriveForge als administrator om schijven te maken.",

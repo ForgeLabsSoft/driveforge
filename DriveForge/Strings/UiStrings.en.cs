@@ -974,7 +974,7 @@ public partial class MainWindow
 			["DescClone"] = "Clone this PC: formats the disk and copies the whole Windows (apps, files, settings) so it boots like this computer.",
 			["DescInstall"] = "Pick a Windows ISO, install.wim or install.esd. Recommended, most reliable mode.",
 			["DescRestore"] = "Pick a saved backup image (.wim, .vhdx or .ffu) to write back to the selected drive. A .vhdx (from [[TbExportVhdx]]) restores faithfully with the raw engine.",
-			["DescBackup"] = "Save the whole current Windows to a compressed image file (.wim) you can restore later. No disk is formatted. Press \"[[StartBackup]]\" to choose where to save it.",
+			["DescBackup"] = "Save a drive (this Windows by default) to a compressed image file (.wim) you can restore later. No disk is formatted. Press \"[[StartBackup]]\" to choose where to save it.",
 			["BootModeText"] = "Boot mode: Automatic (BIOS + UEFI).",
 			["StartClone"] = "Clone This PC",
 			["StartInstall"] = "Create Windows USB",

@@ -1023,7 +1023,7 @@ public partial class MainWindow
 			await File.WriteAllTextAsync(captureConfigPath, BuildCaptureConfig() + OwnBackupExclusions, Encoding.ASCII);
 			if (!incremental) TryDeleteFile(capturePath);   // clear a stale temp from a prior interrupted run — the real backup is left untouched
 			int threads = Math.Max(2, Math.Min(Environment.ProcessorCount, 8));
-			string imageName = (incremental ? "Backup " : "DriveForge backup ") + (sourceIsSystem ? "" : sourceVolume + " ") + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+			string imageName = (incremental ? "Backup " : "DriveForge backup ") + (sourceIsSystem ? "" : sourceVolume.TrimEnd('\\') + " ") + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
 			// "append" deduplicates against the existing images (true incremental); "capture" makes a fresh file.
 			string verb = incremental ? "append" : "capture";
 			string args = verb + " " + QuoteArgument(sourceRoot.TrimEnd('\\') + "\\.") + " " + QuoteArgument(capturePath) +

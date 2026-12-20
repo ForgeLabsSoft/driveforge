@@ -969,7 +969,7 @@ public partial class MainWindow
 			["VerdictGood"] = "✓ Bom para Windows To Go.",
 			["VerdictGoodInternal"] = "✓ Bom para uma instalação interna do Windows.",
 			["VerdictGoodGeneric"] = "✓ Bom — a unidade está saudável.",
-			["DescBackup"] = "Guarda todo o Windows atual num ficheiro de imagem comprimido (.wim) que pode restaurar mais tarde. Nenhum disco é formatado. Prima «[[StartBackup]]» para escolher onde guardar.",
+			["DescBackup"] = "Guarda uma unidade (por predefinição este Windows) num ficheiro de imagem comprimido (.wim) que pode restaurar mais tarde. Nenhum disco é formatado. Prima «[[StartBackup]]» para escolher onde guardar.",
 			["VerdictSlow"] = "⚠ Este disco pode ser lento para Windows To Go. Funciona, mas o Windows pode ficar lento. Recomenda-se um SSD USB 3.x.",
 			["VerdictBad"] = "⚠ Este disco indica problemas de saúde — faça backup e considere substituí-lo.",
 			["HintAdmin"] = "Reinicie o DriveForge como administrador para criar unidades.",

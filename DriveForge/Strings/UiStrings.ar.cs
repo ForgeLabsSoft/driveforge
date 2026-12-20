@@ -969,7 +969,7 @@ public partial class MainWindow
 			["VerdictGood"] = "✓ مناسب لـ Windows To Go.",
 			["VerdictGoodInternal"] = "✓ مناسب لتثبيت Windows على قرص داخلي.",
 			["VerdictGoodGeneric"] = "✓ جيد — محرك الأقراص سليم.",
-			["DescBackup"] = "يحفظ نظام Windows الحالي بالكامل في ملف صورة مضغوط (.wim) يمكنك استعادته لاحقًا. لا تتم تهيئة أي قرص. اضغط «[[StartBackup]]» لاختيار مكان الحفظ.",
+			["DescBackup"] = "يحفظ قرصًا (هذا Windows افتراضيًا) في ملف صورة مضغوط (.wim) يمكنك استعادته لاحقًا. لا تتم تهيئة أي قرص. اضغط «[[StartBackup]]» لاختيار مكان الحفظ.",
 			["VerdictSlow"] = "⚠ قد يكون هذا القرص بطيئاً لـ Windows To Go. يعمل لكن قد يبدو ويندوز بطيئاً. يُنصح بقرص SSD USB 3.x.",
 			["VerdictBad"] = "⚠ يُبلّغ هذا القرص عن مشاكل في الحالة — انسخ بياناتك احتياطياً وفكّر في استبداله.",
 			["HintAdmin"] = "أعد تشغيل DriveForge كمسؤول لإنشاء الأقراص.",
