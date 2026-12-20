@@ -355,7 +355,14 @@ public partial class MainWindow
 			if (!WindowsSetupUsbLayout.IsKnownUnsignedBootsect(hash)) throw new UserFacingException(L("SetupErrBootsect"));
 		}
 		await RequireVolumeStillTargetAsync(run);
-		await RunProcessAsync(exe, WindowsSetupUsbLayout.BootsectArguments(run.Letter));
+		try { await RunProcessAsync(exe, WindowsSetupUsbLayout.BootsectArguments(run.Letter)); }
+		catch (InvalidOperationException ex) when (WindowsSetupUsbLayout.IsBootsectBiosOnlyRefusal(ex.Message))
+		{
+			// The Windows 7 tool will not run on a PC that itself started in UEFI mode. The partition was just laid out and formatted by Windows,
+			// which already wrote the standard MBR code and a BOOTMGR boot sector (the method Microsoft documents for Windows 7 sticks): the
+			// sector check at the end still has to prove both, so nothing is taken on trust.
+			Log("bootsect refused to run on a UEFI-started PC; keeping the boot code written when the stick was formatted.");
+		}
 		await FlushVolumesAsync(run.Letter);
 	}
 

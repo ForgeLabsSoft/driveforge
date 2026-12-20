@@ -282,6 +282,15 @@ public sealed class WindowsSetupUsbLayoutTests
 	public void Only_the_pinned_Microsoft_bootsect_is_accepted_without_a_signature(string hash, bool expected)
 		=> Assert.Equal(expected, WindowsSetupUsbLayout.IsKnownUnsignedBootsect(hash));
 
+	[Theory]
+	[InlineData("x exited with code 1.\r\nThis tool can only be run on systems booted using a PC/AT BIOS.  This system was booted using EFI", true)]
+	[InlineData("this tool can only be run on systems booted using a pc/at bios", true)]
+	[InlineData("x exited with code 5. Access is denied.", false)]
+	[InlineData("", false)]
+	[InlineData(null, false)]
+	public void Only_the_UEFI_host_refusal_of_bootsect_is_recognised(string? message, bool expected)
+		=> Assert.Equal(expected, WindowsSetupUsbLayout.IsBootsectBiosOnlyRefusal(message));
+
 	[Fact]
 	public void An_MBR_whose_code_is_not_the_Windows_boot_code_is_refused()
 	{

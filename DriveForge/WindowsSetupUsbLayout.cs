@@ -138,6 +138,9 @@ internal static class WindowsSetupUsbLayout
 		"44F6A4A6B40416FDB8D642AF0C36A44D70EF25A5B87F4E9A9BB4DBE0C1CEE653",   // Windows 7 SP1 x64 (6.1.7601.17514, win7sp1_rtm)
 	};
 
+	/// <summary>The Windows 7 bootsect checks the firmware it runs on and exits with this message on a PC that started in UEFI mode.</summary>
+	internal static bool IsBootsectBiosOnlyRefusal(string? message) => message != null && message.Contains("PC/AT BIOS", StringComparison.OrdinalIgnoreCase);
+
 	internal static bool IsKnownUnsignedBootsect(string sha256Hex) => !string.IsNullOrWhiteSpace(sha256Hex) && KnownUnsignedBootsect.Contains(sha256Hex.Trim());
 
 

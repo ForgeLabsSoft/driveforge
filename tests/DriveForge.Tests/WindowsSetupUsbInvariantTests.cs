@@ -160,6 +160,21 @@ public sealed class WindowsSetupUsbInvariantTests
 	}
 
 	[Fact]
+	public void The_UEFI_host_fallback_still_ends_in_the_sector_check()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int method = src.IndexOf("private async Task InstallSetupBootCodeAsync", StringComparison.Ordinal);
+		int fallback = src.IndexOf("IsBootsectBiosOnlyRefusal(ex.Message)", StringComparison.Ordinal);
+		Assert.True(method > 0 && fallback > method, "the fallback lives inside the boot-code step");
+		int write = src.IndexOf("private async Task WriteSetupUsbAsync", StringComparison.Ordinal);
+		int call = src.IndexOf("await InstallSetupBootCodeAsync(run)", write, StringComparison.Ordinal);
+		int activate = src.IndexOf("SetFirstPartitionActive(", write, StringComparison.Ordinal);
+		int sectors = src.IndexOf("await CheckSetupSectorsAsync(run)", write, StringComparison.Ordinal);
+		Assert.True(call > write && call < activate && activate < sectors, "boot code, then activation, then the sector check");
+		Assert.Single(Regex.Matches(src, @"catch \(InvalidOperationException ex\) when \(WindowsSetupUsbLayout\.IsBootsectBiosOnlyRefusal"));
+	}
+
+	[Fact]
 	public void The_copy_progress_sets_its_own_band_so_the_bar_cannot_jump_to_82()
 		=> Assert.Contains("_progressBand = (barFrom, barTo);", Read("MainWindow.WindowsSetupUsb.Copy.cs"));
 
