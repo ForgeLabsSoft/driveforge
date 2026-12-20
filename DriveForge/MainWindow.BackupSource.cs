@@ -42,7 +42,7 @@ public partial class MainWindow
 			string text = root.TrimEnd('\\') + (label.Length > 0 ? " " + label : "")
 				+ " - " + FormatBytes(used)
 				+ (isSystem ? " (" + L("BackupSourceThisWindows") + ")" : "");
-			var item = new ComboBoxItem { Content = text, Tag = root };
+			var item = new ComboBoxItem { Content = text, Tag = root, DataContext = VolumeIdOf(root) };   // the volume behind the letter now: compared again right before the snapshot
 			BackupSourceBox.Items.Add(item);
 			if (string.Equals(root, keep, StringComparison.OrdinalIgnoreCase)) BackupSourceBox.SelectedItem = item;
 		}
@@ -51,6 +51,9 @@ public partial class MainWindow
 				if (string.Equals((string?)it.Tag, system, StringComparison.OrdinalIgnoreCase)) { BackupSourceBox.SelectedItem = it; break; }
 		if (BackupSourceBox.SelectedItem == null && BackupSourceBox.Items.Count > 0) BackupSourceBox.SelectedIndex = 0;
 	}
+
+	/// <summary>The volume (not the letter) the picked entry stood for when the list was built; null when it could not be read.</summary>
+	private string? SelectedBackupSourceVolumeId() => (BackupSourceBox?.SelectedItem as ComboBoxItem)?.DataContext as string;
 
 	/// <summary>The drive picked on screen as "X:\"; this Windows when nothing is picked.</summary>
 	private string SelectedBackupSourceVolume() =>

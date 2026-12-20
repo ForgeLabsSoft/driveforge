@@ -88,6 +88,7 @@ public partial class MainWindow
 		public int WindowsSizeMb;
 		public List<ExtraPartitionSpec> ExtraPartitions = new List<ExtraPartitionSpec>();
 		public List<(char Source, char Target, string Label)> DataCloneJobs = new List<(char Source, char Target, string Label)>();
+		public Dictionary<char, string?> DataSourceVolumes = new Dictionary<char, string?>();   // the volume each data source letter meant when the job was planned
 		public string WimlibPath = "";
 		public RawCloneStats? RawStats;
 		public int DataCloneFailures;
@@ -267,6 +268,7 @@ public partial class MainWindow
 						string label = string.IsNullOrWhiteSpace(sized[i].Src.Label) ? ("Data" + sized[i].Src.Letter) : sized[i].Src.Label;
 						st.ExtraPartitions.Add(new ExtraPartitionSpec(sizeMb, tLetter, label));
 						st.DataCloneJobs.Add((sized[i].Src.Letter, tLetter, label));
+						st.DataSourceVolumes[sized[i].Src.Letter] = VolumeIdOf(sized[i].Src.Letter + ":\\");
 						Log($"Will clone data partition {sized[i].Src.Letter}: ('{label}', {FormatBytes(sized[i].Src.UsedBytes)} used) -> {tLetter}:.");
 					}
 				}
@@ -431,6 +433,10 @@ public partial class MainWindow
 						char dataShadowLetter = GetFreeDriveLetter(st.CurrentTargetLetter, st.BootLetter, st.WindowsLetter, st.ShadowLetter, job.Target);
 						try
 						{
+							// An hour or more can pass between planning and here: the letter must still mean the same volume.
+							if (st.DataSourceVolumes.TryGetValue(job.Source, out string? plannedVolume) && plannedVolume != null
+								&& !string.Equals(plannedVolume, VolumeIdOf(job.Source + ":\\"), StringComparison.OrdinalIgnoreCase))
+								throw new IOException(string.Format(L("PtIdentityChanged"), job.Source));
 							dataShadow = await CreateShadowCopyAsync(job.Source + ":\\");
 							dataShadowDos = GetDosDeviceTarget(dataShadow.DeviceObject);
 							MapSnapshotDrive(dataShadowLetter, dataShadowDos);

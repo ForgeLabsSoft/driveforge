@@ -1713,3 +1713,48 @@ public class RoundTenFixTests
 		finally { try { p.Kill(true); } catch { } }
 	}
 }
+
+public class VolumeIdentityPinTests
+{
+	private static string Src(string name) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", name)).Replace("\r\n", "\n");
+
+	/// <summary>
+	/// A drive letter is a name, not the drive. The list of drives to back up remembers the VOLUME behind each letter when it
+	/// is built; the backup compares it again when it starts and right after the destination dialog, and a data partition of a
+	/// clone is pinned when it is planned and compared when its snapshot is about to be taken (an hour or more later).
+	/// </summary>
+	[Fact]
+	public void SourceVolumesArePinnedByIdentityNotByLetter()
+	{
+		string pick = Src("MainWindow.BackupSource.cs");
+		Assert.Contains("DataContext = VolumeIdOf(root)", pick);
+		Assert.Contains("SelectedBackupSourceVolumeId()", pick);
+
+		string backup = Src("MainWindow.ImageBackup.cs");
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(backup, @"!string\.Equals\(sourcePin, ").Count);   // at the start and after the dialog
+		int dialog = backup.IndexOf("ChooseBackupTarget(usedBytes)", StringComparison.Ordinal);
+		int second = backup.IndexOf("!string.Equals(sourcePin, VolumeIdOf(sourceVolume)", StringComparison.Ordinal);
+		int snapshot = backup.IndexOf("shadowCopy = await CreateShadowCopyAsync(systemDrive);", StringComparison.Ordinal);
+		Assert.True(dialog > 0 && dialog < second && second < snapshot, "the second check must sit between the destination dialog and the snapshot");
+
+		string clone = Src("MainWindow.CloneFullRoot.cs");
+		Assert.Contains("st.DataSourceVolumes[sized[i].Src.Letter] = VolumeIdOf(", clone);
+		int guard = clone.IndexOf("plannedVolume != null", StringComparison.Ordinal);
+		int shot = clone.IndexOf("dataShadow = await CreateShadowCopyAsync(job.Source", StringComparison.Ordinal);
+		Assert.True(guard > 0 && guard < shot, "the data partition's volume is compared before its snapshot");
+	}
+
+	/// <summary>The id behind a real drive letter is stable and differs between two real volumes (when there are two).</summary>
+	[Fact]
+	public void TheVolumeIdOfARealDriveIsStableAndSeparatesVolumes()
+	{
+		string? Id(string root) => (string?)Mw.Method("VolumeIdOf").Invoke(null, new object[] { root });
+		string system = Path.GetPathRoot(Environment.SystemDirectory)!;
+		string? a = Id(system), b = Id(system);
+		Assert.False(string.IsNullOrEmpty(a));
+		Assert.Equal(a, b);
+		Assert.StartsWith("\\\\?\\Volume{", a, StringComparison.OrdinalIgnoreCase);
+		var others = DriveInfo.GetDrives().Where(d => d.IsReady && d.DriveType == DriveType.Fixed && !string.Equals(d.RootDirectory.FullName, system, StringComparison.OrdinalIgnoreCase)).ToList();
+		if (others.Count > 0) Assert.NotEqual(a, Id(others[0].RootDirectory.FullName));
+	}
+}

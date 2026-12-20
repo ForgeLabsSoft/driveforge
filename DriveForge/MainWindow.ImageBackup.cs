@@ -995,10 +995,25 @@ public partial class MainWindow
 		}
 		// An unattended (scheduled) run always saves this Windows; only a person at the screen picks another drive.
 		string sourceVolume = unattendedPath == null ? SelectedBackupSourceVolume() : SystemVolumeRoot();
+		// The letter is only a name: pin the VOLUME it means. A drive taken out and another given its letter while the list was
+		// open (or while the destination dialog is) must not be imaged under the first one's name.
+		string? sourcePin = unattendedPath == null ? SelectedBackupSourceVolumeId() : null;
+		string? sourceNow = VolumeIdOf(sourceVolume);
+		if (sourcePin != null && !string.Equals(sourcePin, sourceNow, StringComparison.OrdinalIgnoreCase))
+		{
+			Tell(string.Format(L("PtIdentityChanged"), char.ToUpperInvariant(sourceVolume[0])), MessageBoxImage.Warning);
+			return;
+		}
+		sourcePin ??= sourceNow;
 		bool sourceIsSystem = string.Equals(sourceVolume, SystemVolumeRoot(), StringComparison.OrdinalIgnoreCase);
 		long usedBytes = sourceIsSystem ? GetCurrentWindowsUsedBytes() : UsedBytesOfVolume(sourceVolume);
 		(string? outPath, bool incremental) = unattendedPath == null ? ChooseBackupTarget(usedBytes) : (unattendedPath, false);
 		if (outPath == null) return;
+		if (sourcePin != null && !string.Equals(sourcePin, VolumeIdOf(sourceVolume), StringComparison.OrdinalIgnoreCase))
+		{
+			Tell(string.Format(L("PtIdentityChanged"), char.ToUpperInvariant(sourceVolume[0])), MessageBoxImage.Warning);   // changed while the destination was being chosen
+			return;
+		}
 
 		ShadowCopyInfo? shadowCopy = null;
 		string? shadowDosTarget = null;

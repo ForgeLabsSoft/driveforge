@@ -389,7 +389,7 @@ Left, with reasons:
 | Report | Finding | State |
 |---|---|---|
 | b03 #2 | Raw move uses a layout read before a dialog | Fixed together with F04: the table is re-read and compared after the identity check and before the backup and the first write |
-| b05 #2, #4, b10 #3, b06 #7 | Drive LETTER reassigned during a capacity test, export, clone or speed test | Open: the letter is pinned to a volume at the start (speed test) but not re-pinned for each file |
+| b05 #2, #4, b10 #3, b06 #7 | Drive LETTER reassigned during a capacity test, export, clone or speed test | Partly fixed: the capacity test and the speed test pin the partition behind the letter and compare it again (they did already); the backup source and the clone's extra data partitions are now pinned to the VOLUME, not the letter (`VolumeIdOf`, compared before the snapshot); the running Windows's own letter cannot be reassigned while it runs, so a system-volume source is not pinned |
 | b05 #3 | Test boot offlines by number once the check passes | Not changed: the gap is the PowerShell start-up |
 | b08 #4 | Ventoy is run right after the check | Not changed: nothing runs between them |
 | b08 #2 | Duplicator re-matches by key and substitutes a record | Open |
@@ -462,7 +462,7 @@ Left, with reasons:
 | Report | Finding | State |
 |---|---|---|
 | b10 #12 | A compressed file the source ends early is kept as a short file | Left as flagged: it is counted with the zero-filled gaps, so the clone is reported for review, not as clean; the file is not padded |
-| b10 #3, #5, #6 | Drive letter reassigned during a clone; raw and file-system reads from different volumes; drive-letter cleanup | Open: a snapshot is pinned to its letter at the start only |
+| b10 #3, #5, #6 | Drive letter reassigned during a clone; raw and file-system reads from different volumes; drive-letter cleanup | Partly fixed: data-partition sources are pinned when planned and compared before each snapshot (the long window); raw and file-system reads from different volumes (#5) and letter cleanup (#6) stay open |
 | b10 #11 | A hard-link fallback copy loses its streams and security | Open |
 
 ### Round 7, group "recovery and analysis"
@@ -572,7 +572,7 @@ Codex was given the diff from round 8 to the pop-up window (35 files, about 86 K
 | 4 | A junction swapped in after the shredder's ancestor checks | Known and left: the instant window of b06 #3 (needs the file held open through the steps) |
 | 5 | Clean falls back to the elevated account's folders when the interactive profile cannot be read | Left on purpose: the files are caches and recent lists, and refusing to clean at all would be worse; the fallback is the old behaviour |
 | 6 | "Temp" also lists the elevating account's temp folder | Left on purpose: it was in the list before; temp files only |
-| 7 | The backup source is remembered as a drive letter | Open: the same letter-identity row as b05 #2/#4 |
+| 7 | The backup source is remembered as a drive letter | Fixed: the list remembers the volume behind each letter; it is compared at the start and again after the destination dialog, before the snapshot |
 | 8 | PID reuse between the start-time check and `OpenProcess` | Fixed: the start time is read from the OPEN handle (`GetProcessTimes`, `HandleStartedAt`) and a different one is refused; test with a real process |
 | 9 | Two quick Pause clicks act on different process-tree lists | Fixed: `_pauseBusy` ignores a click while one is in progress |
 | 10 | The pop-up window read `Application.MainWindow` before asking whether it was on the UI thread (it throws off-thread) | Fixed: the dispatcher is asked first |
