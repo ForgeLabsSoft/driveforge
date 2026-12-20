@@ -150,6 +150,20 @@ public sealed class WindowsSetupUsbInvariantTests
 	}
 
 	[Fact]
+	public void An_unsigned_bootsect_is_checked_against_the_pinned_hash_after_the_copy_and_before_it_runs()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int copy = src.IndexOf("File.Copy(source, exe)", StringComparison.Ordinal);
+		int pin = src.IndexOf("IsKnownUnsignedBootsect(hash)", StringComparison.Ordinal);
+		int run = src.IndexOf("BootsectArguments(run.Letter)", StringComparison.Ordinal);
+		Assert.True(copy > 0 && copy < pin && pin < run);
+	}
+
+	[Fact]
+	public void The_copy_progress_sets_its_own_band_so_the_bar_cannot_jump_to_82()
+		=> Assert.Contains("_progressBand = (barFrom, barTo);", Read("MainWindow.WindowsSetupUsb.Copy.cs"));
+
+	[Fact]
 	public void The_ISO_is_released_before_the_success_dialog_is_shown()
 	{
 		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");

@@ -347,7 +347,13 @@ public partial class MainWindow
 		Directory.CreateDirectory(run.BootsectDir);
 		string exe = Path.Combine(run.BootsectDir, "bootsect.exe");
 		File.Copy(source, exe);   // checked AFTER the copy: it is the copy that will run
-		if (!await IsMicrosoftSignedAsync(exe)) throw new UserFacingException(L("SetupErrBootsect"));
+		if (!await IsMicrosoftSignedAsync(exe))
+		{
+			// No embedded signature (Windows 7): acceptable only when it is byte for byte a known Microsoft build.
+			string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(await File.ReadAllBytesAsync(exe)));
+			Log("bootsect has no embedded signature; SHA-256 " + hash);
+			if (!WindowsSetupUsbLayout.IsKnownUnsignedBootsect(hash)) throw new UserFacingException(L("SetupErrBootsect"));
+		}
 		await RequireVolumeStillTargetAsync(run);
 		await RunProcessAsync(exe, WindowsSetupUsbLayout.BootsectArguments(run.Letter));
 		await FlushVolumesAsync(run.Letter);

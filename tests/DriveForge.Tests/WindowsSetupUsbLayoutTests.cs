@@ -273,6 +273,15 @@ public sealed class WindowsSetupUsbLayoutTests
 		Assert.Contains("jump", WindowsSetupUsbLayout.CheckBootStructures(Mbr(true), vbr, Start, Count, true));
 	}
 
+	[Theory]
+	[InlineData("44F6A4A6B40416FDB8D642AF0C36A44D70EF25A5B87F4E9A9BB4DBE0C1CEE653", true)]
+	[InlineData("44f6a4a6b40416fdb8d642af0c36a44d70ef25a5b87f4e9a9bb4dbe0c1cee653", true)]
+	[InlineData("44F6A4A6B40416FDB8D642AF0C36A44D70EF25A5B87F4E9A9BB4DBE0C1CEE654", false)]
+	[InlineData("", false)]
+	[InlineData("  ", false)]
+	public void Only_the_pinned_Microsoft_bootsect_is_accepted_without_a_signature(string hash, bool expected)
+		=> Assert.Equal(expected, WindowsSetupUsbLayout.IsKnownUnsignedBootsect(hash));
+
 	[Fact]
 	public void An_MBR_whose_code_is_not_the_Windows_boot_code_is_refused()
 	{

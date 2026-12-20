@@ -115,6 +115,7 @@ public partial class MainWindow
 			if (!_realByteProgress) { _realByteProgress = true; _speedWindow.Clear(); progressSpeedMb = 0.0; }
 			progressTotalGiB = Math.Max(total, 1L) / 1073741824.0;
 			progressDoneGiB = done / 1073741824.0;
+			_progressBand = (barFrom, barTo);   // without it UpdateProgressStats maps the bytes onto its default 40-82 band and the bar jumps to 82
 			ProgressBar.Value = barFrom + (barTo - barFrom) * (total <= 0 ? 1.0 : Math.Min(1.0, (double)done / total));
 			UpdateProgressStats();
 		});

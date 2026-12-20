@@ -128,6 +128,19 @@ internal static class WindowsSetupUsbLayout
 
 	// ---------- bootsect ----------
 
+	/// <summary>
+	/// Microsoft's own boot-code tools that carry NO embedded signature (Windows 7 signed its files through catalogs that are not on the ISO),
+	/// recognised by the exact SHA-256 of the file. Anything else that is not Microsoft-signed is still refused. Add a hash only after checking
+	/// that the file comes from an official image: name, version, company and the hash itself.
+	/// </summary>
+	private static readonly HashSet<string> KnownUnsignedBootsect = new(StringComparer.OrdinalIgnoreCase)
+	{
+		"44F6A4A6B40416FDB8D642AF0C36A44D70EF25A5B87F4E9A9BB4DBE0C1CEE653",   // Windows 7 SP1 x64 (6.1.7601.17514, win7sp1_rtm)
+	};
+
+	internal static bool IsKnownUnsignedBootsect(string sha256Hex) => !string.IsNullOrWhiteSpace(sha256Hex) && KnownUnsignedBootsect.Contains(sha256Hex.Trim());
+
+
 	/// <summary>Arguments for bootsect: the BOOTMGR-compatible boot sector on this volume and boot code in its disk's MBR. Never /force.</summary>
 	internal static string BootsectArguments(char letter)
 	{
