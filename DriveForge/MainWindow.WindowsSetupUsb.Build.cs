@@ -71,6 +71,7 @@ public partial class MainWindow
 			ProgressBar.Value = 0.0;
 			if (!await PrepareSetupRunAsync(run)) return;
 			await WriteSetupUsbAsync(run);
+			await CleanUpSetupRunAsync(run);   // the ISO is released BEFORE the success dialog: nothing may stay mounted while that window is open
 			ProgressBar.Value = 100.0; StatusText.Text = L("SxDone");
 			Log("Windows Setup USB created on Disk " + disk.Number + ".");
 			operationTimer.Stop(); operationStopwatch.Stop(); UpdateProgressStats();
@@ -112,6 +113,7 @@ public partial class MainWindow
 		try { if (run.ScratchDir != null) TryDeleteDirectory(run.ScratchDir); } catch (Exception ex) { Log("Could not remove the scratch folder: " + ex.Message); }
 		try { if (run.BootsectDir != null) TryDeleteDirectory(run.BootsectDir); } catch (Exception ex) { Log("Could not remove the boot tool copy: " + ex.Message); }
 		try { if (run.MountAttempted) await TryUnmountIsoAsync(run.Iso); } catch (Exception ex) { Log("Could not unmount the ISO: " + ex.Message); }
+		run.ScratchDir = null; run.BootsectDir = null; run.MountAttempted = false;   // idempotent: it runs once on success and again in finally
 	}
 
 	// ---------- phase A: read, plan, stage, confirm. Nothing is written to the stick. ----------
@@ -137,6 +139,7 @@ public partial class MainWindow
 		{
 			run.Wimlib = await EnsureWimlibAsync();   // resolved before anything is erased: no download or extraction may happen while a letter waits to be used
 			if (!await StageSetupSplitAsync(run, image)) return false;
+			SetStage(L("BzSetupCheck"), 5.0);   // the staging step's own status and byte counters must not stay on screen behind the confirmation
 		}
 
 		string note = plan.Strategy != SetupStrategy.Split ? ""

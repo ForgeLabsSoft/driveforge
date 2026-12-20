@@ -391,6 +391,9 @@ public partial class MainWindow
 		// X MiB of Y MiB' over the compressed file, then 'Verifying file data:' over the uncompressed content. They are joined
 		// into one rising number (pass 2 starts where pass 1 ended), so the bar, the speed window and the remaining time never
 		// see a drop. During pass 1 the second total is not known yet: the caller's _verifyExpectedGiB, else 1.3x the first.
+		// wimlib split: "Splitting WIM: 3 GiB of 5 GiB (60%) written". The progress of ONE preparation step, not of the whole task: the generic
+		// "N%" rule below would have walked the bar to 82% before anything was confirmed or written. The bar stays where the flow put it.
+		if (line.StartsWith("Splitting WIM", StringComparison.OrdinalIgnoreCase)) return;
 		Match verifying = Regex.Match(line, @"Verifying (?<kind>file data|integrity of ""[^""]*""):\s+(?<done>\d+(?:\.\d+)?)\s*(?<doneUnit>GiB|MiB|KiB)\s+of\s+(?<total>\d+(?:\.\d+)?)\s*(?<totalUnit>GiB|MiB|KiB)", RegexOptions.IgnoreCase);
 		if (verifying.Success)
 		{

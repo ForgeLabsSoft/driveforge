@@ -144,9 +144,28 @@ public sealed class WindowsSetupUsbInvariantTests
 		int sign = src.IndexOf("IsMicrosoftSignedAsync(exe)", StringComparison.Ordinal);
 		int run = src.IndexOf("BootsectArguments(run.Letter)", StringComparison.Ordinal);
 		Assert.True(copy > 0 && copy < sign && sign < run);
-		Assert.Contains("ElevatedTemp.Path", src.Substring(src.IndexOf("run.BootsectDir = ", StringComparison.Ordinal), 120));
+		Assert.Contains("ElevatedTemp.Path", src.Substring(src.IndexOf("run.BootsectDir = Path.Combine", StringComparison.Ordinal), 120));
 		Assert.DoesNotContain("/force", src, StringComparison.OrdinalIgnoreCase);
 		Assert.Contains("O=Microsoft Corporation", src);
+	}
+
+	[Fact]
+	public void The_ISO_is_released_before_the_success_dialog_is_shown()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int write = src.IndexOf("await WriteSetupUsbAsync(run);", StringComparison.Ordinal);
+		int cleanup = src.IndexOf("await CleanUpSetupRunAsync(run);", write, StringComparison.Ordinal);
+		int dialog = src.IndexOf("L(\"SetupDone\")", write, StringComparison.Ordinal);
+		Assert.True(write > 0 && cleanup > write && dialog > cleanup);
+	}
+
+	[Fact]
+	public void Wimlib_split_progress_never_reaches_the_generic_percent_rule()
+	{
+		string src = Read("MainWindow.Process.cs");
+		int split = src.IndexOf("StartsWith(\"Splitting WIM\"", StringComparison.Ordinal);
+		int generic = src.IndexOf("Match applied = Regex.Match(line, @\"(?<percent>", StringComparison.Ordinal);
+		Assert.True(split > 0 && generic > split);
 	}
 
 	[Fact]
