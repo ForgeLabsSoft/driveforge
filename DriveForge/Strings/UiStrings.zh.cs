@@ -92,6 +92,8 @@ public partial class MainWindow
 			["LocAcctPwOpt"] = "密码（可选）：",
 			["PwConfirmLabel"] = "确认密码：",
 			["ShowPwLabel"] = "显示密码",
+			["BtnYes"] = "是",
+			["BtnNo"] = "否",
 			["BtnOk"] = "确定",
 			["BlkPwdLabel"] = "密码：",
 			["EdImageIndexFallback"] = "Windows 映像索引 {0}",

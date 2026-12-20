@@ -92,6 +92,8 @@ public partial class MainWindow
 			["LocAcctPwOpt"] = "Kata sandi (opsional):",
 			["PwConfirmLabel"] = "Konfirmasi kata sandi:",
 			["ShowPwLabel"] = "Tampilkan kata sandi",
+			["BtnYes"] = "Ya",
+			["BtnNo"] = "Tidak",
 			["BtnOk"] = "OK",
 			["BlkPwdLabel"] = "Kata sandi:",
 			["EdImageIndexFallback"] = "Citra Windows indeks {0}",

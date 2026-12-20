@@ -92,6 +92,8 @@ public partial class MainWindow
 			["LocAcctPwOpt"] = "Пароль (необязательно):",
 			["PwConfirmLabel"] = "Подтвердите пароль:",
 			["ShowPwLabel"] = "Показать пароль",
+			["BtnYes"] = "Да",
+			["BtnNo"] = "Нет",
 			["BtnOk"] = "ОК",
 			["BlkPwdLabel"] = "Пароль:",
 			["EdImageIndexFallback"] = "Образ Windows, индекс {0}",

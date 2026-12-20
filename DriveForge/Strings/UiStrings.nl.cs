@@ -92,6 +92,8 @@ public partial class MainWindow
 			["LocAcctPwOpt"] = "Wachtwoord (optioneel):",
 			["PwConfirmLabel"] = "Wachtwoord bevestigen:",
 			["ShowPwLabel"] = "Wachtwoord tonen",
+			["BtnYes"] = "Ja",
+			["BtnNo"] = "Nee",
 			["BtnOk"] = "OK",
 			["BlkPwdLabel"] = "Wachtwoord:",
 			["EdImageIndexFallback"] = "Windows-installatiekopie index {0}",

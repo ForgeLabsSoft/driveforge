@@ -92,6 +92,8 @@ public partial class MainWindow
 			["LocAcctPwOpt"] = "كلمة المرور (اختياري):",
 			["PwConfirmLabel"] = "تأكيد كلمة المرور:",
 			["ShowPwLabel"] = "إظهار كلمة المرور",
+			["BtnYes"] = "نعم",
+			["BtnNo"] = "لا",
 			["BtnOk"] = "موافق",
 			["BlkPwdLabel"] = "كلمة المرور:",
 			["EdImageIndexFallback"] = "صورة Windows الفهرس {0}",

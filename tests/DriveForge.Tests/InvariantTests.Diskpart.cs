@@ -389,10 +389,8 @@ public partial class InvariantTests
 	/// <summary>
 	/// Whatever destroys data is red, and nothing that does not is.
 	///
-	/// Wipe and Shred were solid red while Format - which erases the whole drive just as completely - looked like
-	/// every other button in its column. Colour is the only warning a person sees before the confirmation, so the
-	/// destructive tools are pinned here to the red styles, and the caution tier (CHKDSK /r, partition changes)
-	/// to the amber one.
+	/// Wipe, Shred and Secure delete stay red. Format, Repair and Partition were red or amber as well, but the owner
+	/// asked for them to look like the other tool buttons (2026-12-21); their confirmation windows carry the colour now.
 	/// </summary>
 	[Fact]
 	public void EveryToolThatErasesIsMarkedRed()
@@ -406,10 +404,12 @@ public partial class InvariantTests
 		}
 		foreach (string name in new[] { "WipeToolButton", "ShredToolButton" })
 			Assert.True(Tag(name).Contains("RedBrush", StringComparison.Ordinal), name + " erases data and is not red.");
-		foreach (string name in new[] { "FormatToolButton", "CleanSecureDeleteButton" })
+		foreach (string name in new[] { "CleanSecureDeleteButton" })
 			Assert.True(Tag(name).Contains("DangerOutlineButtonStyle", StringComparison.Ordinal), name + " erases data and is not in the red style.");
-		foreach (string name in new[] { "PartitionToolButton", "RepairToolButton" })
-			Assert.True(Tag(name).Contains("CautionOutlineButtonStyle", StringComparison.Ordinal), name + " can change or move data and is not in the amber style.");
+		// Format, Partition and Repair were red / amber too; the owner asked for them to look like every other tool button.
+		// The warning now lives in their confirmation windows (red for erase, amber for caution), so they may not drift back.
+		foreach (string name in new[] { "FormatToolButton", "PartitionToolButton", "RepairToolButton" })
+			Assert.True(Tag(name).Contains("GhostButtonStyle", StringComparison.Ordinal) && !Tag(name).Contains("OutlineButtonStyle", StringComparison.Ordinal), name + " must look like the other tool buttons.");
 
 		// The red and amber text must follow the theme: a fixed light red on the light theme's white panel cannot be read.
 		string ui = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "UiCustomization.cs"));

@@ -92,6 +92,8 @@ public partial class MainWindow
 			["LocAcctPwOpt"] = "パスワード（省略可）：",
 			["PwConfirmLabel"] = "パスワードの確認：",
 			["ShowPwLabel"] = "パスワードを表示",
+			["BtnYes"] = "はい",
+			["BtnNo"] = "いいえ",
 			["BtnOk"] = "OK",
 			["BlkPwdLabel"] = "パスワード：",
 			["EdImageIndexFallback"] = "Windows イメージ インデックス {0}",

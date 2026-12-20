@@ -92,6 +92,8 @@ public partial class MainWindow
 			["LocAcctPwOpt"] = "Parola (isteğe bağlı):",
 			["PwConfirmLabel"] = "Parolayı onayla:",
 			["ShowPwLabel"] = "Parolayı göster",
+			["BtnYes"] = "Evet",
+			["BtnNo"] = "Hayır",
 			["BtnOk"] = "Tamam",
 			["BlkPwdLabel"] = "Parola:",
 			["EdImageIndexFallback"] = "Windows görüntüsü dizin {0}",

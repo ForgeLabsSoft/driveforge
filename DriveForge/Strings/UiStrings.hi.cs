@@ -92,6 +92,8 @@ public partial class MainWindow
 			["LocAcctPwOpt"] = "पासवर्ड (वैकल्पिक):",
 			["PwConfirmLabel"] = "पासवर्ड की पुष्टि करें:",
 			["ShowPwLabel"] = "पासवर्ड दिखाएँ",
+			["BtnYes"] = "हाँ",
+			["BtnNo"] = "नहीं",
 			["BtnOk"] = "ठीक है",
 			["BlkPwdLabel"] = "पासवर्ड:",
 			["EdImageIndexFallback"] = "Windows छवि इंडेक्स {0}",

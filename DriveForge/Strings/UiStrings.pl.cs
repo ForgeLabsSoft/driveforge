@@ -92,6 +92,8 @@ public partial class MainWindow
 			["LocAcctPwOpt"] = "Hasło (opcjonalnie):",
 			["PwConfirmLabel"] = "Potwierdź hasło:",
 			["ShowPwLabel"] = "Pokaż hasło",
+			["BtnYes"] = "Tak",
+			["BtnNo"] = "Nie",
 			["BtnOk"] = "OK",
 			["BlkPwdLabel"] = "Hasło:",
 			["EdImageIndexFallback"] = "Obraz Windows indeks {0}",

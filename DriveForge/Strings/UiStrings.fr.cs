@@ -92,6 +92,8 @@ public partial class MainWindow
 			["LocAcctPwOpt"] = "Mot de passe (facultatif) :",
 			["PwConfirmLabel"] = "Confirmer le mot de passe :",
 			["ShowPwLabel"] = "Afficher le mot de passe",
+			["BtnYes"] = "Oui",
+			["BtnNo"] = "Non",
 			["BtnOk"] = "OK",
 			["BlkPwdLabel"] = "Mot de passe :",
 			["EdImageIndexFallback"] = "Image Windows index {0}",

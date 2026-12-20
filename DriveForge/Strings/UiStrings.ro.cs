@@ -92,6 +92,8 @@ public partial class MainWindow
 			["LocAcctPwOpt"] = "Parolă (opțional):",
 			["PwConfirmLabel"] = "Confirmă parola:",
 			["ShowPwLabel"] = "Arată parola",
+			["BtnYes"] = "Da",
+			["BtnNo"] = "Nu",
 			["BtnOk"] = "OK",
 			["BlkPwdLabel"] = "Parolă:",
 			["EdImageIndexFallback"] = "Imagine Windows index {0}",
