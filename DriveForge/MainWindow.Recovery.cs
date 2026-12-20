@@ -126,6 +126,7 @@ public partial class MainWindow
 		{ MessageBox.Show(string.Format(L("RfNoFsUseDeep"), letter), L("RfFilesTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		if (SsdRecoveryBlocked(letter)) return;
 
+		if (!TryEnterRecoverScan()) return;   // before the CTS below is replaced: it belongs to a scan that may be running
 		_recoverCts?.Dispose(); _recoverCts = new CancellationTokenSource();
 		bool failed = false;
 		try
@@ -160,12 +161,32 @@ public partial class MainWindow
 		catch (Exception ex) { failed = true; ShowError(L("RfScanFailed"), ex); }
 		finally
 		{
+			_recoverScanEntered = false;
 			operationTimer.Stop(); operationStopwatch.Stop();
 			_progressFullRange = false; SetBusy(busy: false);
 			RecoverScanButton.IsEnabled = true; RecoverDeepScanButton.IsEnabled = true; RecoverStopButton.IsEnabled = false;
 			if (failed && RecoverStatusText != null) RecoverStatusText.Text = "";
 			UpdateRecoverSelectionInfo();
 		}
+	}
+
+	// A recovery scan owns the shared cancellation source, the result grid and the scan's volume identity from the
+	// moment its button is pressed, but `isBusy` only turns true after the first await (the volume-identity lookup).
+	// In that gap a second scan could enter - the Recycle Bin button was not even disabled by the quick scan - and
+	// replace and dispose the cancellation source under the first, or finish and re-enable every button while the
+	// first was still reading. This is claimed synchronously, in the same turn as the `isBusy` test, and released in
+	// the scan's finally.
+	private bool _recoverScanEntered;
+
+	private bool TryEnterRecoverScan()
+	{
+		if (_recoverScanEntered || isBusy)
+		{
+			MessageBox.Show(L("MsgBusyWait"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+			return false;
+		}
+		_recoverScanEntered = true;
+		return true;
 	}
 
 	private void RecoverStopButton_Click(object sender, RoutedEventArgs e)
@@ -189,6 +210,7 @@ public partial class MainWindow
 		// come back with ErrUnsupportedVolume, and name the one scan that does not need a file system.
 		if (RecoverableFsName(letter) == null)
 		{ MessageBox.Show(string.Format(L("RfNoFsUseDeep"), letter), L("RfFilesTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		if (!TryEnterRecoverScan()) return;
 		bool failed = false;
 		try
 		{
@@ -212,6 +234,7 @@ public partial class MainWindow
 		catch (Exception ex) { failed = true; ShowError(L("RfScanFailed"), ex); }
 		finally
 		{
+			_recoverScanEntered = false;
 			SetBusy(busy: false);
 			RecoverScanButton.IsEnabled = true; RecoverDeepScanButton.IsEnabled = true;
 			if (RecoverRecycleButton != null) RecoverRecycleButton.IsEnabled = true;
@@ -229,6 +252,7 @@ public partial class MainWindow
 		if (letter == '\0') { MessageBox.Show(L("RfPickDriveShort"), L("RfFilesTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		if (SsdRecoveryBlocked(letter)) return;
 
+		if (!TryEnterRecoverScan()) return;   // before the CTS below is replaced: it belongs to a scan that may be running
 		_recoverCts?.Dispose(); _recoverCts = new CancellationTokenSource();
 		bool failed = false;
 		try
@@ -276,6 +300,7 @@ public partial class MainWindow
 		catch (Exception ex) { failed = true; ShowError(L("RfDeepFailed"), ex); }
 		finally
 		{
+			_recoverScanEntered = false;
 			operationTimer.Stop(); operationStopwatch.Stop();
 			_progressFullRange = false; _progressFixedTotal = false; _recoverPaused = false; SetBusy(busy: false);
 			RecoverScanButton.IsEnabled = true; RecoverDeepScanButton.IsEnabled = true; RecoverStopButton.IsEnabled = false;
@@ -588,6 +613,7 @@ public partial class MainWindow
 		if (mode == null) return;
 		bool deep = mode == 1;
 
+		if (!TryEnterRecoverScan()) return;   // before the CTS below is replaced: it belongs to a scan that may be running
 		_recoverCts?.Dispose(); _recoverCts = new CancellationTokenSource();
 		bool failed = false;
 		try
@@ -623,6 +649,7 @@ public partial class MainWindow
 		catch (Exception ex) { failed = true; ShowError(L("RfImgScanFailed"), ex); }
 		finally
 		{
+			_recoverScanEntered = false;
 			operationTimer.Stop(); operationStopwatch.Stop();
 			_progressFullRange = false; SetBusy(busy: false);
 			RecoverScanButton.IsEnabled = true; RecoverDeepScanButton.IsEnabled = true; RecoverStopButton.IsEnabled = false;
@@ -1383,6 +1410,7 @@ public partial class MainWindow
 		if (!isImage && !IsAdministrator()) { MessageBox.Show(L("RfAdminDeep"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		int startCount = loaded.Files.Count(f => f.Carved);
 		long startOffset = loaded.ResumeOffset;
+		if (!TryEnterRecoverScan()) return;   // before the CTS below is replaced: it belongs to a scan that may be running
 		_recoverCts?.Dispose(); _recoverCts = new CancellationTokenSource();
 		bool failed = false;
 		try
@@ -1439,6 +1467,7 @@ public partial class MainWindow
 		catch (Exception ex) { failed = true; ShowError(L("RfDeepFailed"), ex); }
 		finally
 		{
+			_recoverScanEntered = false;
 			operationTimer.Stop(); operationStopwatch.Stop();
 			_progressFullRange = false; _progressFixedTotal = false; _recoverPaused = false; SetBusy(busy: false);
 			RecoverScanButton.IsEnabled = true; RecoverDeepScanButton.IsEnabled = true; RecoverStopButton.IsEnabled = false;

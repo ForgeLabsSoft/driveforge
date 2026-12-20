@@ -1529,3 +1529,28 @@ public class DismCaptureVerifyTests
 			Assert.Contains("[\"ErrDismWimVerify\"]", System.IO.File.ReadAllText(lang));
 	}
 }
+
+public class RecoverScanEntryTests
+{
+	/// <summary>
+	/// Every recovery scan claims the scan slot synchronously - before its first await, in the same turn as the
+	/// busy test - and gives it back in its finally. Before, `isBusy` turned true only after the volume-identity
+	/// lookup, so a second button (the Recycle Bin one was never disabled by the quick scan) could enter in that gap,
+	/// replace and dispose the first scan's cancellation source and re-enable the buttons under it.
+	/// </summary>
+	[Fact]
+	public void EveryRecoveryScanClaimsTheSlotBeforeItsFirstAwaitAndReleasesItInFinally()
+	{
+		foreach (string name in new[] { "RecoverScanButton_Click", "RecoverRecycle_Click", "RecoverDeepScan_Click", "OpenImage_Click", "ResumeDeepScanAsync" })
+		{
+			string code = SourceModel.Methods().Single(m => m.Name == name).Method.ToString();
+			int claim = code.IndexOf("TryEnterRecoverScan()", StringComparison.Ordinal);
+			int firstAwait = code.IndexOf("await ", StringComparison.Ordinal);
+			Assert.True(claim > 0, name + " must claim the scan slot");
+			Assert.True(firstAwait < 0 || claim < firstAwait, name + " must claim it before its first await");
+			Assert.Contains("_recoverScanEntered = false;", code);
+			Assert.True(code.IndexOf("finally", StringComparison.Ordinal) < code.IndexOf("_recoverScanEntered = false;", StringComparison.Ordinal),
+				name + " must release it in the finally");
+		}
+	}
+}
