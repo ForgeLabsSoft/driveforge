@@ -974,7 +974,7 @@ public partial class MainWindow
 			["StartInstall"] = "Criar USB Windows",
 			["StartRestore"] = "Restaurar imagem",
 			["VerdictGood"] = "✓ Bom para Windows To Go.",
-			["VerdictGoodInternal"] = "✓ Bom para uma instalação interna do Windows.",
+			["VerdictInternalIsUsb"] = "⚠ Esta é uma unidade USB, não um disco interno. É uma instalação normal para este PC, não portátil; para um Windows que arranque em qualquer PC use \"[[SbClonePT]]\".", ["VerdictGoodInternal"] = "✓ Bom para uma instalação interna do Windows.",
 			["VerdictGoodGeneric"] = "✓ Bom — a unidade está saudável.",
 			["DescBackup"] = "Guarda uma unidade (por predefinição este Windows) num ficheiro de imagem comprimido (.wim) que pode restaurar mais tarde. Nenhum disco é formatado. Prima «[[StartBackup]]» para escolher onde guardar.",
 			["VerdictSlow"] = "⚠ Este disco pode ser lento para Windows To Go. Funciona, mas o Windows pode ficar lento. Recomenda-se um SSD USB 3.x.",

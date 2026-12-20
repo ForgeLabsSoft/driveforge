@@ -974,7 +974,7 @@ public partial class MainWindow
 			["StartInstall"] = "Créer une clé Windows",
 			["StartRestore"] = "Restaurer l'image",
 			["VerdictGood"] = "✓ Bon pour Windows To Go.",
-			["VerdictGoodInternal"] = "✓ Convient à une installation interne de Windows.",
+			["VerdictInternalIsUsb"] = "⚠ Ceci est un lecteur USB, pas un disque interne. C'est une installation normale pour ce PC, pas portable ; pour un Windows qui démarre sur n'importe quel PC, utilisez \"[[SbClonePT]]\".", ["VerdictGoodInternal"] = "✓ Convient à une installation interne de Windows.",
 			["VerdictGoodGeneric"] = "✓ Bon — le disque est en bon état.",
 			["DescBackup"] = "Enregistre un lecteur (ce Windows par défaut) dans un fichier image compressé (.wim) que vous pourrez restaurer plus tard. Aucun disque n'est formaté. Cliquez sur « [[StartBackup]] » pour choisir l'emplacement.",
 			["VerdictSlow"] = "⚠ Ce disque peut être lent pour Windows To Go. Il fonctionne, mais Windows peut sembler lent. Un SSD USB 3.x est recommandé.",

@@ -974,7 +974,7 @@ public partial class MainWindow
 			["StartInstall"] = "Utwórz USB Windows",
 			["StartRestore"] = "Przywróć obraz",
 			["VerdictGood"] = "✓ Dobry do Windows To Go.",
-			["VerdictGoodInternal"] = "✓ Nadaje się do wewnętrznej instalacji Windows.",
+			["VerdictInternalIsUsb"] = "⚠ To jest dysk USB, a nie dysk wewnętrzny. To zwykła instalacja dla tego komputera, a nie przenośna; dla Windows uruchamianego na dowolnym komputerze użyj \"[[SbClonePT]]\".", ["VerdictGoodInternal"] = "✓ Nadaje się do wewnętrznej instalacji Windows.",
 			["VerdictGoodGeneric"] = "✓ Dobrze — dysk jest sprawny.",
 			["DescBackup"] = "Zapisuje dysk (domyślnie ten Windows) w skompresowanym pliku obrazu (.wim), który można później przywrócić. Żaden dysk nie jest formatowany. Kliknij «[[StartBackup]]», aby wybrać miejsce zapisu.",
 			["VerdictSlow"] = "⚠ Ten dysk może być wolny dla Windows To Go. Działa, ale Windows może być ospały. Zalecany dysk SSD USB 3.x.",

@@ -976,7 +976,7 @@ public partial class MainWindow
 			["StartRestore"] = "Restaurează imaginea",
 			["StartBackup"] = "Salvează în fișier-imagine",
 			["VerdictGood"] = "✓ Bun pentru Windows To Go.",
-			["VerdictGoodInternal"] = "✓ Bun pentru o instalare internă de Windows.",
+			["VerdictInternalIsUsb"] = "⚠ Acesta este un USB, nu un disc intern. Este o instalare obișnuită pentru acest PC, nu una portabilă; pentru un Windows care pornește pe orice PC folosește \"[[SbClonePT]]\".", ["VerdictGoodInternal"] = "✓ Bun pentru o instalare internă de Windows.",
 			["VerdictGoodGeneric"] = "✓ Bun — discul este sănătos.",
 			["VerdictSlow"] = "⚠ Acest disc poate fi lent pentru Windows To Go. Funcționează, dar Windows poate părea greoi. Se recomandă un SSD USB 3.x.",
 			["VerdictBad"] = "⚠ Acest disc raportează probleme de stare — fă backup datelor și ia în calcul înlocuirea lui.",

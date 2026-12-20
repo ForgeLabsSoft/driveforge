@@ -974,7 +974,7 @@ public partial class MainWindow
 			["StartInstall"] = "创建 Windows USB",
 			["StartRestore"] = "恢复映像",
 			["VerdictGood"] = "✓ 适合 Windows To Go。",
-			["VerdictGoodInternal"] = "✓ 适合安装到内部磁盘（普通 Windows 安装）。",
+			["VerdictInternalIsUsb"] = "⚠ 这是 USB 驱动器，不是内部磁盘。这是针对这台电脑的普通安装，不可移动使用；若要在任何电脑上启动的 Windows，请使用“[[SbClonePT]]”。", ["VerdictGoodInternal"] = "✓ 适合安装到内部磁盘（普通 Windows 安装）。",
 			["VerdictGoodGeneric"] = "✓ 良好 — 驱动器状态正常。",
 			["DescBackup"] = "将一个驱动器（默认为此 Windows）保存为可日后还原的压缩映像文件 (.wim)。不会格式化任何磁盘。点击「[[StartBackup]]」选择保存位置。",
 			["VerdictSlow"] = "⚠ 此驱动器用于 Windows To Go 可能较慢。能用，但 Windows 可能卡顿。建议使用 USB 3.x SSD。",

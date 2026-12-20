@@ -974,7 +974,7 @@ public partial class MainWindow
 			["StartInstall"] = "Windows USB बनाएं",
 			["StartRestore"] = "इमेज पुनर्स्थापित करें",
 			["VerdictGood"] = "✓ Windows To Go के लिए अच्छा।",
-			["VerdictGoodInternal"] = "✓ आंतरिक Windows इंस्टॉल के लिए अच्छा।",
+			["VerdictInternalIsUsb"] = "⚠ यह USB ड्राइव है, आंतरिक डिस्क नहीं। यह इस PC के लिए सामान्य इंस्टॉल है, पोर्टेबल नहीं; किसी भी PC पर चलने वाले Windows के लिए \"[[SbClonePT]]\" उपयोग करें।", ["VerdictGoodInternal"] = "✓ आंतरिक Windows इंस्टॉल के लिए अच्छा।",
 			["VerdictGoodGeneric"] = "✓ अच्छा — ड्राइव स्वस्थ है।",
 			["DescBackup"] = "एक ड्राइव (डिफ़ॉल्ट रूप से यह Windows) को संपीड़ित इमेज फ़ाइल (.wim) में सहेजें, जिसे आप बाद में पुनर्स्थापित कर सकते हैं। कोई डिस्क फ़ॉर्मेट नहीं होती। सहेजने का स्थान चुनने के लिए «[[StartBackup]]» दबाएँ।",
 			["VerdictSlow"] = "⚠ यह ड्राइव Windows To Go के लिए धीमी हो सकती है। चलेगी, पर Windows सुस्त लग सकता है। USB 3.x SSD अनुशंसित।",

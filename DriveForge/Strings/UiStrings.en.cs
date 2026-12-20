@@ -988,7 +988,7 @@ public partial class MainWindow
 			["StartRestore"] = "Restore image",
 			["StartBackup"] = "Back up to image file",
 			["VerdictGood"] = "✓ Good for a portable Windows drive.",
-			["VerdictGoodInternal"] = "✓ Good for an internal Windows install.",
+			["VerdictInternalIsUsb"] = "⚠ This is a USB drive, not an internal disk. This is a normal install for this PC, not a portable one; for a Windows that boots on any PC use \"[[SbClonePT]]\".", ["VerdictGoodInternal"] = "✓ Good for an internal Windows install.",
 			["VerdictGoodGeneric"] = "✓ Good — drive is healthy.",
 			["VerdictSlow"] = "⚠ This drive may be slow for running Windows from it. It works, but can feel sluggish. A USB 3.x SSD is recommended.",
 			["VerdictBad"] = "⚠ This drive reports health problems — back up its data and consider replacing it.",

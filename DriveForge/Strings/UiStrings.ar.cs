@@ -974,7 +974,7 @@ public partial class MainWindow
 			["StartInstall"] = "إنشاء USB ويندوز",
 			["StartRestore"] = "استعادة الصورة",
 			["VerdictGood"] = "✓ مناسب لـ Windows To Go.",
-			["VerdictGoodInternal"] = "✓ مناسب لتثبيت Windows على قرص داخلي.",
+			["VerdictInternalIsUsb"] = "⚠ هذا قرص USB وليس قرصًا داخليًا. هذا تثبيت عادي لهذا الكمبيوتر وليس نسخة محمولة؛ لنسخة Windows تعمل على أي كمبيوتر استخدم \"[[SbClonePT]]\".", ["VerdictGoodInternal"] = "✓ مناسب لتثبيت Windows على قرص داخلي.",
 			["VerdictGoodGeneric"] = "✓ جيد — محرك الأقراص سليم.",
 			["DescBackup"] = "يحفظ قرصًا (هذا Windows افتراضيًا) في ملف صورة مضغوط (.wim) يمكنك استعادته لاحقًا. لا تتم تهيئة أي قرص. اضغط «[[StartBackup]]» لاختيار مكان الحفظ.",
 			["VerdictSlow"] = "⚠ قد يكون هذا القرص بطيئاً لـ Windows To Go. يعمل لكن قد يبدو ويندوز بطيئاً. يُنصح بقرص SSD USB 3.x.",

@@ -974,7 +974,7 @@ public partial class MainWindow
 			["StartInstall"] = "Створити USB Windows",
 			["StartRestore"] = "Відновити образ",
 			["VerdictGood"] = "✓ Підходить для Windows To Go.",
-			["VerdictGoodInternal"] = "✓ Підходить для звичайного встановлення Windows на внутрішній диск.",
+			["VerdictInternalIsUsb"] = "⚠ Це USB-накопичувач, а не внутрішній диск. Це звичайне встановлення для цього ПК, а не портативне; для Windows, що завантажується на будь-якому ПК, скористайтеся \"[[SbClonePT]]\".", ["VerdictGoodInternal"] = "✓ Підходить для звичайного встановлення Windows на внутрішній диск.",
 			["VerdictGoodGeneric"] = "✓ Добре — диск справний.",
 			["DescBackup"] = "Зберігає диск (за замовчуванням цей Windows) у стиснений файл образу (.wim), який можна відновити пізніше. Жоден диск не форматується. Натисніть «[[StartBackup]]», щоб вибрати, куди зберегти.",
 			["VerdictSlow"] = "⚠ Цей диск може бути повільним для Windows To Go. Працює, але Windows може гальмувати. Рекомендується SSD USB 3.x.",

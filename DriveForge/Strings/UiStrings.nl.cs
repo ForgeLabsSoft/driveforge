@@ -974,7 +974,7 @@ public partial class MainWindow
 			["StartInstall"] = "Windows-USB maken",
 			["StartRestore"] = "Image herstellen",
 			["VerdictGood"] = "✓ Goed voor Windows To Go.",
-			["VerdictGoodInternal"] = "✓ Geschikt voor een interne Windows-installatie.",
+			["VerdictInternalIsUsb"] = "⚠ Dit is een USB-station, geen interne schijf. Dit is een gewone installatie voor deze pc, geen draagbare; voor een Windows dat op elke pc start gebruik je \"[[SbClonePT]]\".", ["VerdictGoodInternal"] = "✓ Geschikt voor een interne Windows-installatie.",
 			["VerdictGoodGeneric"] = "✓ Goed — schijf is gezond.",
 			["DescBackup"] = "Slaat een schijf (standaard deze Windows) op in een gecomprimeerd imagebestand (.wim) dat u later kunt terugzetten. Er wordt geen schijf geformatteerd. Klik op «[[StartBackup]]» om te kiezen waar je het opslaat.",
 			["VerdictSlow"] = "⚠ Deze schijf kan traag zijn voor Windows To Go. Het werkt, maar Windows kan traag aanvoelen. Een USB 3.x-SSD wordt aanbevolen.",

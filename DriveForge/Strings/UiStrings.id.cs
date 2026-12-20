@@ -974,7 +974,7 @@ public partial class MainWindow
 			["StartInstall"] = "Buat USB Windows",
 			["StartRestore"] = "Pulihkan image",
 			["VerdictGood"] = "✓ Bagus untuk Windows To Go.",
-			["VerdictGoodInternal"] = "✓ Cocok untuk instalasi Windows internal.",
+			["VerdictInternalIsUsb"] = "⚠ Ini adalah drive USB, bukan disk internal. Ini instalasi biasa untuk PC ini, bukan portabel; untuk Windows yang bisa boot di PC mana pun, gunakan \"[[SbClonePT]]\".", ["VerdictGoodInternal"] = "✓ Cocok untuk instalasi Windows internal.",
 			["VerdictGoodGeneric"] = "✓ Baik — drive dalam kondisi sehat.",
 			["DescBackup"] = "Menyimpan satu drive (secara bawaan Windows ini) ke file image terkompresi (.wim) yang dapat dipulihkan nanti. Tidak ada disk yang diformat. Tekan «[[StartBackup]]» untuk memilih lokasi penyimpanan.",
 			["VerdictSlow"] = "⚠ Drive ini mungkin lambat untuk Windows To Go. Bisa dipakai, tetapi Windows bisa terasa lambat. Disarankan SSD USB 3.x.",

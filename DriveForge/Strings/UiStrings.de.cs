@@ -974,7 +974,7 @@ public partial class MainWindow
 			["StartInstall"] = "Windows-USB erstellen",
 			["StartRestore"] = "Image wiederherstellen",
 			["VerdictGood"] = "✓ Gut für Windows To Go.",
-			["VerdictGoodInternal"] = "✓ Gut für eine interne Windows-Installation.",
+			["VerdictInternalIsUsb"] = "⚠ Das ist ein USB-Laufwerk, kein interner Datenträger. Das ist eine normale Installation für diesen PC, keine portable; für ein Windows, das auf jedem PC startet, nutzen Sie \"[[SbClonePT]]\".", ["VerdictGoodInternal"] = "✓ Gut für eine interne Windows-Installation.",
 			["VerdictGoodGeneric"] = "✓ Gut — Laufwerk ist in Ordnung.",
 			["DescBackup"] = "Speichert ein Laufwerk (standardmäßig dieses Windows) in einer komprimierten Abbilddatei (.wim), die Sie später wiederherstellen können. Es wird kein Datenträger formatiert. Klicken Sie auf „[[StartBackup]]“, um den Speicherort zu wählen.",
 			["VerdictSlow"] = "⚠ Dieses Laufwerk könnte für Windows To Go langsam sein. Es funktioniert, aber Windows kann träge wirken. Eine USB-3.x-SSD wird empfohlen.",

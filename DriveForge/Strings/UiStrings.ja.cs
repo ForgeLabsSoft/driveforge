@@ -974,7 +974,7 @@ public partial class MainWindow
 			["StartInstall"] = "Windows USB を作成",
 			["StartRestore"] = "イメージを復元",
 			["VerdictGood"] = "✓ Windows To Go に適しています。",
-			["VerdictGoodInternal"] = "✓ 内蔵ディスクへの通常インストールに適しています。",
+			["VerdictInternalIsUsb"] = "⚠ これは内蔵ディスクではなく USB ドライブです。このPC向けの通常のインストールで、持ち運び用ではありません。どのPCでも起動する Windows には「[[SbClonePT]]」を使ってください。", ["VerdictGoodInternal"] = "✓ 内蔵ディスクへの通常インストールに適しています。",
 			["VerdictGoodGeneric"] = "✓ 良好 — ドライブは正常です。",
 			["DescBackup"] = "ドライブ（既定ではこの Windows）を、後で復元できる圧縮イメージファイル（.wim）に保存します。ディスクはフォーマットされません。「[[StartBackup]]」を押して保存先を選択してください。",
 			["VerdictSlow"] = "⚠ このドライブは Windows To Go には遅い可能性があります。動作はしますが Windows が重く感じることがあります。USB 3.x SSD を推奨。",

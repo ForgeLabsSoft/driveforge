@@ -974,7 +974,7 @@ public partial class MainWindow
 			["StartInstall"] = "Windows USB oluştur",
 			["StartRestore"] = "Görüntüyü geri yükle",
 			["VerdictGood"] = "✓ Windows To Go için iyi.",
-			["VerdictGoodInternal"] = "✓ Dahili Windows kurulumu için uygun.",
+			["VerdictInternalIsUsb"] = "⚠ Bu bir USB sürücüdür, dahili disk değil. Bu bilgisayar için normal bir kurulumdur, taşınabilir değildir; her bilgisayarda açılan bir Windows için \"[[SbClonePT]]\" kullanın.", ["VerdictGoodInternal"] = "✓ Dahili Windows kurulumu için uygun.",
 			["VerdictGoodGeneric"] = "✓ İyi — sürücü sağlıklı.",
 			["DescBackup"] = "Bir sürücüyü (varsayılan olarak bu Windows) daha sonra geri yükleyebileceğiniz sıkıştırılmış bir imaj dosyasına (.wim) kaydeder. Hiçbir disk biçimlendirilmez. Kaydedileceği yeri seçmek için «[[StartBackup]]» düğmesine basın.",
 			["VerdictSlow"] = "⚠ Bu sürücü Windows To Go için yavaş olabilir. Çalışır ama Windows yavaş hissettirebilir. USB 3.x SSD önerilir.",

@@ -1847,6 +1847,12 @@ public partial class MainWindow : Window, IComponentConnector
 			DriveVerdictBorder.Background = new SolidColorBrush(red);
 			DriveVerdictText.Text = L("VerdictBad");
 		}
+		else if (ModeBox.SelectedIndex == ModeCloneInternal && disk.BusType.Contains("USB", StringComparison.OrdinalIgnoreCase))
+		{
+			// "Good for an internal install" would be untrue of a stick: this mode makes an ordinary install for THIS PC, not a portable one.
+			DriveVerdictBorder.Background = new SolidColorBrush(amber);
+			DriveVerdictText.Text = L("VerdictInternalIsUsb");
+		}
 		else if (slow)
 		{
 			DriveVerdictBorder.Background = new SolidColorBrush(amber);

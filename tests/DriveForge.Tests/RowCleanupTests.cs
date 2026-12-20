@@ -1794,3 +1794,18 @@ public class WriteIsoNoSpeedWarningTests
 		Assert.Contains("ModeBox.SelectedIndex != ModeCloneInternal", body);
 	}
 }
+
+public class InternalCloneOnUsbVerdictTests
+{
+	[Fact]
+	public void A_usb_target_in_the_internal_clone_mode_is_not_called_good_for_an_internal_install()
+	{
+		string cs = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		int at = cs.IndexOf("private void UpdateDriveVerdict()", StringComparison.Ordinal);
+		string body = cs.Substring(at, 3200);
+		int usb = body.IndexOf("VerdictInternalIsUsb", StringComparison.Ordinal);
+		int good = body.IndexOf("VerdictGoodInternal", StringComparison.Ordinal);
+		Assert.True(usb > 0 && good > usb, "the USB branch must come before the green internal-install verdict");
+		Assert.Contains("disk.BusType.Contains(\"USB\"", body);
+	}
+}
