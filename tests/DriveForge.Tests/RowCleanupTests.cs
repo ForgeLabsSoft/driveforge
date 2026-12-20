@@ -1666,7 +1666,49 @@ public class PauseHandleIdentityTests
 			Assert.False(At(started.AddHours(1)));      // another process under the same number
 			Assert.False(At(started.AddSeconds(-2)));
 			string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.Process.cs")).Replace("\r\n", "\n");
-			Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(src, @"if \(!HandleStartedAt\(handle, startUtc\)\) return;").Count);   // suspend and resume
+			Assert.Single(System.Text.RegularExpressions.Regex.Matches(src, @"if \(!HandleStartedAt\(handle, startUtc\)\) return;"));   // suspend
+			Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(src, @"HandleStartedAt\(handle, startUtc\)").Count);   // suspend and resume
+		}
+		finally { try { p.Kill(true); } catch { } }
+	}
+}
+
+public class RoundTenFixTests
+{
+	[Fact]
+	public void ACutLineNeverEndsInHalfASurrogatePair()
+	{
+		string line = new string('a', 65535) + "\U0001F600" + "tail";
+		string cut = (string)Mw.Method("CapLine").Invoke(null, new object[] { line })!;
+		int at = cut.IndexOf(" [... line cut ...]", StringComparison.Ordinal);
+		Assert.True(at > 0);
+		Assert.False(char.IsHighSurrogate(cut[at - 1]));
+		Assert.Equal(65535, at);
+	}
+
+	[Fact]
+	public void TheStartTimeMustMatchToTheTickAndResumeDoesNotNeedTheQueryRight()
+	{
+		string src = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.Process.cs")).Replace("\r\n", "\n");
+		Assert.Contains(".TotalMilliseconds) < 2;", src);
+		int resume = src.IndexOf("private static void ResumeProcessById", StringComparison.Ordinal);
+		string body = src.Substring(resume, 900);
+		Assert.Contains("handle = OpenProcess(ProcessSuspendResume, false, pid);", body);   // falls back to the bare suspend/resume right
+		string shred = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.SecureErase.cs")).Replace("\r\n", "\n");
+		Assert.Contains("d.TrimEnd('\\\\').Length > r.Length", shred);   // a drive root "D:\" is the chosen root, not a folder below it
+	}
+
+	[Fact]
+	public void AProcessStartedFiveMillisecondsApartIsNotTheSameProcess()
+	{
+		var psi = new System.Diagnostics.ProcessStartInfo("ping.exe", "-n 30 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true };
+		using var p = System.Diagnostics.Process.Start(psi)!;
+		try
+		{
+			DateTime started = p.StartTime.ToUniversalTime();
+			bool At(DateTime t) => (bool)Mw.Method("HandleStartedAt").Invoke(null, new object[] { p.SafeHandle, t })!;
+			Assert.True(At(started));
+			Assert.False(At(started.AddMilliseconds(10)));
 		}
 		finally { try { p.Kill(true); } catch { } }
 	}

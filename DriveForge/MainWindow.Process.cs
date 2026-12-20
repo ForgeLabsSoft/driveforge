@@ -694,7 +694,8 @@ public partial class MainWindow
 
 	private const int MaxCapturedLineChars = 64 * 1024;
 	private static string CapLine(string line) =>
-		line.Length <= MaxCapturedLineChars ? line : line.Substring(0, MaxCapturedLineChars) + " [... line cut ...]";
+		line.Length <= MaxCapturedLineChars ? line
+			: line.Substring(0, char.IsHighSurrogate(line[MaxCapturedLineChars - 1]) ? MaxCapturedLineChars - 1 : MaxCapturedLineChars) + " [... line cut ...]";
 
 	private static void AppendCapturedLine(StringBuilder output, string line)
 	{
@@ -792,7 +793,7 @@ public partial class MainWindow
 	internal static bool HandleStartedAt(SafeProcessHandle handle, DateTime startUtc)
 	{
 		if (handle.IsInvalid || !GetProcessTimes(handle, out long creation, out _, out _, out _)) return false;
-		return Math.Abs((DateTime.FromFileTimeUtc(creation) - startUtc).TotalMilliseconds) < 50;
+		return Math.Abs((DateTime.FromFileTimeUtc(creation) - startUtc).TotalMilliseconds) < 2;
 	}
 
 	private static void SuspendProcessById(int pid, DateTime startUtc)
@@ -809,8 +810,10 @@ public partial class MainWindow
 	private static void ResumeProcessById(int pid, DateTime startUtc)
 	{
 		if (!IsSameProcess(pid, startUtc)) return;   // the process we froze is gone and its number reused: do not thaw a stranger
-		using SafeProcessHandle handle = OpenProcess(ProcessSuspendResume | 0x1000, false, pid);
-		if (!HandleStartedAt(handle, startUtc)) return;   // the number was reused between the check above and the open
+		SafeProcessHandle handle = OpenProcess(ProcessSuspendResume | 0x1000, false, pid);
+		if (handle.IsInvalid) { handle.Dispose(); handle = OpenProcess(ProcessSuspendResume, false, pid); }   // no query right: thaw on the number check alone - a frozen process is worse than a spare resume
+		else if (!HandleStartedAt(handle, startUtc)) { handle.Dispose(); return; }   // the number was reused between the check above and the open
+		using (handle)
 		if (!handle.IsInvalid)
 		{
 			NtResumeProcess(handle);

@@ -582,3 +582,17 @@ Codex was given the diff from round 8 to the pop-up window (35 files, about 86 K
 | 14 | A saved clone speed of exactly 1 MB/s was accepted but ignored | Fixed |
 
 Tests: `RoundNineFixTests` (a real junction for 13, the 5-million-character line for 11, source pins for 1, 9, 10, 12, 14); 870 pass.
+
+## Round 10: review of the round-9 fixes (5 findings)
+
+Codex was given the diff of the fixes themselves, to catch regressions. It found no wrong-disk or file-deletion regression.
+
+| # | Finding | Verdict |
+|---|---|---|
+| 1 | `Dispatcher.Invoke` from a worker deadlocks if the UI thread waits synchronously for that worker | Not changed: the app waits with `await`, never by blocking the UI thread; nothing in the diff shows such a caller |
+| 2 | Resume opens with an extra access right; if only that right is denied the process stays frozen | Fixed: Resume falls back to the bare suspend/resume right and thaws on the number check alone (a spare resume is harmless, a frozen process is not) |
+| 3 | The 50 ms tolerance on the start time could accept a replacement process | Fixed: both times are the same FILETIME to the tick, so the tolerance is 2 ms |
+| 4 | Cutting a line at 64 K characters can split a surrogate pair | Fixed: the cut backs up one character when it would split a pair |
+| 5 | A drive-root choice ("D:\\") made the root itself look like a folder below it | Fixed: trailing separators are ignored in the comparison |
+
+Tests: `RoundTenFixTests`, and the real-process test now also refuses a start time 10 ms off; 874 pass.

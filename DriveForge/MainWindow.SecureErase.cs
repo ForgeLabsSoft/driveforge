@@ -294,7 +294,7 @@ public partial class MainWindow
 	private static bool IsBehindLinkUnder(string path, string root)
 	{
 		string r = root.TrimEnd('\\');
-		for (string? d = Path.GetDirectoryName(path); d != null && d.Length > r.Length && d.StartsWith(r, StringComparison.OrdinalIgnoreCase); d = Path.GetDirectoryName(d))
+		for (string? d = Path.GetDirectoryName(path); d != null && d.TrimEnd('\\').Length > r.Length && d.StartsWith(r, StringComparison.OrdinalIgnoreCase); d = Path.GetDirectoryName(d))
 			if (IsReparseDirectory(d)) return true;
 		return false;
 	}
