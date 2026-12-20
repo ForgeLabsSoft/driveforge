@@ -91,7 +91,7 @@ internal static class DiskQuery
 		!element.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null ? fallback : value.ToString();
 
 	/// <summary>A disk is the system disk unless Windows said, in plain `false` on both flags, that it is not. A missing or null flag (a query that half-failed) is not a "no": the protections that keep the system disk safe depend on this answer.</summary>
-	private static bool IsSystemDisk(JsonElement item)
+	internal static bool IsSystemDisk(JsonElement item)
 	{
 		bool Known(string name, out bool value)
 		{

@@ -750,7 +750,7 @@ public partial class MainWindow : Window, IComponentConnector
 			string script =
 				"$d = Get-Disk -Number " + disk.Number + " -ErrorAction SilentlyContinue;" +
 				"if(-not $d){ 'MISSING'; return };" +
-				"[pscustomobject]@{ Size=[int64]$d.Size; Serial=$d.SerialNumber; Name=$d.FriendlyName; Path=$d.Path } | ConvertTo-Json -Compress";
+				"[pscustomobject]@{ Size=[int64]$d.Size; Serial=$d.SerialNumber; Name=$d.FriendlyName; Path=$d.Path; IsBoot=[bool]$d.IsBoot; IsSystem=[bool]$d.IsSystem } | ConvertTo-Json -Compress";
 			string raw = await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(script));
 			if (string.IsNullOrWhiteSpace(raw) || raw.Trim().Equals("MISSING", StringComparison.Ordinal)) return FailTargetDiskChanged(silent); // script prints bare 'MISSING' only when the disk is gone; a FriendlyName containing "MISSING" must not false-trigger
 			string outp = ExtractJsonPayload(raw);
@@ -763,6 +763,11 @@ public partial class MainWindow : Window, IComponentConnector
 			string curPath = GetJsonString(root, "Path", "").Trim();
 			// Size is the strongest always-present signal; the serial confirms identity when the drive exposes one.
 			if (curSize != disk.Size) return FailTargetDiskChanged(silent);
+			// "Not the system disk" was read once, when the list was built, and every protection of the running Windows
+			// rests on that copy. Windows is asked again here, with the same rule the list used (a flag it did not
+			// answer plainly counts as system): a disk the person reviewed as an ordinary drive that is now the system
+			// or boot disk is not the disk they reviewed.
+			if (!disk.IsSystem && DiskQuery.IsSystemDisk(root)) return FailTargetDiskChanged(silent);
 			// The device instance path is checked FIRST and independently of the serial, because it is the only
 			// signal that survives the case this whole check exists for: identical drives out of one bulk pack.
 			// They report the same size, the same friendly name and often no serial at all, so a stick that browns

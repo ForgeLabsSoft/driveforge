@@ -1452,3 +1452,28 @@ public class ProcessOutputBoundsTests
 		Assert.DoesNotContain("num = int.Parse(match.Groups[1].Value)", main);
 	}
 }
+
+public class LiveSystemDiskCheckTests
+{
+	/// <summary>
+	/// The identity check before an erase compares size, path and serial - and now also asks Windows again whether
+	/// the disk is the system or boot disk, with the rule the disk list uses (a flag not answered plainly "false"
+	/// counts as system). A disk reviewed as an ordinary drive that has become the system disk is refused.
+	/// </summary>
+	[Fact]
+	public void TheSystemDiskRuleIsAskedAgainBeforeAWrite()
+	{
+		var rule = typeof(MainWindow).Assembly.GetType("DriveForge.DiskQuery")!
+			.GetMethod("IsSystemDisk", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!;
+		bool Sys(string json) { using var d = System.Text.Json.JsonDocument.Parse(json); return (bool)rule.Invoke(null, new object[] { d.RootElement.Clone() })!; }
+		Assert.False(Sys("{\"IsBoot\":false,\"IsSystem\":false}"));
+		Assert.True(Sys("{\"IsBoot\":true,\"IsSystem\":false}"));
+		Assert.True(Sys("{\"IsBoot\":false,\"IsSystem\":true}"));
+		Assert.True(Sys("{\"IsSystem\":false}"));                    // boot flag not answered: not a "no"
+		Assert.True(Sys("{\"IsBoot\":null,\"IsSystem\":false}"));
+
+		string main = System.IO.File.ReadAllText(System.IO.Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		Assert.Contains("IsBoot=[bool]$d.IsBoot; IsSystem=[bool]$d.IsSystem", main);
+		Assert.Contains("if (!disk.IsSystem && DiskQuery.IsSystemDisk(root)) return FailTargetDiskChanged(silent);", main);
+	}
+}
