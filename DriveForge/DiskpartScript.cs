@@ -51,6 +51,22 @@ internal static class DiskpartScript
 	/// <summary>Extends the volume holding <paramref name="letter"/>. <paramref name="extendClause"/> is "extend" (all adjacent free space) or "extend size=N".</summary>
 	internal static string ExtendVolume(char letter, string extendClause) =>
 		$"select volume {letter}\r\n{extendClause}\r\nexit\r\n";
+	/// <summary>
+	/// The layout of a Windows Setup USB: MBR, ONE FAT32 primary partition of an explicit size, left INACTIVE (it is activated only
+	/// after the files are written and checked). No `clean` here and no `active`, on purpose: the caller empties the disk first through
+	/// CleanDiskAsync, and activates last so a half-written stick is never one the firmware will try to start.
+	/// </summary>
+	internal static string BuildSetupUsbDiskpartScript(int diskNumber, char letter, long partitionMiB) =>
+		string.Join("\r\n", new[]
+		{
+			$"select disk {diskNumber}",
+			"convert mbr noerr",
+			$"create partition primary size={partitionMiB} align=1024",
+			$"format quick fs=fat32 label=\"{WindowsSetupUsbLayout.Label}\"",
+			$"assign letter={letter}",
+			"exit"
+		}) + "\r\n";
+
 	internal static string BuildWindowsToGoDiskpartScript(int diskNumber, char bootLetter, char windowsLetter, int windowsSizeMb = 0, char dataLetter = '\0')
 	{
 		var lines = new List<string>

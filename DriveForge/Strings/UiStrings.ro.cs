@@ -1019,6 +1019,8 @@ public partial class MainWindow
 			["SetupErrNeedDisk"] = "Alege mai întâi un stick USB.",
 			["SetupErrNotIso"] = "Alege un fișier ISO (.iso).",
 			["SetupErrRead"] = "Nu s-a putut citi acest ISO: {0}",
+			["SetupRefusedInvalidFileName"] = "Un nume de fișier sau de folder din acest ISO nu poate fi stocat pe un stick FAT32.",
+			["SetupRefusedSplitNeedsNewerWindows"] = "Imaginea de instalare depășește 4 GB, iar împărțirea ei este acceptată doar pentru Windows 10 și 11.",
 		},
 	};
 }

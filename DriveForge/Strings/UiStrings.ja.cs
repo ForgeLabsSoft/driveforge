@@ -1018,6 +1018,8 @@ public partial class MainWindow
 			["SetupErrNeedDisk"] = "Choose a USB stick first.",
 			["SetupErrNotIso"] = "Choose an ISO file (.iso).",
 			["SetupErrRead"] = "Could not read this ISO: {0}",
+			["SetupRefusedInvalidFileName"] = "A file or folder name in this ISO cannot be stored on a FAT32 stick.",
+			["SetupRefusedSplitNeedsNewerWindows"] = "The install image is over 4 GB and splitting it is only supported for Windows 10 and 11.",
 		},
 	};
 }

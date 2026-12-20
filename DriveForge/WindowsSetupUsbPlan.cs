@@ -40,7 +40,11 @@ internal enum SetupReason
 	/// <summary>A file other than the install image is over the FAT32 limit.</summary>
 	OversizedFile,
 	InvalidManifest,
-	InvalidCapacity
+	InvalidCapacity,
+	/// <summary>A file or folder name FAT32 cannot store (reserved device name, forbidden character, trailing dot or space).</summary>
+	InvalidFileName,
+	/// <summary>The install image needs splitting but the Windows is older than 10: split sets are only trusted for 10 and 11.</summary>
+	SplitNeedsNewerWindows
 }
 
 internal sealed record SetupEntry(string Path, long Bytes);
@@ -211,7 +215,7 @@ internal static class WindowsSetupUsbPlanner
 	// ---------- boot files ----------
 
 	private static readonly string[] RequiredBootFiles =
-		{ "setup.exe", "bootmgr", @"boot\BCD", @"boot\bootsect.exe", @"sources\boot.wim" };
+		{ "setup.exe", "bootmgr", @"boot\BCD", @"boot\boot.sdi", @"boot\bootsect.exe", @"sources\boot.wim" };
 
 	/// <summary>
 	/// Whether the stick can start a PC, and how. The legacy files are required; UEFI is promised only for 64-bit Windows 8.1 and
@@ -231,6 +235,7 @@ internal static class WindowsSetupUsbPlanner
 		SetupReason manifest = ValidateManifest(files);
 		if (manifest != SetupReason.None) return Fail(manifest);
 		if (IsNt5Setup(files)) return Fail(SetupReason.XpNt5);
+		if (files.Any(f => !WindowsSetupUsbLayout.IsFat32Safe(f.Path))) return Fail(SetupReason.InvalidFileName);
 		(SetupEntry? image, SetupReason imageError) = FindSetupImage(files);
 		if (image == null) return Fail(imageError);
 		IReadOnlyList<SetupEdition> editions = ParseWimInfo(info);
@@ -330,6 +335,7 @@ internal static class WindowsSetupUsbPlanner
 		if (diskBytes <= 0) return Refuse(SetupReason.InvalidCapacity);
 		(SetupStrategy action, SetupReason strategyError) = ChooseInstallImageStrategy(source.Image);
 		if (strategyError != SetupReason.None) return Refuse(strategyError);
+		if (action == SetupStrategy.Split && source.Version != null && source.Version.Major < 10) return Refuse(SetupReason.SplitNeedsNewerWindows);
 		bool bigOther = files.Any(f => f != source.Image && f.Bytes > Fat32MaxFileBytes);
 		if (bigOther) return Refuse(SetupReason.OversizedFile);
 
@@ -366,6 +372,8 @@ internal static class WindowsSetupUsbPlanner
 			SetupReason.OversizedFile => "SetupRefusedOversizedFile",
 			SetupReason.InvalidManifest => "SetupRefusedInvalidManifest",
 			SetupReason.InvalidCapacity => "SetupRefusedInvalidCapacity",
+			SetupReason.InvalidFileName => "SetupRefusedInvalidFileName",
+			SetupReason.SplitNeedsNewerWindows => "SetupRefusedSplitNeedsNewerWindows",
 			_ => "SetupRefusedInvalidMetadata"   // None cannot be a refusal; the safe reading is that the image could not be trusted
 		}
 	};

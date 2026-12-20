@@ -40,7 +40,7 @@ public sealed class WindowsSetupUsbTests
 	{
 		var files = new List<SetupEntry>
 		{
-			new("setup.exe", iso.Setup), new("bootmgr", iso.Bootmgr), new(@"boot\BCD", iso.Bcd), new(@"boot\bootsect.exe", iso.Bootsect),
+			new("setup.exe", iso.Setup), new("bootmgr", iso.Bootmgr), new(@"boot\BCD", iso.Bcd), new(@"boot\boot.sdi", 3_170_304), new(@"boot\bootsect.exe", iso.Bootsect),
 			new(@"sources\boot.wim", iso.BootWim), new(@"sources\install.wim", iso.InstallWim)
 		};
 		if (iso.BootX64 is long x && withBootX64) files.Add(new SetupEntry(@"efi\boot\bootx64.efi", x));
@@ -303,6 +303,7 @@ public sealed class WindowsSetupUsbTests
 	[InlineData("bootmgr")]
 	[InlineData(@"boot\BCD")]
 	[InlineData(@"boot\bootsect.exe")]
+	[InlineData(@"boot\boot.sdi")]
 	[InlineData(@"sources\boot.wim")]
 	public void A_missing_boot_file_refuses_the_source_before_anything_is_erased(string missing)
 	{
@@ -396,6 +397,8 @@ public sealed class WindowsSetupUsbTests
 	[InlineData("TooLargeForStick", "None", "SetupTooLarge")]
 	[InlineData("Refused", "XpNt5", "SetupRefusedXpNt5")]
 	[InlineData("Refused", "OversizedEsd", "SetupRefusedOversizedEsd")]
+	[InlineData("Refused", "InvalidFileName", "SetupRefusedInvalidFileName")]
+	[InlineData("Refused", "SplitNeedsNewerWindows", "SetupRefusedSplitNeedsNewerWindows")]
 	public void Each_verdict_has_its_own_translation_key(string verdictName, string reasonName, string key)
 	{
 		SetupVerdict verdict = Enum.Parse<SetupVerdict>(verdictName);
@@ -403,6 +406,25 @@ public sealed class WindowsSetupUsbTests
 		var empty = new SetupSource(null, Array.Empty<SetupEdition>(), SetupFirmware.BiosOnly, reason, null, SetupCpu.Other);
 		var plan = new SetupPlan(verdict, reason, empty, SetupStrategy.Copy, new SetupSpace(0, 0, 0, 0, 0, false), 0, null);
 		Assert.Equal(key, WindowsSetupUsbPlanner.VerdictKey(plan));
+	}
+
+	[Fact]
+	public void A_name_FAT32_cannot_hold_refuses_the_source_before_anything_is_erased()
+	{
+		var files = Files(Win10);
+		files.Add(new SetupEntry(@"support\con.txt", 10));
+		SetupPlan plan = WindowsSetupUsbPlanner.BuildSetupPlan(files, Win10.Info, GB16);
+		Assert.Equal(SetupReason.InvalidFileName, plan.Reason);
+	}
+
+	[Fact]
+	public void A_big_image_on_Windows_8_1_is_refused_because_split_sets_are_only_trusted_for_10_and_11()
+	{
+		var files = Files(Win81x64).Where(f => f.Path != @"sources\install.wim").ToList();
+		files.Add(new SetupEntry(@"sources\install.wim", 4_500_000_000L));
+		SetupPlan plan = WindowsSetupUsbPlanner.BuildSetupPlan(files, Win81x64.Info, GB16);
+		Assert.Equal(SetupVerdict.Refused, plan.Verdict);
+		Assert.Equal(SetupReason.SplitNeedsNewerWindows, plan.Reason);
 	}
 
 	[Fact]
