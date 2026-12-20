@@ -1780,3 +1780,17 @@ public class VolumeIdentityGapTests
 		Assert.Contains("!hadPick && BackupSourceBox.Items.Count > 0", pick);   // a refused pick is not replaced by the first drive
 	}
 }
+
+public class WriteIsoNoSpeedWarningTests
+{
+	[Fact]
+	public void The_slow_drive_verdict_is_not_shown_when_only_a_disk_image_is_written()
+	{
+		string cs = File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", "MainWindow.cs"));
+		int at = cs.IndexOf("private void UpdateDriveVerdict()", StringComparison.Ordinal);
+		Assert.True(at > 0);
+		string body = cs.Substring(at, 2500);
+		Assert.Contains("ModeBox.SelectedIndex != ModeWriteIsoImage", body);   // no Windows runs from the stick
+		Assert.Contains("ModeBox.SelectedIndex != ModeCloneInternal", body);
+	}
+}

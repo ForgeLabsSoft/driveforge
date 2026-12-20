@@ -1837,7 +1837,8 @@ public partial class MainWindow : Window, IComponentConnector
 		bool healthy = IsHealthy(disk.RawHealth);
 		// The "slow for Windows To Go" warning only applies to portable use. For a normal internal install
 		// (or non-clone modes) the drive runs like any system disk, so don't show the WTG speed warning.
-		bool slow = NeedsStrongPerformanceWarning(disk) && ModeBox.SelectedIndex != ModeCloneInternal;
+		// Writing a disk image (Linux, rescue tools) never runs Windows from the stick either, so it gets no speed warning.
+		bool slow = NeedsStrongPerformanceWarning(disk) && ModeBox.SelectedIndex != ModeCloneInternal && ModeBox.SelectedIndex != ModeWriteIsoImage;
 		Color green = Color.FromRgb(22, 163, 74);
 		Color amber = Color.FromRgb(180, 120, 10);
 		Color red = Color.FromRgb(180, 40, 40);
