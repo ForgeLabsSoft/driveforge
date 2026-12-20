@@ -30,6 +30,7 @@ public partial class MainWindow
 	{
 		string keep = SelectedBackupSourceVolume();
 		string? keepId = SelectedBackupSourceVolumeId();   // the volume the person had picked, not just its letter
+		bool hadPick = BackupSourceBox.SelectedItem is ComboBoxItem;
 		string system = SystemVolumeRoot();
 		BackupSourceBox.Items.Clear();
 		foreach (DriveInfo d in DriveInfo.GetDrives())
@@ -47,14 +48,16 @@ public partial class MainWindow
 			string? volumeId = VolumeIdOf(root);   // the volume behind the letter now: compared again right before the snapshot
 			var item = new ComboBoxItem { Content = text, Tag = root, DataContext = volumeId };
 			BackupSourceBox.Items.Add(item);
-			// Keep the pick only when it is still the same VOLUME: another drive that took the letter is listed, but not chosen for them.
+			// Keep a pick only when it is still the same, KNOWN volume: another drive that took the letter - or a pick whose volume
+			// could never be read - is listed, but not chosen for them. With no pick, the letter is just the Windows drive.
 			if (string.Equals(root, keep, StringComparison.OrdinalIgnoreCase)
-				&& (keepId == null || string.Equals(keepId, volumeId, StringComparison.OrdinalIgnoreCase))) BackupSourceBox.SelectedItem = item;
+				&& (!hadPick || (keepId != null && string.Equals(keepId, volumeId, StringComparison.OrdinalIgnoreCase)))) BackupSourceBox.SelectedItem = item;
 		}
 		if (BackupSourceBox.SelectedItem == null)
 			foreach (ComboBoxItem it in BackupSourceBox.Items)
 				if (string.Equals((string?)it.Tag, system, StringComparison.OrdinalIgnoreCase)) { BackupSourceBox.SelectedItem = it; break; }
-		if (BackupSourceBox.SelectedItem == null && BackupSourceBox.Items.Count > 0) BackupSourceBox.SelectedIndex = 0;
+		// A pick that was refused above stays refused: choosing the first drive in its place would be the same mistake. Nothing picked = this Windows.
+		if (BackupSourceBox.SelectedItem == null && !hadPick && BackupSourceBox.Items.Count > 0) BackupSourceBox.SelectedIndex = 0;
 	}
 
 	/// <summary>

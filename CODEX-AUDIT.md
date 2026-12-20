@@ -607,3 +607,13 @@ Tests: `RoundTenFixTests`, and the real-process test now also refuses a start ti
 | 5 | Two jobs with the same source letter overwrite each other's pin | Not reachable: a letter belongs to one partition in the list the jobs are built from |
 
 Tests: `VolumeIdentityGapTests`; 877 pass.
+
+## Round 12: review of the round-11 fixes (3 findings)
+
+| # | Finding | Verdict |
+|---|---|---|
+| 1 | A pick whose volume id could never be read was kept for whatever then held its letter after a list rebuild | Fixed: with a pick on screen, it is kept only when its remembered id is known and equal |
+| 2 | After a refused pick the fallback selected the first drive in the list | Fixed: a refused pick stays refused; with no pick the backup saves this Windows, as before |
+| 3 | When no data-partition id can be read, every extra partition is skipped | Intended: it fails closed; each skip is counted and reported at the end of the clone (`MbCloneDataFail`), and the Windows clone is unaffected |
+
+Tests: the pin test now pins both rules; 877 pass.

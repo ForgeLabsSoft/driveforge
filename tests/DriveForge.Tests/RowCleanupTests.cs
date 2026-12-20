@@ -1776,6 +1776,7 @@ public class VolumeIdentityGapTests
 		Assert.DoesNotContain("plannedVolume != null", clone);
 		string pick = Src("MainWindow.BackupSource.cs");
 		Assert.Contains("string? keepId = SelectedBackupSourceVolumeId();", pick);
-		Assert.Contains("keepId == null || string.Equals(keepId, volumeId", pick);
+		Assert.Contains("keepId != null && string.Equals(keepId, volumeId", pick);
+		Assert.Contains("!hadPick && BackupSourceBox.Items.Count > 0", pick);   // a refused pick is not replaced by the first drive
 	}
 }
