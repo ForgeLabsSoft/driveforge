@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Windows;
 using System.Windows.Controls;
 
 namespace DriveForge;
@@ -28,6 +29,7 @@ public partial class MainWindow
 	private void FillBackupSources()
 	{
 		string keep = SelectedBackupSourceVolume();
+		string? keepId = SelectedBackupSourceVolumeId();   // the volume the person had picked, not just its letter
 		string system = SystemVolumeRoot();
 		BackupSourceBox.Items.Clear();
 		foreach (DriveInfo d in DriveInfo.GetDrives())
@@ -42,14 +44,30 @@ public partial class MainWindow
 			string text = root.TrimEnd('\\') + (label.Length > 0 ? " " + label : "")
 				+ " - " + FormatBytes(used)
 				+ (isSystem ? " (" + L("BackupSourceThisWindows") + ")" : "");
-			var item = new ComboBoxItem { Content = text, Tag = root, DataContext = VolumeIdOf(root) };   // the volume behind the letter now: compared again right before the snapshot
+			string? volumeId = VolumeIdOf(root);   // the volume behind the letter now: compared again right before the snapshot
+			var item = new ComboBoxItem { Content = text, Tag = root, DataContext = volumeId };
 			BackupSourceBox.Items.Add(item);
-			if (string.Equals(root, keep, StringComparison.OrdinalIgnoreCase)) BackupSourceBox.SelectedItem = item;
+			// Keep the pick only when it is still the same VOLUME: another drive that took the letter is listed, but not chosen for them.
+			if (string.Equals(root, keep, StringComparison.OrdinalIgnoreCase)
+				&& (keepId == null || string.Equals(keepId, volumeId, StringComparison.OrdinalIgnoreCase))) BackupSourceBox.SelectedItem = item;
 		}
 		if (BackupSourceBox.SelectedItem == null)
 			foreach (ComboBoxItem it in BackupSourceBox.Items)
 				if (string.Equals((string?)it.Tag, system, StringComparison.OrdinalIgnoreCase)) { BackupSourceBox.SelectedItem = it; break; }
 		if (BackupSourceBox.SelectedItem == null && BackupSourceBox.Items.Count > 0) BackupSourceBox.SelectedIndex = 0;
+	}
+
+	/// <summary>
+	/// Is the drive behind this letter still the volume that was picked? A drive picked on screen needs BOTH the remembered and the
+	/// current volume to be known and equal - an unreadable id is not a pass. Otherwise a pin, when there is one, must still match.
+	/// (A scheduled run saves this Windows, whose own letter cannot move while it runs.) Tells the person when it does not.
+	/// </summary>
+	private bool SourceVolumeMatchesPin(string sourceVolume, string? pin, string? now, bool mustBePinned)
+	{
+		bool same = pin != null && now != null && string.Equals(pin, now, StringComparison.OrdinalIgnoreCase);
+		if (mustBePinned ? same : (pin == null || same)) return true;
+		Tell(string.Format(L("PtIdentityChanged"), char.ToUpperInvariant(sourceVolume[0])), MessageBoxImage.Warning);
+		return false;
 	}
 
 	/// <summary>The volume (not the letter) the picked entry stood for when the list was built; null when it could not be read.</summary>

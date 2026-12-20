@@ -999,21 +999,14 @@ public partial class MainWindow
 		// open (or while the destination dialog is) must not be imaged under the first one's name.
 		string? sourcePin = unattendedPath == null ? SelectedBackupSourceVolumeId() : null;
 		string? sourceNow = VolumeIdOf(sourceVolume);
-		if (sourcePin != null && !string.Equals(sourcePin, sourceNow, StringComparison.OrdinalIgnoreCase))
-		{
-			Tell(string.Format(L("PtIdentityChanged"), char.ToUpperInvariant(sourceVolume[0])), MessageBoxImage.Warning);
-			return;
-		}
+		bool pickedOnScreen = unattendedPath == null && BackupSourceBox?.SelectedItem is ComboBoxItem;   // nothing picked = this Windows
+		if (!SourceVolumeMatchesPin(sourceVolume, sourcePin, sourceNow, pickedOnScreen)) return;
 		sourcePin ??= sourceNow;
 		bool sourceIsSystem = string.Equals(sourceVolume, SystemVolumeRoot(), StringComparison.OrdinalIgnoreCase);
 		long usedBytes = sourceIsSystem ? GetCurrentWindowsUsedBytes() : UsedBytesOfVolume(sourceVolume);
 		(string? outPath, bool incremental) = unattendedPath == null ? ChooseBackupTarget(usedBytes) : (unattendedPath, false);
 		if (outPath == null) return;
-		if (sourcePin != null && !string.Equals(sourcePin, VolumeIdOf(sourceVolume), StringComparison.OrdinalIgnoreCase))
-		{
-			Tell(string.Format(L("PtIdentityChanged"), char.ToUpperInvariant(sourceVolume[0])), MessageBoxImage.Warning);   // changed while the destination was being chosen
-			return;
-		}
+		if (!SourceVolumeMatchesPin(sourceVolume, sourcePin, VolumeIdOf(sourceVolume), false)) return;   // changed while the destination was being chosen
 
 		ShadowCopyInfo? shadowCopy = null;
 		string? shadowDosTarget = null;

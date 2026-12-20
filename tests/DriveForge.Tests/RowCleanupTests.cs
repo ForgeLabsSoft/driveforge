@@ -1727,19 +1727,20 @@ public class VolumeIdentityPinTests
 	public void SourceVolumesArePinnedByIdentityNotByLetter()
 	{
 		string pick = Src("MainWindow.BackupSource.cs");
-		Assert.Contains("DataContext = VolumeIdOf(root)", pick);
+		Assert.Contains("DataContext = volumeId", pick);
+		Assert.Contains("string? volumeId = VolumeIdOf(root);", pick);
 		Assert.Contains("SelectedBackupSourceVolumeId()", pick);
 
 		string backup = Src("MainWindow.ImageBackup.cs");
-		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(backup, @"!string\.Equals\(sourcePin, ").Count);   // at the start and after the dialog
+		Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(backup, @"SourceVolumeMatchesPin\(sourceVolume, sourcePin, ").Count);   // at the start and after the dialog
 		int dialog = backup.IndexOf("ChooseBackupTarget(usedBytes)", StringComparison.Ordinal);
-		int second = backup.IndexOf("!string.Equals(sourcePin, VolumeIdOf(sourceVolume)", StringComparison.Ordinal);
+		int second = backup.IndexOf("SourceVolumeMatchesPin(sourceVolume, sourcePin, VolumeIdOf(sourceVolume)", StringComparison.Ordinal);
 		int snapshot = backup.IndexOf("shadowCopy = await CreateShadowCopyAsync(systemDrive);", StringComparison.Ordinal);
 		Assert.True(dialog > 0 && dialog < second && second < snapshot, "the second check must sit between the destination dialog and the snapshot");
 
 		string clone = Src("MainWindow.CloneFullRoot.cs");
 		Assert.Contains("st.DataSourceVolumes[sized[i].Src.Letter] = VolumeIdOf(", clone);
-		int guard = clone.IndexOf("plannedVolume != null", StringComparison.Ordinal);
+		int guard = clone.IndexOf("plannedVolume == null", StringComparison.Ordinal);
 		int shot = clone.IndexOf("dataShadow = await CreateShadowCopyAsync(job.Source", StringComparison.Ordinal);
 		Assert.True(guard > 0 && guard < shot, "the data partition's volume is compared before its snapshot");
 	}
@@ -1756,5 +1757,25 @@ public class VolumeIdentityPinTests
 		Assert.StartsWith("\\\\?\\Volume{", a, StringComparison.OrdinalIgnoreCase);
 		var others = DriveInfo.GetDrives().Where(d => d.IsReady && d.DriveType == DriveType.Fixed && !string.Equals(d.RootDirectory.FullName, system, StringComparison.OrdinalIgnoreCase)).ToList();
 		if (others.Count > 0) Assert.NotEqual(a, Id(others[0].RootDirectory.FullName));
+	}
+}
+
+public class VolumeIdentityGapTests
+{
+	private static string Src(string name) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", name)).Replace("\r\n", "\n");
+
+	/// <summary>An id that cannot be read is "cannot verify": a drive picked on screen is refused, a clone's data partition is skipped, a rebuilt list does not re-pick by letter.</summary>
+	[Fact]
+	public void AnUnreadableVolumeIdIsNeverAPass()
+	{
+		string backup = Src("MainWindow.ImageBackup.cs");
+		Assert.Contains("SourceVolumeMatchesPin(sourceVolume, sourcePin, sourceNow, pickedOnScreen)", backup);
+		Assert.Contains("bool same = pin != null && now != null", Src("MainWindow.BackupSource.cs"));
+		string clone = Src("MainWindow.CloneFullRoot.cs");
+		Assert.Contains("|| plannedVolume == null", clone);
+		Assert.DoesNotContain("plannedVolume != null", clone);
+		string pick = Src("MainWindow.BackupSource.cs");
+		Assert.Contains("string? keepId = SelectedBackupSourceVolumeId();", pick);
+		Assert.Contains("keepId == null || string.Equals(keepId, volumeId", pick);
 	}
 }

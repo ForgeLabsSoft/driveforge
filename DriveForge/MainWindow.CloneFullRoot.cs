@@ -434,8 +434,8 @@ public partial class MainWindow
 						try
 						{
 							// An hour or more can pass between planning and here: the letter must still mean the same volume.
-							if (st.DataSourceVolumes.TryGetValue(job.Source, out string? plannedVolume) && plannedVolume != null
-								&& !string.Equals(plannedVolume, VolumeIdOf(job.Source + ":\\"), StringComparison.OrdinalIgnoreCase))
+							if (!st.DataSourceVolumes.TryGetValue(job.Source, out string? plannedVolume) || plannedVolume == null
+								|| !string.Equals(plannedVolume, VolumeIdOf(job.Source + ":\\"), StringComparison.OrdinalIgnoreCase))
 								throw new IOException(string.Format(L("PtIdentityChanged"), job.Source));
 							dataShadow = await CreateShadowCopyAsync(job.Source + ":\\");
 							dataShadowDos = GetDosDeviceTarget(dataShadow.DeviceObject);

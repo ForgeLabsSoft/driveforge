@@ -596,3 +596,14 @@ Codex was given the diff of the fixes themselves, to catch regressions. It found
 | 5 | A drive-root choice ("D:\\") made the root itself look like a folder below it | Fixed: trailing separators are ignored in the comparison |
 
 Tests: `RoundTenFixTests`, and the real-process test now also refuses a start time 10 ms off; 874 pass.
+
+## Round 11: review of the volume-identity pin (5 findings)
+
+| # | Finding | Verdict |
+|---|---|---|
+| 1, 4 | A volume id that cannot be read meant no pin at all, so a replacement volume was accepted (interactive), or the whole check was skipped | Fixed: a drive picked on screen needs BOTH the remembered and the current volume to be known and equal (`SourceVolumeMatchesPin`); an unreadable id is refused. Nothing picked (this Windows) and a scheduled run are unchanged |
+| 2 | A data partition whose id was unreadable when planned skipped the check | Fixed: such a job is not cloned (the Windows clone is unaffected) |
+| 3 | A rebuilt source list pinned whatever now held the picked letter | Fixed: the pick is kept only if it is still the same volume; the other drive is listed but not chosen |
+| 5 | Two jobs with the same source letter overwrite each other's pin | Not reachable: a letter belongs to one partition in the list the jobs are built from |
+
+Tests: `VolumeIdentityGapTests`; 877 pass.
