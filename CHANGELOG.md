@@ -8,6 +8,7 @@ A read-only command line, DriveForge's own message windows, a choice of which dr
 and a long round of fixes found by reviewing the whole program. Updating is safe from any 4.x; no saved setting
 or file format changes.
 ### Fixed
+- The capacity test no longer passes a counterfeit drive that stops accepting data early: when the drive refuses data far short of the free space it reported, and Windows itself is not out of room, the result is FAKE, not "disk full". "Genuine" now needs at least 90% of the claimed size written and verified; a smaller test says that no fault was found in the part tested and that the rest was never checked.
 - A clone made with the Microsoft engine (DISM) reads the captured image back in full before the target is formatted: a damaged capture is no longer accepted, only its header was checked before.
 - A partition move re-reads the disk's partition table right before its first write and stops with "Nothing was moved" if it changed while the confirmation was open.
 - Pause and Resume freeze and thaw exactly the processes the operation started, even when Windows reuses a process number; a second click while the first is still working is ignored.
