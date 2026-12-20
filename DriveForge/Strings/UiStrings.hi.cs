@@ -474,6 +474,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "बैकअप के लिए ड्राइव",
 			["BackupSourceDesc"] = "पहले एक स्नैपशॉट लिया जाता है, इसलिए ड्राइव उपयोग में रह सकती है। केवल NTFS ड्राइव दिखाई जाती हैं।",
 			["BackupSourceThisWindows"] = "यह Windows",
+			["EstFromLastClone"] = ", इस PC पर आपके पिछले क्लोन की गति से ({0} MB/s)",
+			["EstCloneCapped"] = ", पूरे क्लोन की सामान्य गति से — इसमें लाखों फ़ाइलें कॉपी होती हैं, इसलिए यह छोटे स्पीड टेस्ट से धीमा है",
 			["ProgSizeData"] = "डेटा: {1} में से {0} GiB",
 			["ProgSizeChecked"] = "जाँचा गया: {1} में से {0} GiB",
 			["StKitCreating"] = "डायग्नोस्टिक किट बनाई जा रही है...",

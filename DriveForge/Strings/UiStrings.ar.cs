@@ -474,6 +474,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "القرص المراد نسخه احتياطيًا",
 			["BackupSourceDesc"] = "تُؤخذ لقطة أولاً، لذا يمكن مواصلة استخدام القرص. تُعرض أقراص NTFS فقط.",
 			["BackupSourceThisWindows"] = "هذا Windows",
+			["EstFromLastClone"] = "، بسرعة آخر استنساخ أجريته على هذا الكمبيوتر ({0} ميغابايت/ث)",
+			["EstCloneCapped"] = "، بالسرعة المعتادة لاستنساخ كامل — يُنسخ مئات الآلاف من الملفات، لذا فهو أبطأ مما يوحي به اختبار سرعة قصير",
 			["ProgSizeData"] = "البيانات: {0} من {1} GiB",
 			["ProgSizeChecked"] = "تم التحقق: {0} من {1} GiB",
 			["StKitCreating"] = "جارٍ إنشاء مجموعة التشخيص...",

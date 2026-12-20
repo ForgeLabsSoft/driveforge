@@ -57,6 +57,7 @@ public partial class MainWindow
 				LastTask = ModeBox.SelectedIndex,
 				ShowDonatePrompt = ShowDonatePromptCheck.IsChecked == true,
 				SuccessCount = _successCount,
+				LastCloneMbps = _lastCloneMbps,
 				WinLeft = bounds.Left,
 				WinTop = bounds.Top,
 				WinWidth = bounds.Width,
@@ -91,6 +92,8 @@ public partial class MainWindow
 			RememberTaskCheck.IsChecked = s.RememberLastTask;
 			ShowDonatePromptCheck.IsChecked = s.ShowDonatePrompt;
 			_successCount = s.SuccessCount;
+			// A hand-edited or corrupt figure must not become a promise: only a plausible rate is kept.
+			_lastCloneMbps = s.LastCloneMbps is >= 1 and <= 5000 ? s.LastCloneMbps : 0;
 			// Restore the last task only if the user opted in and the saved index is valid.
 			if (s.RememberLastTask && s.LastTask >= 0 && s.LastTask < ModeBox.Items.Count)
 				ModeBox.SelectedIndex = s.LastTask;

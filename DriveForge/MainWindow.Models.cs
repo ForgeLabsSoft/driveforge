@@ -188,6 +188,7 @@ public partial class MainWindow
 		public int LastTask { get; set; } = ModeExperimentalNtfsFullRootUsbClone;
 		public bool ShowDonatePrompt { get; set; } = true;
 		public int SuccessCount { get; set; }
+		public double LastCloneMbps { get; set; }
 		public double WinLeft { get; set; } = double.NaN;
 		public double WinTop { get; set; } = double.NaN;
 		public double WinWidth { get; set; } = double.NaN;

@@ -473,6 +473,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "Yedeklenecek sürücü",
 			["BackupSourceDesc"] = "Önce bir anlık görüntü alınır, böylece sürücü kullanımda kalabilir. Yalnızca NTFS sürücüleri listelenir.",
 			["BackupSourceThisWindows"] = "bu Windows",
+			["EstFromLastClone"] = ", bu bilgisayardaki son klonunuzun hızıyla ({0} MB/sn)",
+			["EstCloneCapped"] = ", tam bir klonun olağan hızıyla — yüz binlerce dosya kopyalanır, bu yüzden kısa bir hız testinin gösterdiğinden daha yavaştır",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

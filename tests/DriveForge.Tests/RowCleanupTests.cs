@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -1229,5 +1230,43 @@ public class BackupSourcePickerTests
 			foreach (string key in new[] { "BackupSourceTitle", "BackupSourceDesc", "BackupSourceThisWindows" })
 				Assert.Contains("[\"" + key + "\"]", t);
 		}
+	}
+}
+
+public class CloneTimeEstimateTests
+{
+	/// <summary>
+	/// The clone confirmation promised "about 12 minutes" for a clone that took 55: the speed test's 80 MB
+	/// burst was multiplied out over 123 GB of hundreds of thousands of files. A clone is therefore capped -
+	/// at the rate of the last clone this PC finished when there is one, else at a flat typical rate - and
+	/// the sentence says which. The rate is recorded only from a clean, uninterrupted, long-enough copy, and
+	/// read back only when plausible.
+	/// </summary>
+	[Fact]
+	public void ACloneEstimateIsCappedAtARealRateAndSaysWhere()
+	{
+		string code = SourceModel.Methods().Single(m => m.Name == "EstimateOperationTime").Method.ToString();
+		Assert.Contains("isClone", code);
+		Assert.Contains("_lastCloneMbps", code);
+		Assert.Contains("\"EstFromLastClone\"", code);
+		Assert.Contains("\"EstCloneCapped\"", code);
+
+		string root = System.IO.Path.Combine(Mw.RepoRoot, "DriveForge");
+		string raw = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "NtfsRawClone.cs"));
+		Assert.Contains("s.Errors == 0 && !stopRequested", raw);
+		Assert.Contains("_lastCloneMbps = rate", raw);
+		string settings = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "MainWindow.Settings.cs"));
+		Assert.Contains("LastCloneMbps = _lastCloneMbps", settings);
+		Assert.Contains("_lastCloneMbps = s.LastCloneMbps is >= 1 and <= 5000", settings);
+
+		string menu = System.IO.File.ReadAllText(System.IO.Path.Combine(root, "MainWindow.cs"));
+		Assert.Contains("EstimateOperationTime(disk, bytes, isClone)", menu);
+		foreach (var lang in System.IO.Directory.GetFiles(System.IO.Path.Combine(root, "Strings"), "UiStrings.*.cs"))
+		{
+			string t = System.IO.File.ReadAllText(lang);
+			Assert.Contains("[\"EstFromLastClone\"]", t);
+			Assert.Contains("[\"EstCloneCapped\"]", t);
+		}
+		Assert.Contains("{0}", System.IO.File.ReadAllText(System.IO.Path.Combine(root, "Strings", "UiStrings.en.cs")).Split("[\"EstFromLastClone\"]")[1].Split("\n")[0]);
 	}
 }

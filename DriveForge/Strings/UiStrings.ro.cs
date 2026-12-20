@@ -474,6 +474,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "Unitatea de salvat",
 			["BackupSourceDesc"] = "Se face mai întâi un instantaneu, deci unitatea poate rămâne în uz. Sunt afișate doar unitățile NTFS.",
 			["BackupSourceThisWindows"] = "acest Windows",
+			["EstFromLastClone"] = ", la viteza ultimei tale clone pe acest PC ({0} MB/s)",
+			["EstCloneCapped"] = ", la viteza obișnuită a unei clone complete — copiază sute de mii de fișiere, deci e mai lentă decât arată un test scurt de viteză",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

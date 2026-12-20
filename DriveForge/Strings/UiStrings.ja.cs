@@ -474,6 +474,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "バックアップするドライブ",
 			["BackupSourceDesc"] = "先にスナップショットを作成するため、ドライブは使用したままで構いません。NTFS ドライブのみ表示されます。",
 			["BackupSourceThisWindows"] = "この Windows",
+			["EstFromLastClone"] = "、このPCでの前回のクローンの速度（{0} MB/秒）で",
+			["EstCloneCapped"] = "、フルクローンの一般的な速度で — 数十万ファイルをコピーするため、短い速度テストの結果より遅くなります",
 			["ProgSizeData"] = "データ: {0} / {1} GiB",
 			["ProgSizeChecked"] = "確認済み: {0} / {1} GiB",
 			["StKitCreating"] = "診断キットを作成中...",

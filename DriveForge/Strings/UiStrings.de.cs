@@ -474,6 +474,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "Zu sicherndes Laufwerk",
 			["BackupSourceDesc"] = "Zuerst wird ein Schnappschuss erstellt, das Laufwerk kann also weiter benutzt werden. Es werden nur NTFS-Laufwerke angezeigt.",
 			["BackupSourceThisWindows"] = "dieses Windows",
+			["EstFromLastClone"] = ", mit der Geschwindigkeit Ihres letzten Klons auf diesem PC ({0} MB/s)",
+			["EstCloneCapped"] = ", mit der üblichen Geschwindigkeit eines vollständigen Klons — es werden Hunderttausende Dateien kopiert, daher ist es langsamer, als ein kurzer Geschwindigkeitstest vermuten lässt",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

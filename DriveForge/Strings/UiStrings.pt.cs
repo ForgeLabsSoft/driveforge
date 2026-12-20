@@ -474,6 +474,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "Unidade a copiar",
 			["BackupSourceDesc"] = "Primeiro é criado um instantâneo, por isso a unidade pode continuar em uso. Só são listadas unidades NTFS.",
 			["BackupSourceThisWindows"] = "este Windows",
+			["EstFromLastClone"] = ", à velocidade do seu último clone neste PC ({0} MB/s)",
+			["EstCloneCapped"] = ", à velocidade habitual de um clone completo — copia centenas de milhares de ficheiros, por isso é mais lento do que um teste de velocidade curto sugere",
 			["ProgSizeData"] = "dados: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificados: {0} de {1} GiB",
 			["StKitCreating"] = "A criar kit de diagnóstico...",

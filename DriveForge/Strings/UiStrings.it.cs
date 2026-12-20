@@ -474,6 +474,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "Unità da salvare",
 			["BackupSourceDesc"] = "Prima viene creata un'istantanea, quindi l'unità può restare in uso. Sono elencate solo le unità NTFS.",
 			["BackupSourceThisWindows"] = "questo Windows",
+			["EstFromLastClone"] = ", alla velocità della tua ultima clonazione su questo PC ({0} MB/s)",
+			["EstCloneCapped"] = ", alla velocità tipica di una clonazione completa — copia centinaia di migliaia di file, quindi è più lenta di quanto suggerisca un breve test di velocità",
 			["ProgSizeData"] = "dati: {0} di {1} GiB",
 			["ProgSizeChecked"] = "verificati: {0} di {1} GiB",
 			["StKitCreating"] = "Creazione del kit diagnostico...",

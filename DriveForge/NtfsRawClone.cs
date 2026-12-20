@@ -677,7 +677,16 @@ public partial class MainWindow
 
 	private async Task<RawCloneStats> RawNtfsWriteCloneAsync(char sourceLetter, char targetLetter, string targetRoot)
 	{
+		var copyClock = System.Diagnostics.Stopwatch.StartNew();
 		var s = await Task.Run(() => RawNtfsWriteClone(sourceLetter, targetRoot));
+		copyClock.Stop();
+		// Only a copy long enough to mean something, that wrote everything: a stopped or failing run is not
+		// a rate to promise the next one.
+		if (s.Errors == 0 && !stopRequested && s.Bytes >= (1L << 30) && copyClock.Elapsed.TotalSeconds >= 30)
+		{
+			double rate = s.Bytes / 1048576.0 / copyClock.Elapsed.TotalSeconds;
+			if (rate is >= 1 and <= 5000) { _lastCloneMbps = rate; SaveUserSettings(); }
+		}
 		Log($"Raw engine copy done: {s.Files:N0} files, {FormatBytes(s.Bytes)}, {s.Dirs:N0} dirs, " +
 			$"{s.Links:N0} hardlinks ({s.LinkCopies:N0} copies), {s.ReparseSet:N0} reparse, {s.CompressedViaApi:N0} compressed/WOF, {s.AdsCopied:N0} ADS, {s.EfsCopied:N0} EFS copied, {s.EfsSkipped:N0} EFS skipped, {s.Errors:N0} write errors" +
 			(s.RunShortfalls + s.ReadShortfalls > 0 ? $", {s.RunShortfalls + s.ReadShortfalls:N0} zero-filled gaps" : "") + (s.DiskFull > 0 ? ", DISK FULL" : "") + ".");

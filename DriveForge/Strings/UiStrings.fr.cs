@@ -474,6 +474,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "Lecteur à sauvegarder",
 			["BackupSourceDesc"] = "Un instantané est pris d'abord : le lecteur peut rester en service. Seuls les lecteurs NTFS sont listés.",
 			["BackupSourceThisWindows"] = "ce Windows",
+			["EstFromLastClone"] = ", à la vitesse de votre dernier clone sur ce PC ({0} Mo/s)",
+			["EstCloneCapped"] = ", à la vitesse habituelle d'un clone complet — il copie des centaines de milliers de fichiers, donc c'est plus lent qu'un court test de vitesse ne le laisse penser",
 			["ProgSizeData"] = "données : {0} sur {1} Gio",
 			["ProgSizeChecked"] = "vérifié : {0} sur {1} Gio",
 			["StKitCreating"] = "Création du kit de diagnostic...",

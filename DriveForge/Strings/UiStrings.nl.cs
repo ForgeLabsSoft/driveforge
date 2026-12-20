@@ -473,6 +473,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "Te back-uppen schijf",
 			["BackupSourceDesc"] = "Eerst wordt een momentopname gemaakt, dus de schijf kan in gebruik blijven. Alleen NTFS-schijven worden getoond.",
 			["BackupSourceThisWindows"] = "deze Windows",
+			["EstFromLastClone"] = ", met de snelheid van uw laatste kloon op deze pc ({0} MB/s)",
+			["EstCloneCapped"] = ", met de gebruikelijke snelheid van een volledige kloon — er worden honderdduizenden bestanden gekopieerd, dus het is langzamer dan een korte snelheidstest doet vermoeden",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

@@ -599,7 +599,14 @@ public partial class MainWindow : Window, IComponentConnector
 	// confidently as a measurement. The number stays; what is said about it now matches where it came
 	// from. (MbConfirmSummary's old "(depends on the drive)" went with this: it implied the drive had been
 	// consulted, when the uncertainty is whether the drive can keep it up.)
-	private string EstimateOperationTime(DiskItem disk, long bytes)
+	// A clone is not one long sequential write: it copies hundreds of thousands of files, so the speed test's
+	// 80 MB burst says little about it. Measured 2026-12-20 on a 123 GB clone to a USB SSD: the dialog
+	// promised 12 minutes (burst speed), the copy took 55. So a clone is capped: at the rate of the last
+	// clone this PC finished when there is one (_lastCloneMbps, recorded by RawNtfsWriteCloneAsync), else at
+	// the flat typical rate below.
+	private const double CloneTypicalMbps = 60;
+
+	private string EstimateOperationTime(DiskItem disk, long bytes, bool isClone = false)
 	{
 		double mbps = 0;
 		if (speedResults.TryGet(disk.Number, out SpeedResult? sr) && sr.SequentialWriteMb > 1)
@@ -610,7 +617,21 @@ public partial class MainWindow : Window, IComponentConnector
 		string howLong = minutes < 1 ? L("EstMinute")
 			: minutes < 90 ? string.Format(L("EstMinutes"), Math.Ceiling(minutes))
 			: string.Format(L("EstHours"), Math.Round(minutes / 60.0, 1));
-		return howLong + L(measured ? "EstFromBurst" : "EstNoTest");
+		string ending = L(measured ? "EstFromBurst" : "EstNoTest");
+		if (isClone)
+		{
+			bool haveLast = _lastCloneMbps > 1;
+			double ceiling = haveLast ? _lastCloneMbps : CloneTypicalMbps;
+			if (ceiling < mbps)
+			{
+				minutes = (bytes / 1024.0 / 1024.0) / ceiling / 60.0 * 1.25;
+				howLong = minutes < 1 ? L("EstMinute")
+					: minutes < 90 ? string.Format(L("EstMinutes"), Math.Ceiling(minutes))
+					: string.Format(L("EstHours"), Math.Round(minutes / 60.0, 1));
+				ending = haveLast ? string.Format(L("EstFromLastClone"), Math.Round(_lastCloneMbps)) : L("EstCloneCapped");
+			}
+		}
+		return howLong + ending;
 	}
 
 	// An option the person cannot SEE was not offered, so it must not be applied — and must not be announced
@@ -694,7 +715,7 @@ public partial class MainWindow : Window, IComponentConnector
 		string options = opts.Count > 0 ? string.Format(L("CoOptions"), string.Join(", ", opts)) : L("CoOptionsNone");
 		string slow = (NeedsStrongPerformanceWarning(disk) && ModeBox.SelectedIndex != ModeCloneInternal) ? L("CoSlowNote") : "";
 		string body = string.Format(L("MbConfirmSummary"), action, string.Format(L("DkRow"), disk.Number),
-			disk.FriendlyName, FormatBytes(disk.Size), contents, options, EstimateOperationTime(disk, bytes), slow);
+			disk.FriendlyName, FormatBytes(disk.Size), contents, options, EstimateOperationTime(disk, bytes, isClone), slow);
 
 		// Everything that personalises an image after it is written - the portable-Windows flags, the Windows 11
 		// requirement bypass, the local-account bypass, debloat, and the clone's whole registry preparation - is an

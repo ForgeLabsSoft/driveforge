@@ -149,6 +149,10 @@ public partial class MainWindow
 
 	private int _successCount;
 
+	// MB/s of the last clone this PC finished (bytes copied / seconds of the raw copy); 0 = none yet. It
+	// replaces the speed test's burst figure in the clone confirmation, see EstimateOperationTime.
+	private double _lastCloneMbps;
+
 	// One support offer per run is pending at a time, whichever flow armed it.
 	private bool _supportOfferArmed;
 

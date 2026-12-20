@@ -471,6 +471,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "Drive to back up",
 			["BackupSourceDesc"] = "A snapshot is taken first, so the drive can stay in use. Only NTFS drives are listed.",
 			["BackupSourceThisWindows"] = "this Windows",
+			["EstFromLastClone"] = ", at the speed of your last clone on this PC ({0} MB/s)",
+			["EstCloneCapped"] = ", at the typical speed of a full clone — it copies hundreds of thousands of files, so it is slower than a short speed test suggests",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

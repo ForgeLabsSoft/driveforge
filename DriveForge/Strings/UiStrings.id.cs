@@ -474,6 +474,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "Drive yang dicadangkan",
 			["BackupSourceDesc"] = "Snapshot dibuat lebih dulu, jadi drive tetap bisa dipakai. Hanya drive NTFS yang ditampilkan.",
 			["BackupSourceThisWindows"] = "Windows ini",
+			["EstFromLastClone"] = ", dengan kecepatan kloning terakhir Anda di PC ini ({0} MB/dtk)",
+			["EstCloneCapped"] = ", dengan kecepatan umum kloning penuh — ratusan ribu file disalin, jadi lebih lambat daripada yang ditunjukkan uji kecepatan singkat",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

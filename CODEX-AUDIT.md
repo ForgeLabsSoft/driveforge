@@ -555,3 +555,7 @@ gone; `RecoverImageButtonsAreVisibleTests` checks the five buttons, their handle
 The screen offers a "Drive to back up" list (fixed, ready NTFS volumes; this Windows first and by default). The
 snapshot, the used-bytes estimate, the image name and the blocked-file hint follow the chosen volume. A scheduled
 (unattended) run ignores the list and always saves this Windows. Run on a real second volume (a 5 GB NTFS test volume on Disk 2): 7 files, wimlib verify passed, extracted files identical by SHA-256.
+
+## Clone confirmation: the time estimate is capped at a real clone rate
+
+Measured 2026-12-20 on a real Fast Clone (123.2 GB, 283,343 files) to a USB SSD: the confirmation dialog said "about 12 minutes" (the speed test's 80 MB burst rate multiplied over the whole clone); the copy took 55 minutes and the content verification 7 more (1h02 in all). A clone is not one sequential write, so `EstimateOperationTime` now caps a clone at the rate of the last clone this PC finished (`_lastCloneMbps`, saved in `settings.json` as `LastCloneMbps`, recorded by `RawNtfsWriteCloneAsync` only from an uninterrupted, error-free copy of at least 1 GB and 30 s, and read back only between 1 and 5000 MB/s), else at a flat 60 MB/s. The sentence says which ("at the speed of your last clone on this PC (N MB/s)" or "at the typical speed of a full clone ..."). Restores and other non-clone flows are unchanged. Test: `CloneTimeEstimateTests`.

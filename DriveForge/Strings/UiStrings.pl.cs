@@ -474,6 +474,8 @@ public partial class MainWindow
 			["BackupSourceTitle"] = "Dysk do zapisania",
 			["BackupSourceDesc"] = "Najpierw powstaje migawka, więc dysk może pozostać w użyciu. Wyświetlane są tylko dyski NTFS.",
 			["BackupSourceThisWindows"] = "ten Windows",
+			["EstFromLastClone"] = ", z prędkością ostatniego klonowania na tym komputerze ({0} MB/s)",
+			["EstCloneCapped"] = ", z typową prędkością pełnego klonowania — kopiuje setki tysięcy plików, więc jest wolniejsze, niż sugeruje krótki test prędkości",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",
