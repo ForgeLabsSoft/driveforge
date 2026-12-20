@@ -464,6 +464,8 @@ public partial class MainWindow
 			["ErrWipeTail"] = "The wipe could not write the last {0} of the disk, so it did not reach the end. The drive may have a failing area there: do not treat it as erased. ({1})",
 			["MbEjectNone"] = "Nothing was ejected: this disk has no volume with a drive letter, or Windows refused. Use the Safely Remove Hardware icon before unplugging it.",
 			["ErrWimInfoUnreadable"] = "DriveForge could not read the restore points or the size of this backup, so it will not erase the drive on a guess. Nothing was changed. Check the backup file and try again.",
+			["SecureDelStreamFailed"] = "The file was deleted, but one or more hidden data streams attached to it could not be overwritten first, so their content may still be recoverable.",
+			["SecureDelReplaced"] = "The file was replaced by another one while it was being erased, so DriveForge stopped and left it alone.",
 			["ProgSizeData"] = "data: {0} of {1} GiB",
 			["ProgSizeChecked"] = "checked: {0} of {1} GiB",
 			["ErrCloneThisPc"] = "[[StartClone]] failed",

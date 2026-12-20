@@ -1055,3 +1055,54 @@ public sealed class ImageStagingRealTests
 		finally { Directory.Delete(dir, true); }
 	}
 }
+
+public sealed class SecureDeleteRealTests
+{
+	private static readonly System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static;
+
+	[Fact]
+	public void AFileReplacedAfterTheConfirmationIsLeftAloneAndTheSameFileIsOverwrittenAndRemoved()
+	{
+		string dir = Path.Combine(Path.GetTempPath(), "df-sd-" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(dir);
+		try
+		{
+			var key = typeof(MainWindow).GetMethod("PhysicalFileKey", Any)!;
+			var del = typeof(MainWindow).GetMethod("SecureDeleteFile", Any)!;
+			string path = Path.Combine(dir, "secret.bin");
+
+			File.WriteAllBytes(path, new byte[4096]);
+			string confirmed = (string)key.Invoke(null, new object[] { path })!;
+			Assert.NotEqual("", confirmed);
+			File.Delete(path);
+			File.WriteAllText(path, "somebody else's file");           // another file takes the name while the dialog is open
+			var ex = Assert.Throws<System.Reflection.TargetInvocationException>(() => del.Invoke(null, new object[] { path, true, confirmed }));
+			Assert.Contains("replaced", ex.InnerException!.Message, StringComparison.OrdinalIgnoreCase);
+			Assert.Equal("somebody else's file", File.ReadAllText(path));   // not overwritten, not deleted
+
+			string now = (string)key.Invoke(null, new object[] { path })!;
+			del.Invoke(null, new object[] { path, true, now });          // the file the person chose: overwritten and gone
+			Assert.False(File.Exists(path));
+			Assert.Empty(Directory.GetFiles(dir));                        // and no renamed copy left under a random name
+		}
+		finally { Directory.Delete(dir, true); }
+	}
+}
+
+public sealed class SecureDeleteShapeTests
+{
+	private static string Src(string f) => File.ReadAllText(Path.Combine(Mw.RepoRoot, "DriveForge", f)).Replace("\r\n", "\n");
+
+	[Fact]
+	public void TheShredderAndTheFreeSpaceWipeAskWhichFileOrVolumeItIsAfterTheConfirmation()
+	{
+		string s = Src("MainWindow.SecureErase.cs");
+		Assert.Contains("string fileKey = PhysicalFileKey(path);", s);
+		Assert.Contains("if (fileKey.Length > 0 && PhysicalFileKey(path) != fileKey) return false;", s);
+		Assert.Contains("IsReparseDirectory(parentDir)) return false;", s);
+		Assert.Contains("if ((await PartitionIdentityAsync(letter))?.Disk != disk.Number)", s);
+		string c = Src("MainWindow.Clean.cs");
+		Assert.Contains("catch { adsFailed++; }", c);
+		Assert.Contains("catch { if (target != path) { try { File.Move(target, path); } catch { } } throw; }", c);
+	}
+}

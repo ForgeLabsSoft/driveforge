@@ -467,6 +467,8 @@ public partial class MainWindow
 			["ErrWipeTail"] = "Ștergerea nu a putut scrie ultimii {0} de pe disc, deci nu a ajuns la capăt. Unitatea poate avea acolo o zonă defectă: nu o considera ștearsă. ({1})",
 			["MbEjectNone"] = "Nu s-a scos nimic: discul nu are niciun volum cu literă de unitate sau Windows a refuzat. Folosește pictograma Safely Remove Hardware înainte să-l deconectezi.",
 			["ErrWimInfoUnreadable"] = "DriveForge nu a putut citi punctele de restaurare sau dimensiunea acestei copii de siguranță, așa că nu va șterge unitatea la întâmplare. Nu s-a modificat nimic. Verifică fișierul copiei și încearcă din nou.",
+			["SecureDelStreamFailed"] = "Fișierul a fost șters, dar unul sau mai multe fluxuri de date ascunse nu au putut fi suprascrise înainte, deci conținutul lor ar mai putea fi recuperabil.",
+			["SecureDelReplaced"] = "Fișierul a fost înlocuit cu altul în timp ce era șters, așa că DriveForge s-a oprit și nu l-a atins.",
 			["ProgSizeData"] = "date: {0} din {1} GiB",
 			["ProgSizeChecked"] = "verificat: {0} din {1} GiB",
 			["StKitCreating"] = "Se creează kitul de diagnosticare...",

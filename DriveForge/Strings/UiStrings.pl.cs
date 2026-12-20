@@ -467,6 +467,8 @@ public partial class MainWindow
 			["ErrWipeTail"] = "Czyszczenie nie mogło zapisać ostatnich {0} dysku, więc nie dotarło do końca. Może tam być uszkodzony obszar: nie uznawaj dysku za wyczyszczony. ({1})",
 			["MbEjectNone"] = "Nic nie zostało wysunięte: dysk nie ma woluminu z literą dysku albo system Windows odmówił. Użyj ikony Bezpieczne usuwanie sprzętu przed odłączeniem.",
 			["ErrWimInfoUnreadable"] = "DriveForge nie mógł odczytać punktów przywracania ani rozmiaru tej kopii zapasowej, więc nie wyczyści dysku na ślepo. Nic nie zostało zmienione. Sprawdź plik kopii zapasowej i spróbuj ponownie.",
+			["SecureDelStreamFailed"] = "Plik został usunięty, ale jednego lub więcej ukrytych strumieni danych nie udało się wcześniej nadpisać, więc ich zawartość może nadal dać się odzyskać.",
+			["SecureDelReplaced"] = "Plik został zastąpiony innym podczas wymazywania, więc DriveForge zatrzymał się i nie dotknął go.",
 			["ProgSizeData"] = "dane: {0} z {1} GiB",
 			["ProgSizeChecked"] = "sprawdzono: {0} z {1} GiB",
 			["StKitCreating"] = "Tworzenie zestawu diagnostycznego...",

@@ -297,6 +297,9 @@ public partial class MainWindow
 		// A file with a second name is the same data under another folder: overwriting it here empties the one
 		// the user did not select. Counted as a failure, so the summary does not call it shredded.
 		if (HardLinkCount(path) > 1) throw new IOException(path);
+		// The folder above may have been swapped for a junction since the walk listed this file, which would carry the passes to the junction's target.
+		if (Path.GetDirectoryName(path) is { Length: > 0 } parentDir && IsReparseDirectory(parentDir)) return false;
+		string fileKey = PhysicalFileKey(path);   // which file this is now: the same one has to be the one renamed and deleted below
 		try { File.SetAttributes(path, FileAttributes.Normal); } catch { }
 		int[] passes = fills.Length == 0 ? new[] { 0 } : fills;
 		// Overwrite the default $DATA stream AND every alternate data stream (ADS). An ADS (file:stream) keeps its data
@@ -313,6 +316,7 @@ public partial class MainWindow
 		// Stop pressed mid-shred: the file is only partially overwritten — deleting it now would lose it AND leave
 		// its remaining data recoverable. Keep it; the user was told it was not shredded.
 		if (stopRequested) return false;   // interrupted mid-shred: the (partial) file is deliberately kept — do NOT count it as shredded
+		if (fileKey.Length > 0 && PhysicalFileKey(path) != fileKey) return false;   // the name now belongs to another file: it is not ours to rename or delete
 		string masked = Path.Combine(Path.GetDirectoryName(path) ?? "", Guid.NewGuid().ToString("N"));
 		bool renamed = false;
 		try
@@ -676,6 +680,10 @@ public partial class MainWindow
 			+ "\n\n" + L(disk.IsSystem ? "WipeVssWarn" : "WipeVssWarnAny");
 		if (MessageBox.Show(confirmBody, L("MbWipeFreeTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel) != MessageBoxResult.OK)
 			return;
+
+		// The letter was read before the menu and the confirmation. Fill files are written to whatever volume holds it NOW, with a size worked out for this one.
+		if (!await VerifyTargetDiskUnchangedAsync(disk)) return;
+		if ((await PartitionIdentityAsync(letter))?.Disk != disk.Number) { MessageBox.Show(L("MbDiskChanged"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 
 		bool failed = false;
 		try

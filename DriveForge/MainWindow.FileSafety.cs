@@ -14,6 +14,12 @@ public partial class MainWindow
 	/// empties the other, which sits in a folder nobody selected. 1 when Windows will not say - the overwrite
 	/// itself would then fail on the same file.
 	/// </summary>
+	/// <summary>The identity of the file behind an open handle (volume and file index), in the form <see cref="PhysicalFileKey"/> gives for a path.</summary>
+	private static string PhysicalFileKeyOfHandle(Microsoft.Win32.SafeHandles.SafeFileHandle h)
+	{
+		return GetFileInformationByHandle(h, out var inf) ? inf.dwVolumeSerialNumber.ToString("X8") + ":" + inf.nFileIndexHigh.ToString("X8") + inf.nFileIndexLow.ToString("X8") : "";
+	}
+
 	private static int HardLinkCount(string path)
 	{
 		try

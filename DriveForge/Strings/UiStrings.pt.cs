@@ -467,6 +467,8 @@ public partial class MainWindow
 			["ErrWipeTail"] = "A limpeza não conseguiu gravar os últimos {0} do disco, então não chegou ao fim. Pode haver uma área com defeito: não o considere apagado. ({1})",
 			["MbEjectNone"] = "Nada foi ejetado: este disco não tem volume com letra de unidade, ou o Windows recusou. Use o ícone Remover Hardware com Segurança antes de desconectá-lo.",
 			["ErrWimInfoUnreadable"] = "O DriveForge não conseguiu ler os pontos de restauro nem o tamanho desta cópia de segurança, por isso não apagará a unidade às cegas. Nada foi alterado. Verifique o ficheiro da cópia e tente novamente.",
+			["SecureDelStreamFailed"] = "O ficheiro foi eliminado, mas um ou mais fluxos de dados ocultos não puderam ser substituídos antes, pelo que o seu conteúdo ainda pode ser recuperável.",
+			["SecureDelReplaced"] = "O ficheiro foi substituído por outro enquanto era apagado, por isso o DriveForge parou e não lhe tocou.",
 			["ProgSizeData"] = "dados: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificados: {0} de {1} GiB",
 			["StKitCreating"] = "A criar kit de diagnóstico...",

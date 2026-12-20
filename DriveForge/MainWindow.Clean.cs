@@ -845,6 +845,7 @@ public partial class MainWindow
 			return;
 		}
 		var media = MediaForPath(path);
+		string expectedKey = PhysicalFileKey(path);   // which file this is, as the person saw it: the worker opens the path later and must find the same one
 		// An in-place overwrite is only meaningful on a spinning disk AND on a file whose clusters it can actually
 		// reach — a compressed/sparse/EFS file gets re-allocated on write, leaving the original clusters intact.
 		bool noReach = OverwriteCannotReachClusters(path);
@@ -857,7 +858,7 @@ public partial class MainWindow
 		{
 			if (CleanStatusText != null) CleanStatusText.Text = L("SecureDelWorking");
 			bool overwrite = media == WipeMedia.Hdd && !noReach;
-			await Task.Run(() => SecureDeleteFile(path, overwrite));
+			await Task.Run(() => SecureDeleteFile(path, overwrite, expectedKey));
 			// With no overwrite this was an ordinary delete, and calling it a secure one is the claim the
 			// dialog above had just declined to make. That dialog is read before deciding; this line is what
 			// the person is left looking at.
@@ -867,8 +868,9 @@ public partial class MainWindow
 		finally { _cleanBusy = false; SetBusy(busy: false); }
 	}
 
-	private static void SecureDeleteFile(string path, bool overwrite)
+	private static void SecureDeleteFile(string path, bool overwrite, string expectedKey = "")
 	{
+		int adsFailed = 0;
 		if (overwrite && File.Exists(path))
 		{
 			// Overwrite the file's bytes in place before deleting (HDD). Do NOT swallow failures here: if the overwrite
@@ -883,6 +885,8 @@ public partial class MainWindow
 			byte[] buf = new byte[1 << 20];
 			using (var fs = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.None))
 			{
+				// The name may have been given to another file since the confirmation; overwriting that one would destroy something nobody chose.
+				if (expectedKey.Length > 0 && PhysicalFileKeyOfHandle(fs.SafeFileHandle) != expectedKey) throw new UserFacingException(L("SecureDelReplaced"));
 				long rem = len;
 				while (rem > 0) { int chunk = (int)Math.Min(buf.Length, rem); fs.Write(buf, 0, chunk); rem -= chunk; }
 				fs.Flush(flushToDisk: true);
@@ -905,8 +909,10 @@ public partial class MainWindow
 					while (arem > 0) { int chunk = (int)Math.Min(buf.Length, arem); afs.Write(buf, 0, chunk); arem -= chunk; }
 					afs.Flush(flushToDisk: true);
 				}
-				catch { }
+				catch { adsFailed++; }   // said at the end: the file is gone, but a stream of it may not be
 			}
+			// The bytes are overwritten; the NAME is about to be changed and deleted, so it has to be the same file still.
+			if (expectedKey.Length > 0 && PhysicalFileKey(path) != expectedKey) throw new UserFacingException(L("SecureDelReplaced"));
 		}
 		try { File.SetAttributes(path, FileAttributes.Normal); } catch { }
 		// Rename to a random name BEFORE deleting, as the folder shredder does: the file NAME lives in the
@@ -924,7 +930,10 @@ public partial class MainWindow
 			target = masked;
 		}
 		catch { }
-		File.Delete(target);
+		// A delete that fails after the rename would leave the overwritten file under a random name nobody was told: put its own name back.
+		try { File.Delete(target); }
+		catch { if (target != path) { try { File.Move(target, path); } catch { } } throw; }
+		if (adsFailed > 0) throw new UserFacingException(L("SecureDelStreamFailed"));
 	}
 
 }

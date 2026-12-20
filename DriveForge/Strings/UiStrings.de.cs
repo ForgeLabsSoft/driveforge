@@ -467,6 +467,8 @@ public partial class MainWindow
 			["ErrWipeTail"] = "Beim Löschen konnten die letzten {0} des Datenträgers nicht geschrieben werden, der Vorgang erreichte also nicht das Ende. Dort kann ein defekter Bereich liegen: Nicht als gelöscht betrachten. ({1})",
 			["MbEjectNone"] = "Es wurde nichts ausgeworfen: Der Datenträger hat kein Volume mit Laufwerkbuchstaben, oder Windows hat abgelehnt. Nutze vor dem Abziehen das Symbol „Hardware sicher entfernen“.",
 			["ErrWimInfoUnreadable"] = "DriveForge konnte die Wiederherstellungspunkte oder die Größe dieser Sicherung nicht lesen und löscht das Laufwerk deshalb nicht auf Verdacht. Es wurde nichts geändert. Prüfen Sie die Sicherungsdatei und versuchen Sie es erneut.",
+			["SecureDelStreamFailed"] = "Die Datei wurde gelöscht, aber ein oder mehrere versteckte Datenströme konnten vorher nicht überschrieben werden; ihr Inhalt lässt sich daher möglicherweise noch wiederherstellen.",
+			["SecureDelReplaced"] = "Die Datei wurde während des Löschens durch eine andere ersetzt. DriveForge hat angehalten und sie nicht angerührt.",
 			["ProgSizeData"] = "Daten: {0} von {1} GiB",
 			["ProgSizeChecked"] = "geprüft: {0} von {1} GiB",
 			["StKitCreating"] = "Diagnosekit wird erstellt...",

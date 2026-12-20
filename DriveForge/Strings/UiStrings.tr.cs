@@ -466,6 +466,8 @@ public partial class MainWindow
 			["ErrWipeTail"] = "Silme, diskin son {0} kısmını yazamadı ve sona ulaşmadı. Orada arızalı bir alan olabilir: silinmiş saymayın. ({1})",
 			["MbEjectNone"] = "Hiçbir şey çıkarılmadı: bu diskte sürücü harfi olan bir birim yok ya da Windows reddetti. Çıkarmadan önce Donanımı Güvenle Kaldır simgesini kullan.",
 			["ErrWimInfoUnreadable"] = "DriveForge bu yedeğin geri yükleme noktalarını veya boyutunu okuyamadı, bu yüzden sürücüyü tahminle silmeyecek. Hiçbir şey değiştirilmedi. Yedek dosyasını kontrol edip yeniden deneyin.",
+			["SecureDelStreamFailed"] = "Dosya silindi, ancak ona bağlı bir veya daha fazla gizli veri akışı önceden üzerine yazılamadı; içerikleri hâlâ kurtarılabilir olabilir.",
+			["SecureDelReplaced"] = "Dosya silinirken başka bir dosyayla değiştirildi; DriveForge durdu ve ona dokunmadı.",
 			["ProgSizeData"] = "veri: {0} / {1} GiB",
 			["ProgSizeChecked"] = "doğrulanan: {0} / {1} GiB",
 			["StKitCreating"] = "Tanılama kiti oluşturuluyor...",

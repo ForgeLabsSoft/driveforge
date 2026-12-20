@@ -487,3 +487,28 @@ Left, with reasons:
 | b02 #15 | Two scans can enter while the first is still looking up the volume's identity (a quick scan, then the Recycle Bin button) | Open: the Recycle Bin button is not disabled by the other scans and is re-enabled only by its own; changing that needs care in all three flows |
 | b02 #4, #6, b04 #6, #12 | Cleanup deleting a file another process created at the same path; source re-opened after the destination dialog; shell delete resolving names again; Undo restoring a different file with the same size | Open: each needs a held handle or file identity across the step |
 | b04 #7, #8 | Clean categories (history, browser, recent) act on the elevated user's profile when that is not the person at the keyboard | Open: needs the interactive user's profile resolved for the file categories as it already is for the registry ones |
+
+### Round 7, group "secure deletion"
+
+Fixed (this commit):
+
+| Report | Finding | State |
+|---|---|---|
+| b04 #3 | The single-file secure delete overwrites whatever file holds the name when it runs, not the one the person confirmed | Fixed: the file's identity is read before the confirmation; the worker refuses a file that is not that one (message in 17 languages). A real test replaces the file and checks it is left alone |
+| b04 #4 | After the overwrite the name can belong to another file, which is then renamed and deleted | Fixed: the identity is checked again before the rename |
+| b04 #10 | A hidden stream that could not be overwritten is swallowed and the run reports success | Fixed: after the file is gone the person is told its hidden streams may still be recoverable (17 languages) |
+| b04 #11 | A delete that fails after the rename leaves the overwritten file under a random name nobody was told | Fixed: its own name is put back and the error reported |
+| b06 #5 | The folder shredder renames and deletes a file that replaced the one it overwrote | Fixed: same identity check before the rename; the replacement is left alone and not counted |
+| b06 #3 | A folder above a listed file swapped for a junction after the walk | Fixed for the immediate folder: refused; the file itself and every level above are not re-walked |
+| b06 #4 | The free-space wipe trusts the drive letter through the confirmation | Fixed: the disk's identity and the letter's volume are checked again before the first fill file |
+| b06 #12 | Folders the account may not list are skipped without a word by the folder shredder | Already fixed (reported as unreadable) |
+
+Not run on a hard disk: the single-file path was exercised by a real test on an ordinary file in the temp folder (the overwrite runs for any file when asked to); an HDD-only free-space wipe and a stream that refuses a write were not.
+
+Left, with reasons:
+
+| Report | Finding | State |
+|---|---|---|
+| b06 #11 | The zero-fill wipe on a folder with inherited compression can allocate far less than it claims | Open |
+| b06 #16 | Two instances share one wipe-active marker | Open |
+| b06 #3 (deeper levels) | A junction swapped in higher than the immediate folder | Open: needs a held handle on the root |

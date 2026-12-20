@@ -467,6 +467,8 @@ public partial class MainWindow
 			["ErrWipeTail"] = "Penghapusan tidak dapat menulis {0} terakhir dari disk sehingga tidak sampai ke akhir. Mungkin ada area rusak di sana: jangan anggap sudah terhapus. ({1})",
 			["MbEjectNone"] = "Tidak ada yang dikeluarkan: disk ini tidak punya volume dengan huruf drive, atau Windows menolak. Gunakan ikon Safely Remove Hardware sebelum mencabutnya.",
 			["ErrWimInfoUnreadable"] = "DriveForge tidak dapat membaca titik pemulihan atau ukuran cadangan ini, jadi tidak akan menghapus drive berdasarkan tebakan. Tidak ada yang diubah. Periksa file cadangan lalu coba lagi.",
+			["SecureDelStreamFailed"] = "File telah dihapus, tetapi satu atau beberapa aliran data tersembunyi tidak dapat ditimpa lebih dulu, sehingga isinya mungkin masih dapat dipulihkan.",
+			["SecureDelReplaced"] = "File diganti dengan file lain saat sedang dihapus, jadi DriveForge berhenti dan tidak menyentuhnya.",
 			["ProgSizeData"] = "data: {0} dari {1} GiB",
 			["ProgSizeChecked"] = "diperiksa: {0} dari {1} GiB",
 			["StKitCreating"] = "Membuat kit diagnostik...",

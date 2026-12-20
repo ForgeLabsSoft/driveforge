@@ -467,6 +467,8 @@ public partial class MainWindow
 			["ErrWipeTail"] = "El borrado no pudo escribir los últimos {0} del disco, así que no llegó al final. Puede haber una zona defectuosa: no lo consideres borrado. ({1})",
 			["MbEjectNone"] = "No se expulsó nada: el disco no tiene ningún volumen con letra de unidad o Windows lo rechazó. Usa el icono Quitar hardware de forma segura antes de desconectarlo.",
 			["ErrWimInfoUnreadable"] = "DriveForge no pudo leer los puntos de restauración ni el tamaño de esta copia de seguridad, así que no borrará la unidad a ciegas. No se cambió nada. Compruebe el archivo de la copia e inténtelo de nuevo.",
+			["SecureDelStreamFailed"] = "El archivo se eliminó, pero uno o más flujos de datos ocultos no pudieron sobrescribirse antes, por lo que su contenido aún podría recuperarse.",
+			["SecureDelReplaced"] = "Otro archivo reemplazó al original mientras se borraba, así que DriveForge se detuvo y no lo tocó.",
 			["ProgSizeData"] = "datos: {0} de {1} GiB",
 			["ProgSizeChecked"] = "verificado: {0} de {1} GiB",
 			["StKitCreating"] = "Creando el kit de diagnóstico...",

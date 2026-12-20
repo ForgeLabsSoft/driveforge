@@ -466,6 +466,8 @@ public partial class MainWindow
 			["ErrWipeTail"] = "Het wissen kon de laatste {0} van de schijf niet schrijven en bereikte het einde dus niet. Daar kan een defect gebied zijn: beschouw hem niet als gewist. ({1})",
 			["MbEjectNone"] = "Er is niets uitgeworpen: deze schijf heeft geen volume met een stationsletter, of Windows weigerde. Gebruik het pictogram Hardware veilig verwijderen voordat je hem loskoppelt.",
 			["ErrWimInfoUnreadable"] = "DriveForge kon de herstelpunten of de grootte van deze back-up niet lezen en wist de schijf daarom niet op goed geluk. Er is niets gewijzigd. Controleer het back-upbestand en probeer het opnieuw.",
+			["SecureDelStreamFailed"] = "Het bestand is verwijderd, maar een of meer verborgen gegevensstromen konden niet eerst worden overschreven; hun inhoud is mogelijk nog te herstellen.",
+			["SecureDelReplaced"] = "Het bestand werd tijdens het wissen door een ander bestand vervangen; DriveForge is gestopt en heeft het met rust gelaten.",
 			["ProgSizeData"] = "gegevens: {0} van {1} GiB",
 			["ProgSizeChecked"] = "gecontroleerd: {0} van {1} GiB",
 			["StKitCreating"] = "Diagnosekit maken...",

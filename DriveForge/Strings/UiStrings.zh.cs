@@ -467,6 +467,8 @@ public partial class MainWindow
 			["ErrWipeTail"] = "擦除无法写入磁盘最后的 {0}，因此没有到达末尾。那里可能有故障区域：请勿视为已擦除。({1})",
 			["MbEjectNone"] = "未弹出任何内容：此磁盘没有带盘符的卷，或 Windows 拒绝了。拔出前请使用“安全删除硬件”图标。",
 			["ErrWimInfoUnreadable"] = "DriveForge 无法读取此备份的还原点或大小，因此不会凭猜测擦除驱动器。未更改任何内容。请检查备份文件后重试。",
+			["SecureDelStreamFailed"] = "文件已删除，但附加在其上的一个或多个隐藏数据流事先未能被覆盖，其内容可能仍可恢复。",
+			["SecureDelReplaced"] = "文件在擦除过程中被另一个文件替换，DriveForge 已停止并未触碰它。",
 			["ProgSizeData"] = "数据：{0} / {1} GiB",
 			["ProgSizeChecked"] = "已校验：{0} / {1} GiB",
 			["StKitCreating"] = "正在创建诊断工具包...",
