@@ -214,6 +214,22 @@ public sealed class WindowsSetupUsbInvariantTests
 	}
 
 	[Fact]
+	public void Every_sidebar_button_is_reset_and_highlighted_by_HighlightNav()
+	{
+		// The ghost style gives every button a blue border; only HighlightNav makes the inactive ones transparent. A button that is
+		// missing from its list keeps that border for ever and never shows as selected.
+		string xaml = File.ReadAllText(Path.Combine(Mw.RepoRoot, "MainWindow.xaml"));
+		// A button that sets its own transparent border (the file-extraction shortcut) is not part of the highlighted list.
+		var buttons = Regex.Matches(xaml, @"<Button Name=""(Nav\w+)""[^>]*>").Where(m => !m.Value.Contains("BorderBrush=\"Transparent\"")).Select(m => m.Groups[1].Value).ToList();
+		Assert.NotEmpty(buttons);
+		string src = Main;
+		int at = src.IndexOf("private void HighlightNav(", StringComparison.Ordinal);
+		int open = src.IndexOf("new[] {", at, StringComparison.Ordinal);
+		string list = src.Substring(open, src.IndexOf("};", open, StringComparison.Ordinal) - open);
+		foreach (string b in buttons) Assert.True(Regex.IsMatch(list, @"\b" + b + @"\b"), b + " is not in HighlightNav's list");
+	}
+
+	[Fact]
 	public void The_copy_progress_sets_its_own_band_so_the_bar_cannot_jump_to_82()
 		=> Assert.Contains("_progressBand = (barFrom, barTo);", Read("MainWindow.WindowsSetupUsb.Copy.cs"));
 

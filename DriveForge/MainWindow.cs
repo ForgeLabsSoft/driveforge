@@ -1331,7 +1331,7 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private void HighlightNav(System.Windows.Controls.Button active)
 	{
-		var all = new[] { NavCreate, NavClonePortable, NavCloneInternal, NavExportVhdx, NavBackup, NavRestore, NavLinux, NavDownloadIso, NavMultiBoot, NavTools, NavRecover, NavClean };
+		var all = new[] { NavWindowsSetup, NavCreate, NavClonePortable, NavCloneInternal, NavExportVhdx, NavBackup, NavRestore, NavLinux, NavDownloadIso, NavMultiBoot, NavTools, NavRecover, NavClean };
 		var accent = (System.Windows.Media.Brush)FindResource("BlueBrush");
 		foreach (var b in all)
 		{
