@@ -61,15 +61,35 @@ public class WindowsSetupUsbAnswerFileTests
 	[InlineData("")]
 	[InlineData("a\\b")]
 	[InlineData("who@home")]
+	[InlineData("100%")]
+	[InlineData("none")]
+	[InlineData("NONE")]
 	[InlineData(" lead")]
 	[InlineData("trail.")]
+	[InlineData("tab\there")]
+	[InlineData("vt\u000bchar")]
 	[InlineData("123456789012345678901")]
-	public void An_invalid_account_name_creates_no_account_but_still_hides_the_online_screens(string name)
+	public void An_invalid_account_name_is_refused_and_never_gives_a_half_done_account_bypass(string name)
 	{
 		Assert.False(SetupAnswerFile.IsValidAccountName(name));
-		string xml = Build(acct: true, name: name);
-		Assert.DoesNotContain("<LocalAccount ", xml);
-		Assert.Contains("HideOnlineAccountScreens", xml);
+		Assert.Throws<ArgumentException>(() => SetupAnswerFile.Build(SetupCpu.X64, false, true, name, false));
+	}
+
+	[Theory]
+	[InlineData("User")]
+	[InlineData("Paul")]
+	[InlineData("Ana-Maria")]
+	[InlineData("admin_2")]
+	public void Ordinary_account_names_are_accepted(string name)
+	{
+		Assert.True(SetupAnswerFile.IsValidAccountName(name));
+	}
+
+	[Fact]
+	public void An_account_name_is_only_needed_when_the_account_bypass_is_ticked()
+	{
+		Assert.NotNull(SetupAnswerFile.Build(SetupCpu.X64, true, false, "", false));
+		Assert.NotNull(SetupAnswerFile.Build(SetupCpu.X64, false, false, "", true));
 	}
 
 	[Fact]

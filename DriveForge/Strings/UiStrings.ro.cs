@@ -1052,6 +1052,7 @@ public partial class MainWindow
 			["SetupStgAnswer"] = "Adaug fișierul de răspuns...",
 			["SetupErrAnswerWrite"] = "Fișierul de răspuns nu a putut fi scris corect pe stick, deci stickul nu a fost făcut utilizabil. Încearcă din nou.",
 			["LocAcctIntroNoPw"] = "Creează un cont local pentru noul Windows, ca prima pornire să nu ceară cont Microsoft. Contul nu are parolă: setează una din Setări după prima autentificare.",
+			["SetupErrAnswerName"] = "Numele contului nu e valid pentru Windows (1–20 de caractere, fără niciunul dintre \\ / : ; | = , + * ? < > @ % [ ] și ghilimele, fără punct la final și nu NONE). Alege alt nume. Nu s-a schimbat nimic.",
 		},
 	};
 }

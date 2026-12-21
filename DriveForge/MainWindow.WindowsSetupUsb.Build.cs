@@ -265,6 +265,9 @@ public partial class MainWindow
 			PromptLocalAccount(askPassword: false);
 			name = localAccountName;
 			localAccountName = ""; localAccountPassword = "";   // never left over for another task
+			if (name.Length == 0) return false;   // the dialog was closed: the run is cancelled, nothing was changed
+			if (!SetupAnswerFile.IsValidAccountName(name))
+			{ MessageBox.Show(L("SetupErrAnswerName"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
 		}
 		run.AnswerFile = SetupAnswerFile.Build(s.Cpu, bypass, account, name, privacy);
 		return true;
@@ -275,11 +278,13 @@ public partial class MainWindow
 	{
 		SetStage(L("SetupStgAnswer"), 73.0);
 		await RequireVolumeStillTargetAsync(run);
+		if (stopRequested) throw new StoppedException(L("SetupStopped"));   // a Stop pressed during the identity check must still win
 		string path = Path.Combine(run.VolumeRoot, SetupAnswerFile.FileName);
 		var utf8 = new System.Text.UTF8Encoding(false);
 		await File.WriteAllTextAsync(path, run.AnswerFile!, utf8);
 		await FlushVolumesAsync(run.Letter);
 		string back = await File.ReadAllTextAsync(path, utf8);
+		if (stopRequested) throw new StoppedException(L("SetupStopped"));
 		if (!string.Equals(back, run.AnswerFile, StringComparison.Ordinal)) throw new UserFacingException(L("SetupErrAnswerWrite"));
 	}
 
@@ -302,6 +307,7 @@ public partial class MainWindow
 			TryDeleteDirectory(Path.Combine(run.VolumeRoot, "efi"));
 			TryDeleteFile(Path.Combine(run.VolumeRoot, "bootmgr"));
 			TryDeleteFile(Path.Combine(run.VolumeRoot, "bootmgr.efi"));
+			TryDeleteFile(Path.Combine(run.VolumeRoot, SetupAnswerFile.FileName));   // Setup reads an answer file from ANY removable drive, startable or not
 			await RequireSameDiskAsync(run.Disk);
 			await RunDiskpartAsync("select disk " + run.Disk.Number + "\r\nselect partition 1\r\ninactive\r\nexit\r\n");
 		}

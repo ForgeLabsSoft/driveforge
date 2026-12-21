@@ -261,6 +261,8 @@ public sealed class WindowsSetupUsbInvariantTests
 		int ver = src.IndexOf("SetupAnswerFile.AppliesTo(", StringComparison.Ordinal);
 		int exists = src.IndexOf("SetupErrAnswerExists", StringComparison.Ordinal);
 		int prompt = src.IndexOf("PromptLocalAccount(askPassword: false)", StringComparison.Ordinal);
+		Assert.Contains("if (name.Length == 0) return false;", src);
+		Assert.Contains("SetupErrAnswerName", src);
 		Assert.True(ver > 0 && exists > ver && prompt > exists);   // refusals come before the person is asked for anything
 		int write = src.IndexOf("await WriteSetupAnswerFileAsync(run)", StringComparison.Ordinal);
 		int boot = src.IndexOf("await InstallSetupBootCodeAsync(run)", StringComparison.Ordinal);
@@ -270,6 +272,11 @@ public sealed class WindowsSetupUsbInvariantTests
 		Assert.Contains("RequireVolumeStillTargetAsync(run)", method);
 		Assert.Contains("Path.Combine(run.VolumeRoot, SetupAnswerFile.FileName)", method);
 		Assert.Contains("ReadAllTextAsync", method);   // read back and compared
+		Assert.True(Regex.Matches(method, @"if \(stopRequested\) throw new StoppedException").Count >= 2);   // before the write and after the read-back
+		int neutral = src.IndexOf("private async Task NeutralizeFailedSetupStickAsync", StringComparison.Ordinal);
+		int prove = src.IndexOf("await RequireVolumeStillTargetAsync(run);", neutral, StringComparison.Ordinal);
+		int del = src.IndexOf("TryDeleteFile(Path.Combine(run.VolumeRoot, SetupAnswerFile.FileName))", neutral, StringComparison.Ordinal);
+		Assert.True(neutral > 0 && prove > neutral && del > prove);   // a failed stick must not keep an answer file other installs would pick up
 		Assert.DoesNotContain("run.Letter + \":", method);   // never through a drive letter
 	}
 

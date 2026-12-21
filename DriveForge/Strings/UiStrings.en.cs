@@ -1053,8 +1053,8 @@ public partial class MainWindow
 			["SetupStgBootFiles"] = "Copying the boot files...",
 			["SetupStgActivate"] = "Making the stick startable...",
 			["SetupStgFinal"] = "Final check...",
-			["SetupPrivacyCheck"] = "Skip the privacy questions (data sharing off)",
-			["SetupPrivacyCheckTip"] = "Asks Windows Setup to skip the first-start privacy questions and keep optional data sharing off. Some newer Windows 11 builds may still show a few of them.",
+			["SetupPrivacyCheck"] = "Skip the privacy questions",
+			["SetupPrivacyCheckTip"] = "Asks Windows Setup to skip the first-start privacy questions and not use the Express settings. It does not turn off all diagnostic data, and some newer Windows 11 builds may still show a few of the questions.",
 			["SetupBypassRequirementsTip"] = "Lets Windows 11 install on a PC without TPM 2.0, Secure Boot, enough RAM or a supported CPU, by writing Microsoft's LabConfig values while Setup starts. It changes nothing on the PC you make the stick on.",
 			["SetupBypassAccountTip"] = "Creates a local account (without a password) and hides the Microsoft-account screens at first start. You choose the account name when you start. Set a password in Settings after the first sign-in.",
 			["CoOptSkipPrivacy"] = "Skip the privacy questions",
@@ -1064,6 +1064,7 @@ public partial class MainWindow
 			["SetupStgAnswer"] = "Adding the answer file...",
 			["SetupErrAnswerWrite"] = "The answer file could not be written to the stick correctly, so the stick was not made usable. Try again.",
 			["LocAcctIntroNoPw"] = "Create a local account for the new Windows so first boot never asks for a Microsoft account. The account has no password: set one in Settings after the first sign-in.",
+			["SetupErrAnswerName"] = "The account name is not valid for Windows (1 to 20 characters, without any of \\ / : ; | = , + * ? < > @ % [ ] and quotes, not ending in a dot, and not NONE). Choose another name. Nothing was changed.",
 		},
 	};
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Security;
 using System.Text;
 
@@ -18,10 +19,16 @@ internal static class SetupAnswerFile
 	internal static bool AppliesTo(Version version) => version.Major == 10;
 
 	/// <summary>The characters Windows refuses in a local account name (the same list the Portable flow's dialog checks).</summary>
-	private static readonly char[] ForbiddenNameChars = { '\\', '/', '"', '[', ']', ':', ';', '|', '=', ',', '+', '*', '?', '<', '>', '@' };
+	private static readonly char[] ForbiddenNameChars = { '\\', '/', '"', '[', ']', ':', ';', '|', '=', ',', '+', '*', '?', '<', '>', '@', '%' };   // Microsoft's list for LocalAccount\Name, plus the percent sign it forbids too
 
-	internal static bool IsValidAccountName(string name) =>
-		name.Length is > 0 and <= 20 && name.IndexOfAny(ForbiddenNameChars) < 0 && name.Trim() == name && !name.EndsWith('.');
+	internal static bool IsValidAccountName(string name)
+	{
+		if (name.Length is 0 or > 20 || name.IndexOfAny(ForbiddenNameChars) >= 0 || name.Trim() != name || name.EndsWith('.')) return false;
+		if (string.Equals(name, "NONE", StringComparison.OrdinalIgnoreCase)) return false;   // reserved by Windows for unattended local accounts
+		if (name.Any(char.IsControl)) return false;   // a control character would make the XML (or the account) invalid
+		try { System.Xml.XmlConvert.VerifyXmlChars(name); } catch (System.Xml.XmlException) { return false; }
+		return true;
+	}
 
 	/// <summary>
 	/// Builds the file, or null when no option is asked for. No password is ever written: a stick is passed around, and the answer file
@@ -30,6 +37,7 @@ internal static class SetupAnswerFile
 	internal static string? Build(SetupCpu cpu, bool bypassRequirements, bool skipMicrosoftAccount, string accountName, bool skipPrivacyQuestions)
 	{
 		if (!bypassRequirements && !skipMicrosoftAccount && !skipPrivacyQuestions) return null;
+		if (skipMicrosoftAccount && !IsValidAccountName(accountName)) throw new ArgumentException(null, nameof(accountName));   // never a half-done account bypass
 		string arch = cpu == SetupCpu.X86 ? "x86" : "amd64";
 		string component(string name) => $"<component name=\"{name}\" processorArchitecture=\"{arch}\" publicKeyToken=\"31bf3856ad364e35\" language=\"neutral\" versionScope=\"nonSxS\" "
 			+ "xmlns:wcm=\"http://schemas.microsoft.com/WMIConfig/2002/State\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
@@ -57,7 +65,7 @@ internal static class SetupAnswerFile
 			if (skipMicrosoftAccount) sb.Append("\t\t\t\t<HideOnlineAccountScreens>true</HideOnlineAccountScreens>\r\n");
 			if (skipPrivacyQuestions) sb.Append("\t\t\t\t<ProtectYourPC>3</ProtectYourPC>\r\n");
 			sb.Append("\t\t\t</OOBE>\r\n");
-			if (skipMicrosoftAccount && IsValidAccountName(accountName))
+			if (skipMicrosoftAccount)
 			{
 				string n = SecurityElement.Escape(accountName)!;
 				sb.Append("\t\t\t<UserAccounts>\r\n\t\t\t\t<LocalAccounts>\r\n\t\t\t\t\t<LocalAccount wcm:action=\"add\">\r\n");
