@@ -165,6 +165,7 @@ public sealed class WindowsSetupUsbLayoutTests
 		var b = new byte[512];
 		for (int i = 0; i < 440; i++) b[i] = (byte)(i % 251 + 1);   // "boot code"
 		b[0] = 0x33; b[1] = 0xC0;   // xor ax,ax: how every NT6 MBR begins
+		System.Text.Encoding.ASCII.GetBytes("Invalid partition table").CopyTo(b, 200);   // the standard message every Windows MBR carries
 		b[446] = active ? (byte)0x80 : (byte)0x00;
 		b[446 + 4] = type;
 		BitConverter.GetBytes((uint)start).CopyTo(b, 446 + 8);
@@ -186,6 +187,7 @@ public sealed class WindowsSetupUsbLayoutTests
 		b[0x10] = 2;
 		BitConverter.GetBytes((uint)count).CopyTo(b, 0x20);
 		System.Text.Encoding.ASCII.GetBytes("FAT32   ").CopyTo(b, 0x52);
+		for (int i = 0x5A; i < 0x1FE; i++) b[i] = 0x90;   // boot code
 		System.Text.Encoding.ASCII.GetBytes("BOOTMGR is missing").CopyTo(b, 0x170);
 		b[510] = 0x55; b[511] = 0xAA;
 		return b;
@@ -290,6 +292,31 @@ public sealed class WindowsSetupUsbLayoutTests
 	[InlineData(null, false)]
 	public void Only_the_UEFI_host_refusal_of_bootsect_is_recognised(string? message, bool expected)
 		=> Assert.Equal(expected, WindowsSetupUsbLayout.IsBootsectBiosOnlyRefusal(message));
+
+	[Fact]
+	public void A_lone_active_flag_in_an_unused_MBR_entry_is_refused()
+	{
+		byte[] mbr = Mbr(true); mbr[462] = 0x80;
+		Assert.Contains("more than one partition", WindowsSetupUsbLayout.CheckBootStructures(mbr, Vbr(), Start, Count, true));
+	}
+
+	[Fact]
+	public void Destroyed_MBR_or_boot_sector_code_is_refused_even_when_the_signature_and_names_survive()
+	{
+		byte[] mbr = Mbr(true); for (int i = 2; i < 440; i++) mbr[i] = 0;
+		Assert.Contains("damaged", WindowsSetupUsbLayout.CheckBootStructures(mbr, Vbr(), Start, Count, true));
+		byte[] vbr = Vbr(); for (int i = 0x5A; i < 0x1FE; i++) if (i < 0x170 || i > 0x190) vbr[i] = 0;
+		Assert.Contains("no boot code", WindowsSetupUsbLayout.CheckBootStructures(Mbr(true), vbr, Start, Count, true));
+	}
+
+	[Fact]
+	public void Impossible_FAT_geometry_is_refused()
+	{
+		byte[] vbr = Vbr(); BitConverter.GetBytes(uint.MaxValue).CopyTo(vbr, 0x24);
+		Assert.Contains("do not fit", WindowsSetupUsbLayout.CheckBootStructures(Mbr(true), vbr, Start, Count, true));
+		vbr = Vbr(); BitConverter.GetBytes(uint.MaxValue).CopyTo(vbr, 0x2C);
+		Assert.Contains("root cluster", WindowsSetupUsbLayout.CheckBootStructures(Mbr(true), vbr, Start, Count, true));
+	}
 
 	[Fact]
 	public void An_MBR_whose_code_is_not_the_Windows_boot_code_is_refused()

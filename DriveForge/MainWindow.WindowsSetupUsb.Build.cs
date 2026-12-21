@@ -88,6 +88,7 @@ public partial class MainWindow
 		catch (Exception ex)
 		{
 			failed = true;
+			if (stopRequested && ex is not OperationCanceledException and not StoppedException) Log("Error reported while stopping: " + ex);   // Stop must not hide a real failure from the log
 			if (stopRequested && ex is not OperationCanceledException) ex = new StoppedException(L("SetupStopped"));
 			// Once the disk has been erased the stick is not an installer, whatever stopped the run; before that nothing changed.
 			string message = ex is IUserFacingMessage ? ex.Message : L("ErrDetail") + " " + ex.Message;
@@ -142,6 +143,7 @@ public partial class MainWindow
 			SetStage(L("BzSetupCheck"), 5.0);   // the staging step's own status and byte counters must not stay on screen behind the confirmation
 		}
 
+		await RequireSector512Async(disk);   // a 4Kn drive is refused HERE, before the confirmation, not after the erase
 		string note = plan.Strategy != SetupStrategy.Split ? ""
 			: run.DirectSplit ? string.Format(L("SetupNoteSplit"), plan.Space.EstimatedParts) + " " + L("SetupNoteDirect")
 			: string.Format(L("SetupNoteSplit"), run.Output.Count(e => e.Path.EndsWith(".swm", StringComparison.OrdinalIgnoreCase)));
@@ -198,6 +200,7 @@ public partial class MainWindow
 		ThrowIfStoppedBeforeErase();
 		SetStage(L("SetupStgPartition"), 6.0);
 		await RequireSameDiskAsync(disk);
+		await RequireSector512Async(disk);   // checked again right before the erase
 		ThrowIfStoppedBeforeErase();   // a Stop pressed during the check above must still win
 		run.Erased = true;
 		await CleanDiskAsync(disk.Number);
@@ -229,6 +232,7 @@ public partial class MainWindow
 		if (stopRequested) throw new StoppedException(L("SetupStopped"));   // last point to stop: after this the stick becomes startable
 		SetStage(L("SetupStgActivate"), 90.0);
 		await RequireSameDiskAsync(disk);
+		if (stopRequested) throw new StoppedException(L("SetupStopped"));   // a Stop pressed during the identity check must still win
 		await RunDiskpartAsync(DiskpartScript.SetFirstPartitionActive(disk.Number));
 		SetStage(L("SetupStgFinal"), 94.0);
 		await FlushVolumesAsync(run.Letter);
@@ -249,6 +253,7 @@ public partial class MainWindow
 		stopRequested = false;   // a Stop must not also stop the clean-up of what Stop left behind
 		try
 		{
+			await RequireVolumeStillTargetAsync(run);   // nothing is deleted unless this is provably still the volume that was made
 			TryDeleteDirectory(Path.Combine(run.VolumeRoot, "efi"));
 			TryDeleteFile(Path.Combine(run.VolumeRoot, "bootmgr"));
 			TryDeleteFile(Path.Combine(run.VolumeRoot, "bootmgr.efi"));
@@ -257,6 +262,15 @@ public partial class MainWindow
 		}
 		catch (Exception ex) { Log("Could not neutralise the unfinished stick: " + ex.Message); }
 		finally { stopRequested = wasStopped; }
+	}
+
+	/// <summary>Setup sticks need 512-byte sectors (the boot sector and the MBR are laid out for them). Proven from Windows, for this exact disk.</summary>
+	private async Task RequireSector512Async(DiskItem disk)
+	{
+		string text;
+		try { text = (await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument("(Get-Disk -Number " + disk.Number + ").LogicalSectorSize"))).Trim(); }
+		catch (InvalidOperationException) { throw new UserFacingException(L("SetupErrSector")); }
+		if (text != "512") throw new UserFacingException(L("SetupErrSector"));
 	}
 
 	// ---------- finding and proving the volume ----------
@@ -319,7 +333,7 @@ public partial class MainWindow
 		await RunProcessAsync(run.Wimlib, "split " + QuoteArgument(source) + " " + QuoteArgument(run.Letter + @":\sources\install.swm") + " 3800");
 		if (stopRequested) throw new StoppedException(L("SetupStopped"));
 		string dir = Path.Combine(run.VolumeRoot, "sources");
-		var parts = Directory.GetFiles(dir, "install*.swm").Select(p => new SetupEntry(p, new FileInfo(p).Length)).ToList();
+		var parts = Directory.GetFiles(dir, "install*.swm").Where(p => WindowsSetupUsbLayout.IsGeneratedSwmPart(@"sources\" + Path.GetFileName(p))).Select(p => new SetupEntry(p, new FileInfo(p).Length)).ToList();
 		string? problem = WindowsSetupUsbLayout.ValidateSwmSet(parts);
 		if (problem != null) { Log("Split set rejected: " + problem); throw new UserFacingException(L("SetupErrSplit")); }
 		run.Output = WindowsSetupUsbLayout.WithRealSplitParts(run.Output, parts);
@@ -330,7 +344,9 @@ public partial class MainWindow
 	{
 		await RequireVolumeStillTargetAsync(run);
 		string first = run.Letter + @":\sources\install.swm";
-		await RunProcessAsync(run.Wimlib, "verify " + QuoteArgument(first) + " " + QuoteArgument("--ref=" + run.Letter + @":\sources\install*.swm"));
+		// Explicit references, not a wildcard: an unrelated sources\installation.swm from the ISO must not be taken for a part of the set.
+		string refs = string.Join(" ", run.Output.Where(IsSwmEntry).Select(e => QuoteArgument("--ref=" + run.Letter + @":\" + e.Path)));
+		await RunProcessAsync(run.Wimlib, "verify " + QuoteArgument(first) + " " + refs);
 		if (stopRequested) throw new StoppedException(L("SetupStopped"));
 	}
 
@@ -352,7 +368,13 @@ public partial class MainWindow
 			// No embedded signature (Windows 7): acceptable only when it is byte for byte a known Microsoft build.
 			string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(await File.ReadAllBytesAsync(exe)));
 			Log("bootsect has no embedded signature; SHA-256 " + hash);
-			if (!WindowsSetupUsbLayout.IsKnownUnsignedBootsect(hash)) throw new UserFacingException(L("SetupErrBootsect"));
+			if (!WindowsSetupUsbLayout.IsKnownUnsignedBootsect(hash))
+			{
+				// Neither signed nor a build we know: it is never run. The boot code written when the stick was formatted stays,
+				// and the sector check at the end still has to prove it.
+				Log("bootsect on the ISO is not run (not Microsoft-signed, not a known build); keeping the boot code written when the stick was formatted.");
+				return;
+			}
 		}
 		await RequireVolumeStillTargetAsync(run);
 		try { await RunProcessAsync(exe, WindowsSetupUsbLayout.BootsectArguments(run.Letter)); }

@@ -169,12 +169,14 @@ internal static class WindowsSetupUsbLayout
 		if (mbr[510] != 0x55 || mbr[511] != 0xAA) return "the MBR has no 55AA signature";
 		if (mbr.Take(440).All(b => b == 0)) return "the MBR holds no boot code";
 		if (mbr[0] != 0x33 || mbr[1] != 0xC0) return "the MBR boot code is not the Windows boot code";   // every NT6 MBR starts xor ax,ax
+		if (mbr.Take(440).Count(b => b != 0) < 200 || System.Text.Encoding.ASCII.GetString(mbr, 0, 440).IndexOf("Invalid partition table", StringComparison.Ordinal) < 0)
+			return "the MBR boot code is damaged or incomplete";   // the real code is ~380 bytes and carries the standard Windows messages
 		int active = 0;
 		for (int i = 0; i < 4; i++)
 		{
 			int at = 446 + i * 16;
 			bool used = mbr[at + 4] != 0 || U32(mbr, at + 8) != 0 || U32(mbr, at + 12) != 0;
-			if (i > 0) { if (used) return "the MBR has more than one partition"; continue; }
+			if (i > 0) { if (mbr.Skip(at).Take(16).Any(b => b != 0)) return "the MBR has more than one partition"; continue; }   // a lone active flag counts too
 			if (!used) return "the first MBR partition entry is empty";
 			if (mbr[at] != 0x00 && mbr[at] != 0x80) return "the MBR active flag is invalid";
 			if (mbr[at] == 0x80) active++;
@@ -194,7 +196,9 @@ internal static class WindowsSetupUsbLayout
 		if (U32(vbr, 0x20) != sectorCount) return "the boot sector size disagrees with the partition";
 		if (U32(vbr, 0x1C) != startSector) return "the boot sector hidden-sector count does not match where the partition starts";
 		if (U32(vbr, 0x24) == 0) return "the boot sector declares an empty FAT";
-		if (U32(vbr, 0x2C) < 2) return "the boot sector has no valid root cluster";
+		if ((ulong)U16(vbr, 0x0E) + 2UL * U32(vbr, 0x24) >= (ulong)sectorCount) return "the boot sector's reserved area and FATs do not fit the partition";
+		if (U32(vbr, 0x2C) < 2 || U32(vbr, 0x2C) > (ulong)U32(vbr, 0x24) * 128UL) return "the boot sector has no valid root cluster";
+		if (vbr.Skip(0x5A).Take(0x1A4).Count(b => b != 0) < 150) return "the boot sector holds no boot code";
 		if (System.Text.Encoding.ASCII.GetString(vbr, 0x52, 8) != "FAT32   ") return "the boot sector does not name FAT32";
 		if (System.Text.Encoding.ASCII.GetString(vbr).IndexOf("BOOTMGR", StringComparison.Ordinal) < 0) return "the boot sector has no BOOTMGR loader";
 		return null;

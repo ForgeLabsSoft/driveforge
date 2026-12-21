@@ -43,7 +43,7 @@ public sealed class WindowsSetupUsbTests
 			new("setup.exe", iso.Setup), new("bootmgr", iso.Bootmgr), new(@"boot\BCD", iso.Bcd), new(@"boot\boot.sdi", 3_170_304), new(@"boot\bootsect.exe", iso.Bootsect),
 			new(@"sources\boot.wim", iso.BootWim), new(@"sources\install.wim", iso.InstallWim)
 		};
-		if (iso.BootX64 is long x && withBootX64) files.Add(new SetupEntry(@"efi\boot\bootx64.efi", x));
+		if (iso.BootX64 is long x && withBootX64) { files.Add(new SetupEntry(@"efi\boot\bootx64.efi", x)); files.Add(new SetupEntry(@"efi\microsoft\boot\bcd", 16_384)); }
 		long known = files.Sum(f => f.Bytes), rest = iso.Total - known;
 		if (iso.BootX64 is long x2 && !withBootX64) rest -= 0;   // the file is simply absent from this variant
 		for (int i = 0; rest > 0; i++) { long part = Math.Min(rest, 1L << 30); files.Add(new SetupEntry($@"support\filler{i}.bin", part)); rest -= part; }
@@ -108,6 +108,29 @@ public sealed class WindowsSetupUsbTests
 			Assert.Equal(SetupVerdict.SupportedBiosOnly, plan.Verdict);
 			Assert.Equal(SetupStrategy.Copy, plan.Strategy);
 		}
+	}
+
+	[Fact]
+	public void The_UEFI_verdict_needs_the_UEFI_store_as_well_as_the_loader()
+	{
+		var files = Files(Win81x64);
+		Assert.Equal(SetupFirmware.BiosAndUefi, WindowsSetupUsbPlanner.InspectSetupSource(files, Win81x64.Info).Firmware);
+		files.RemoveAll(f => f.Path.EndsWith(@"boot\bcd", StringComparison.OrdinalIgnoreCase) && f.Path.StartsWith("efi", StringComparison.OrdinalIgnoreCase));
+		Assert.Equal(SetupFirmware.BiosOnly, WindowsSetupUsbPlanner.InspectSetupSource(files, Win81x64.Info).Firmware);
+	}
+
+	[Theory]
+	[InlineData("bootmgr")]
+	[InlineData(@"boot\BCD")]
+	[InlineData(@"sources\boot.wim")]
+	[InlineData("setup.exe")]
+	public void A_zero_length_boot_file_is_a_missing_boot_file(string path)
+	{
+		var files = Files(Win81x64);
+		int at = files.FindIndex(f => string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase));
+		Assert.True(at >= 0, path);
+		files[at] = new SetupEntry(files[at].Path, 0);
+		Assert.Equal(SetupReason.MissingBootFiles, WindowsSetupUsbPlanner.InspectSetupSource(files, Win81x64.Info).Error);
 	}
 
 	[Fact]

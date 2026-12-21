@@ -175,6 +175,45 @@ public sealed class WindowsSetupUsbInvariantTests
 	}
 
 	[Fact]
+	public void The_sector_size_is_proven_before_the_confirmation_and_again_before_the_erase()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int prepare = src.IndexOf("private async Task<bool> PrepareSetupRunAsync", StringComparison.Ordinal);
+		int first = src.IndexOf("await RequireSector512Async(disk)", prepare, StringComparison.Ordinal);
+		int dialog = src.IndexOf("MessageBoxResult.Cancel) != MessageBoxResult.OK", prepare, StringComparison.Ordinal);
+		int write = src.IndexOf("private async Task WriteSetupUsbAsync", StringComparison.Ordinal);
+		int second = src.IndexOf("await RequireSector512Async(disk)", write, StringComparison.Ordinal);
+		int clean = src.IndexOf("await CleanDiskAsync(", write, StringComparison.Ordinal);
+		Assert.True(prepare > 0 && first > prepare && first < dialog && second > write && second < clean);
+	}
+
+	[Fact]
+	public void An_unknown_unsigned_bootsect_is_never_run_and_clean_up_proves_the_volume_before_deleting()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int pin = src.IndexOf("IsKnownUnsignedBootsect(hash))", StringComparison.Ordinal);
+		int skip = src.IndexOf("return;", pin, StringComparison.Ordinal);
+		int run = src.IndexOf("BootsectArguments(run.Letter)", StringComparison.Ordinal);
+		Assert.True(pin > 0 && skip > pin && skip < run);
+		Assert.DoesNotContain("SetupErrBootsect", src);
+		int neutral = src.IndexOf("private async Task NeutralizeFailedSetupStickAsync", StringComparison.Ordinal);
+		int prove = src.IndexOf("await RequireVolumeStillTargetAsync(run);", neutral, StringComparison.Ordinal);
+		int delete = src.IndexOf("TryDeleteDirectory(Path.Combine(run.VolumeRoot", neutral, StringComparison.Ordinal);
+		Assert.True(neutral > 0 && prove > neutral && prove < delete);
+	}
+
+	[Fact]
+	public void A_Stop_pressed_during_the_last_identity_check_still_prevents_activation()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int activate = src.IndexOf("SetFirstPartitionActive(", StringComparison.Ordinal);
+		int stage = src.LastIndexOf("SetStage(L(\"SetupStgActivate\")", activate, StringComparison.Ordinal);
+		int stop = src.IndexOf("if (stopRequested) throw", stage, StringComparison.Ordinal);
+		int ident = src.IndexOf("await RequireSameDiskAsync(disk);", stage, StringComparison.Ordinal);
+		Assert.True(stage > 0 && ident > stage && stop > ident && stop < activate);
+	}
+
+	[Fact]
 	public void The_copy_progress_sets_its_own_band_so_the_bar_cannot_jump_to_82()
 		=> Assert.Contains("_progressBand = (barFrom, barTo);", Read("MainWindow.WindowsSetupUsb.Copy.cs"));
 

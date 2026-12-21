@@ -1024,7 +1024,6 @@ public partial class MainWindow
 			["SetupErrSector"] = "Această unitate nu folosește sectoare de 512 de octeți, lucru neacceptat încă de această funcție.",
 			["SetupErrNoRoom"] = "Stickul este prea mic după pregătirea imaginii de instalare: are nevoie de {0}, iar stickul oferă {1}. Nu s-a șters nimic.",
 			["SetupErrSplit"] = "Imaginea de instalare nu a putut fi împărțită în părți pe care FAT32 le poate stoca.",
-			["SetupErrBootsect"] = "Instrumentul de cod de boot de pe ISO nu este semnat de Microsoft, deci nu a fost rulat.",
 			["SetupErrVerify"] = "Un fișier de pe stick nu se potrivește cu ISO-ul: {0}",
 			["SetupErrBootCheck"] = "Sectoarele de boot ale stickului nu sunt cele așteptate: {0}",
 			["SetupStopped"] = "Oprit. Stickul nu a fost terminat.",

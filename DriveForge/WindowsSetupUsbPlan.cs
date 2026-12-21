@@ -101,6 +101,9 @@ internal static class WindowsSetupUsbPlanner
 		return SetupReason.None;
 	}
 
+	private static bool HasNonEmpty(IReadOnlyList<SetupEntry> files, string path) =>
+		files.Any(f => f.Bytes > 0 && string.Equals(Normalize(f.Path), path, StringComparison.OrdinalIgnoreCase));
+
 	private static bool Has(IReadOnlyList<SetupEntry> files, string path) =>
 		files.Any(f => string.Equals(Normalize(f.Path), path, StringComparison.OrdinalIgnoreCase));
 
@@ -223,8 +226,9 @@ internal static class WindowsSetupUsbPlanner
 	/// </summary>
 	internal static (SetupFirmware Mode, SetupReason Error) ValidateSetupBootFiles(IReadOnlyList<SetupEntry> files, SetupCpu cpu, Version version)
 	{
-		if (RequiredBootFiles.Any(p => !Has(files, p))) return (SetupFirmware.BiosOnly, SetupReason.MissingBootFiles);
-		bool uefi = cpu == SetupCpu.X64 && !(version.Major == 6 && version.Minor == 1) && Has(files, @"efi\boot\bootx64.efi");
+		if (RequiredBootFiles.Any(p => !HasNonEmpty(files, p))) return (SetupFirmware.BiosOnly, SetupReason.MissingBootFiles);   // an empty boot file is as good as a missing one
+		bool uefi = cpu == SetupCpu.X64 && !(version.Major == 6 && version.Minor == 1)
+			&& HasNonEmpty(files, @"efi\boot\bootx64.efi") && HasNonEmpty(files, @"efi\microsoft\boot\bcd");   // the loader alone cannot start without the UEFI store
 		return (uefi ? SetupFirmware.BiosAndUefi : SetupFirmware.BiosOnly, SetupReason.None);
 	}
 

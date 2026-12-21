@@ -1023,7 +1023,6 @@ public partial class MainWindow
 			["SetupErrSector"] = "This drive does not use 512-byte sectors, which this feature does not support yet.",
 			["SetupErrNoRoom"] = "The stick is too small once the install image is prepared: it needs {0} and the stick offers {1}. Nothing was erased.",
 			["SetupErrSplit"] = "The install image could not be split into parts that FAT32 can hold.",
-			["SetupErrBootsect"] = "The boot-code tool on the ISO is not signed by Microsoft, so it was not run.",
 			["SetupErrVerify"] = "A file on the stick does not match the ISO: {0}",
 			["SetupErrBootCheck"] = "The boot sectors of the stick are not as expected: {0}",
 			["SetupStopped"] = "Stopped. The stick was not finished.",
