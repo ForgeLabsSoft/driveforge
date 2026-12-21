@@ -180,7 +180,7 @@ public sealed class WindowsSetupUsbLayoutTests
 		b[0] = 0xEB; b[1] = 0x58; b[2] = 0x90;
 		BitConverter.GetBytes((ushort)512).CopyTo(b, 0x0B);
 		BitConverter.GetBytes((uint)Start).CopyTo(b, 0x1C);
-		BitConverter.GetBytes((uint)15_000).CopyTo(b, 0x24);
+		BitConverter.GetBytes((uint)15_300).CopyTo(b, 0x24);   // a FAT big enough for the ~1.95 M clusters
 		BitConverter.GetBytes((uint)2).CopyTo(b, 0x2C);
 		b[0x0D] = 8;
 		BitConverter.GetBytes((ushort)32).CopyTo(b, 0x0E);
@@ -307,6 +307,15 @@ public sealed class WindowsSetupUsbLayoutTests
 		Assert.Contains("damaged", WindowsSetupUsbLayout.CheckBootStructures(mbr, Vbr(), Start, Count, true));
 		byte[] vbr = Vbr(); for (int i = 0x5A; i < 0x1FE; i++) if (i < 0x170 || i > 0x190) vbr[i] = 0;
 		Assert.Contains("no boot code", WindowsSetupUsbLayout.CheckBootStructures(Mbr(true), vbr, Start, Count, true));
+	}
+
+	[Fact]
+	public void A_root_cluster_beyond_the_data_area_and_contradictory_sector_totals_are_refused()
+	{
+		byte[] vbr = Vbr(); BitConverter.GetBytes((uint)(Count / 8)).CopyTo(vbr, 0x2C);
+		Assert.Contains("root cluster", WindowsSetupUsbLayout.CheckBootStructures(Mbr(true), vbr, Start, Count, true));
+		vbr = Vbr(); vbr[0x13] = 1;
+		Assert.Contains("not FAT32", WindowsSetupUsbLayout.CheckBootStructures(Mbr(true), vbr, Start, Count, true));
 	}
 
 	[Fact]

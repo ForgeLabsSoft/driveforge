@@ -111,6 +111,31 @@ public sealed class WindowsSetupUsbTests
 	}
 
 	[Fact]
+	public void Windows7_32_bit_is_refused_because_only_the_64_bit_build_was_tested()
+	{
+		var files = Files(Win7);
+		string x86 = Win7.Info.Replace("x86_64", "x86");
+		Assert.Equal(SetupReason.UnsupportedArchitecture, WindowsSetupUsbPlanner.InspectSetupSource(files, x86).Error);
+	}
+
+	[Fact]
+	public void An_unrelated_swm_file_in_a_subfolder_is_not_an_already_split_image()
+	{
+		var files = Files(Win81x64);
+		files.Add(new SetupEntry(@"sources\installation-tools\recovery.swm", 1000));
+		Assert.Equal(SetupReason.None, WindowsSetupUsbPlanner.InspectSetupSource(files, Win81x64.Info).Error);
+		files.Add(new SetupEntry(@"sources\install2.swm", 1000));
+		Assert.Equal(SetupReason.AmbiguousImage, WindowsSetupUsbPlanner.InspectSetupSource(files, Win81x64.Info).Error);
+	}
+
+	[Fact]
+	public void A_64_GB_stick_is_recommended_when_a_32_GB_one_is_too_small()
+	{
+		var big = new List<SetupEntry> { new(@"sources\install.wim", 31L * 1024 * 1024 * 1024) };
+		Assert.Equal(64, WindowsSetupUsbPlanner.RecommendStickGB(big, 0));
+	}
+
+	[Fact]
 	public void The_UEFI_verdict_needs_the_UEFI_store_as_well_as_the_loader()
 	{
 		var files = Files(Win81x64);

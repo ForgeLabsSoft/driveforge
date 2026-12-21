@@ -110,7 +110,8 @@ public partial class MainWindow
 	/// <summary>Moves the progress bar and the speed/ETA line from a worker thread.</summary>
 	private void ReportSetupBytes(long done, long total, double barFrom, double barTo)
 	{
-		Dispatcher.InvokeAsync(() =>
+		// On the UI thread (the final report of a phase) it runs now: queued, it would land after the next stage had set its own band.
+		void Apply()
 		{
 			if (!_realByteProgress) { _realByteProgress = true; _speedWindow.Clear(); progressSpeedMb = 0.0; }
 			progressTotalGiB = Math.Max(total, 1L) / 1073741824.0;
@@ -118,6 +119,7 @@ public partial class MainWindow
 			_progressBand = (barFrom, barTo);   // without it UpdateProgressStats maps the bytes onto its default 40-82 band and the bar jumps to 82
 			ProgressBar.Value = barFrom + (barTo - barFrom) * (total <= 0 ? 1.0 : Math.Min(1.0, (double)done / total));
 			UpdateProgressStats();
-		});
+		}
+		if (Dispatcher.CheckAccess()) Apply(); else Dispatcher.InvokeAsync(Apply);
 	}
 }

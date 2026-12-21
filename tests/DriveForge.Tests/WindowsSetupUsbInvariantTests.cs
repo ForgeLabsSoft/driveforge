@@ -230,6 +230,27 @@ public sealed class WindowsSetupUsbInvariantTests
 	}
 
 	[Fact]
+	public void Stop_is_honoured_during_the_sector_reads_and_cannot_kill_the_failure_clean_up()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int check = src.IndexOf("private async Task CheckSetupSectorsAsync", StringComparison.Ordinal);
+		int stop = src.IndexOf("if (stopRequested) throw", check, StringComparison.Ordinal);
+		int verdict = src.IndexOf("CheckBootStructures(", check, StringComparison.Ordinal);
+		Assert.True(check > 0 && stop > check && stop < verdict);
+		int neutral = src.IndexOf("private async Task NeutralizeFailedSetupStickAsync", StringComparison.Ordinal);
+		int off = src.IndexOf("StopButton.IsEnabled = false", neutral, StringComparison.Ordinal);
+		int back = src.IndexOf("StopButton.IsEnabled = stopWasEnabled", neutral, StringComparison.Ordinal);
+		int diskpart = src.IndexOf("await RunDiskpartAsync(", neutral, StringComparison.Ordinal);
+		Assert.True(neutral > 0 && off > neutral && off < diskpart && back > diskpart);
+	}
+
+	[Fact]
+	public void The_final_progress_report_of_a_phase_runs_at_once_on_the_UI_thread()
+	{
+		Assert.Contains("if (Dispatcher.CheckAccess()) Apply();", Read("MainWindow.WindowsSetupUsb.Copy.cs"));
+	}
+
+	[Fact]
 	public void The_copy_progress_sets_its_own_band_so_the_bar_cannot_jump_to_82()
 		=> Assert.Contains("_progressBand = (barFrom, barTo);", Read("MainWindow.WindowsSetupUsb.Copy.cs"));
 

@@ -192,12 +192,16 @@ internal static class WindowsSetupUsbLayout
 		if (perCluster == 0 || (perCluster & (perCluster - 1)) != 0) return "the cluster size is not a power of two";
 		if (U16(vbr, 0x0E) == 0) return "the boot sector reserves no sectors";
 		if (vbr[0x10] != 2) return "the volume does not have two FAT copies";
-		if (U16(vbr, 0x11) != 0 || U16(vbr, 0x16) != 0) return "the boot sector is not FAT32";
+		if (U16(vbr, 0x11) != 0 || U16(vbr, 0x13) != 0 || U16(vbr, 0x16) != 0) return "the boot sector is not FAT32";   // FAT32 keeps the 16-bit sector totals at zero
 		if (U32(vbr, 0x20) != sectorCount) return "the boot sector size disagrees with the partition";
 		if (U32(vbr, 0x1C) != startSector) return "the boot sector hidden-sector count does not match where the partition starts";
 		if (U32(vbr, 0x24) == 0) return "the boot sector declares an empty FAT";
 		if ((ulong)U16(vbr, 0x0E) + 2UL * U32(vbr, 0x24) >= (ulong)sectorCount) return "the boot sector's reserved area and FATs do not fit the partition";
-		if (U32(vbr, 0x2C) < 2 || U32(vbr, 0x2C) > (ulong)U32(vbr, 0x24) * 128UL) return "the boot sector has no valid root cluster";
+		ulong dataSectors = (ulong)sectorCount - U16(vbr, 0x0E) - 2UL * U32(vbr, 0x24);
+		ulong clusters = dataSectors / (ulong)perCluster;
+		if (clusters < 65525UL || clusters > 0x0FFFFFEEUL) return "the boot sector's cluster count is not a FAT32 one";
+		if ((ulong)U32(vbr, 0x24) * 128UL < clusters + 2) return "the FAT is too small for the data area";
+		if (U32(vbr, 0x2C) < 2 || U32(vbr, 0x2C) > clusters + 1) return "the boot sector has no valid root cluster";
 		if (vbr.Skip(0x5A).Take(0x1A4).Count(b => b != 0) < 150) return "the boot sector holds no boot code";
 		if (System.Text.Encoding.ASCII.GetString(vbr, 0x52, 8) != "FAT32   ") return "the boot sector does not name FAT32";
 		if (System.Text.Encoding.ASCII.GetString(vbr).IndexOf("BOOTMGR", StringComparison.Ordinal) < 0) return "the boot sector has no BOOTMGR loader";

@@ -54,7 +54,7 @@ public partial class MainWindow
 		{ MessageBox.Show(L("SetupErrNotUsb"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		long isoLength;
 		try { isoLength = new FileInfo(iso).Length; }
-		catch (IOException) { MessageBox.Show(L("SetupErrNeedIso"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { MessageBox.Show(L("SetupErrNeedIso"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 		string? rejection = ImageTargetRejection(disk, iso, isoLength);
 		if (rejection != null) { MessageBox.Show(rejection, "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return; }
 
@@ -251,6 +251,8 @@ public partial class MainWindow
 		if (run.VolumeRoot.Length == 0) return;
 		bool wasStopped = stopRequested;
 		stopRequested = false;   // a Stop must not also stop the clean-up of what Stop left behind
+		bool stopWasEnabled = StopButton.IsEnabled;
+		StopButton.IsEnabled = false;   // and a second Stop must not kill the clean-up's own diskpart
 		try
 		{
 			await RequireVolumeStillTargetAsync(run);   // nothing is deleted unless this is provably still the volume that was made
@@ -261,7 +263,7 @@ public partial class MainWindow
 			await RunDiskpartAsync("select disk " + run.Disk.Number + "\r\nselect partition 1\r\ninactive\r\nexit\r\n");
 		}
 		catch (Exception ex) { Log("Could not neutralise the unfinished stick: " + ex.Message); }
-		finally { stopRequested = wasStopped; }
+		finally { stopRequested = wasStopped; StopButton.IsEnabled = stopWasEnabled; }
 	}
 
 	/// <summary>Setup sticks need 512-byte sectors (the boot sector and the MBR are laid out for them). Proven from Windows, for this exact disk.</summary>
@@ -406,6 +408,7 @@ public partial class MainWindow
 		await RequireSameDiskAsync(run.Disk);
 		byte[] mbr = await Task.Run(() => ReadPhysicalBytes(run.Disk.Number, 0, 512));
 		byte[] vbr = await Task.Run(() => ReadPhysicalBytes(run.Disk.Number, run.StartSector * 512, 512));
+		if (stopRequested) throw new StoppedException(L("SetupStopped"));   // a Stop that arrived while the sectors were being read still wins
 		string? problem = WindowsSetupUsbLayout.CheckBootStructures(mbr, vbr, run.StartSector, run.SectorCount, expectActive: true);
 		if (problem != null) { Log("Boot sector check: " + problem); throw new UserFacingException(string.Format(L("SetupErrBootCheck"), problem)); }
 		Log("Boot sectors checked: MBR and FAT32 boot sector are as expected.");

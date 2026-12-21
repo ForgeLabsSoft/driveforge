@@ -78,7 +78,7 @@ internal static class WindowsSetupUsbPlanner
 	private const long SafetyMargin = 64 * MiB;
 
 	/// <summary>The stick sizes offered as a recommendation, in decimal GB as they are sold.</summary>
-	private static readonly int[] StickSizesGB = { 4, 8, 16, 32 };
+	private static readonly int[] StickSizesGB = { 4, 8, 16, 32, 64 };   // 64 gives the full 32 GiB partition the plan can use
 
 	// ---------- the manifest ----------
 
@@ -118,8 +118,8 @@ internal static class WindowsSetupUsbPlanner
 	{
 		List<SetupEntry> images = files.Where(f => IsInstallImage(Normalize(f.Path))).ToList();
 		if (images.Count == 0) return (null, SetupReason.MissingImage);
-		bool alreadySplit = files.Any(f => Normalize(f.Path).StartsWith(@"sources\install", StringComparison.OrdinalIgnoreCase)
-			&& Normalize(f.Path).EndsWith(".swm", StringComparison.OrdinalIgnoreCase));
+		bool alreadySplit = files.Any(f => System.Text.RegularExpressions.Regex.IsMatch(Normalize(f.Path), @"^sources\\install[0-9]*\.swm\z",
+			System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant));   // not sources\installation-tools\x.swm
 		if (images.Count > 1 || alreadySplit) return (null, SetupReason.AmbiguousImage);
 		return (images[0], SetupReason.None);
 	}
@@ -209,6 +209,7 @@ internal static class WindowsSetupUsbPlanner
 		if (editions.Any(e => e.Architecture != first.Architecture || e.Version.Major != first.Version.Major || e.Version.Minor != first.Version.Minor))
 			return SetupReason.InvalidMetadata;
 		if (first.Architecture == SetupCpu.Other) return SetupReason.UnsupportedArchitecture;
+		if (first.Architecture == SetupCpu.X86 && first.Version.Major == 6 && first.Version.Minor == 1) return SetupReason.UnsupportedArchitecture;   // Windows 7 is supported as 64-bit only: that is the build the stick was tested with
 		return IsSupportedVersion(first.Version) ? SetupReason.None : SetupReason.UnsupportedVersion;
 	}
 
