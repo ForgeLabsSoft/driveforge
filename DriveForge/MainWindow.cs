@@ -269,14 +269,14 @@ public partial class MainWindow : Window, IComponentConnector
 		_ = RecoverStrandedImageWriteDiskAsync(); // ...and one a crash/kill left offline during a previous image write
 		_ = RemoveStrandedSnapshotsAsync();   // ...and a snapshot left by a power cut
 		ModeBox.Items.Clear();
-		ModeBox.Items.Add("Create Windows USB (ISO / WIM / ESD)");
+		ModeBox.Items.Add("Portable Windows USB (ISO / WIM / ESD)");
 		ModeBox.Items.Add("Advanced: restore full disk image");
 		ModeBox.Items.Add("Clone This PC → portable USB / external drive");
 		ModeBox.Items.Add("Clone This PC → internal disk (normal Windows install)");
 		ModeBox.Items.Add("Back up this PC to an image file (.wim)");
-		ModeBox.Items.Add("Create bootable USB from an ISO image (Linux / other)");
-		ModeBox.Items.Add("Windows Setup USB: check an ISO and a stick (nothing is written)");
-		// Open on "Create Windows USB": it is the first task in the sidebar, the one most people arrive for, and the
+		ModeBox.Items.Add("Write ISO to USB (Linux / other, as a disk image)");
+		ModeBox.Items.Add("Windows Setup USB: make a stick that installs Windows");
+		// Open on "Portable Windows USB": it is the first task in the sidebar, the one most people arrive for, and the
 		// only one that touches nothing until a file is chosen. Landing on a clone task instead put a destructive
 		// operation - "the selected disk will be formatted" - under the cursor before the user had asked for it.
 		// A user who prefers otherwise has Settings -> remember the last task, which overrides this below.

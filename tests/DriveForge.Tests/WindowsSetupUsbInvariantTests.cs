@@ -32,8 +32,8 @@ public sealed class WindowsSetupUsbInvariantTests
 	{
 		string[] items = Regex.Matches(Main, @"ModeBox\.Items\.Add\(""([^""]+)""\);").Select(m => m.Groups[1].Value).ToArray();
 		Assert.Equal(7, items.Length);
-		Assert.StartsWith("Create Windows USB", items[0]);
-		Assert.StartsWith("Create bootable USB from an ISO image", items[5]);
+		Assert.StartsWith("Portable Windows USB", items[0]);
+		Assert.StartsWith("Write ISO to USB", items[5]);
 		Assert.StartsWith("Windows Setup USB", items[6]);
 	}
 
@@ -44,7 +44,7 @@ public sealed class WindowsSetupUsbInvariantTests
 		foreach ((string button, int tag) in new[] { ("NavCreate", 0), ("NavRestore", 1), ("NavClonePortable", 2), ("NavCloneInternal", 3), ("NavBackup", 4), ("NavLinux", 5), ("NavWindowsSetup", 6) })
 			Assert.Matches(new Regex(@"<Button Name=""" + button + @""" Tag=""" + tag + @""""), xaml);
 		Assert.True(xaml.IndexOf("Name=\"NavWindowsSetup\"", StringComparison.Ordinal) < xaml.IndexOf("Name=\"NavCreate\"", StringComparison.Ordinal),
-			"Windows Setup USB sits above Create Windows USB in the sidebar");
+			"Windows Setup USB sits above Portable Windows USB in the sidebar");
 	}
 
 	[Fact]

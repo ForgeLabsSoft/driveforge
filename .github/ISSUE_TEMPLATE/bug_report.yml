@@ -27,12 +27,13 @@ body:
     attributes:
       label: Which task?
       options:
-        - Create Windows USB (from ISO)
+        - Windows Setup USB (installer stick from an ISO)
+        - Portable Windows USB (from ISO)
         - Clone this PC (portable / external)
         - Clone to internal disk
         - Back up to image
         - Restore image
-        - Bootable USB from ISO (raw write)
+        - Write ISO to USB (raw write)
         - Recover deleted files
         - Secure erase / wipe / clean traces
         - Drive tools (health / speed / partition)

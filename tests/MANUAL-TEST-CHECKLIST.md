@@ -40,7 +40,7 @@ release.
       disagreeing with another.
 - [ ] Force a failure (e.g. unplug mid-operation) → the bar does not jump forward, and the error is honest.
 
-## 3. Create Windows USB (from ISO)
+## 3. Portable Windows USB (from ISO)
 
 - [ ] Engine checkboxes (DISM / Fast Clone) are **not** shown — they only apply to cloning.
 - [ ] Completion dialog does **not** mention reinstalling a third-party antivirus (nothing was cloned).

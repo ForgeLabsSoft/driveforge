@@ -196,8 +196,8 @@
               <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
               <TextBlock Text="&#xE88E;" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1">
-                <TextBlock Name="SbCreateT" Text="Create Windows USB" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
-                <TextBlock Name="SbCreateS" Text="Install Windows from an ISO file" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+                <TextBlock Name="SbCreateT" Text="Portable Windows USB" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+                <TextBlock Name="SbCreateS" Text="Windows on a stick, built from an ISO file" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
           </Button>
@@ -266,7 +266,7 @@
               <Grid.ColumnDefinitions><ColumnDefinition Width="28" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
               <TextBlock Text="&#xEB9F;" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1">
-                <TextBlock Name="SbLinuxT" Text="Bootable USB from ISO" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+                <TextBlock Name="SbLinuxT" Text="Write ISO to USB" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
                 <TextBlock Name="SbLinuxS" Text="Linux or any ISO — written as a disk image" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
@@ -336,7 +336,7 @@
         </Border>
         <Border Name="TaskHeaderBorder" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="10">
           <StackPanel>
-            <TextBlock Name="TaskTitleText" Text="Create Windows USB" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Name="TaskTitleText" Text="Portable Windows USB: run Windows from a stick" FontSize="18" FontWeight="SemiBold" />
             <TextBlock Name="SourceHelpTextTop" Text="" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
           </StackPanel>
         </Border>
