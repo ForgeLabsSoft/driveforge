@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+using System.Security;
+using System.Text;
+
+namespace DriveForge;
+
+/// <summary>
+/// The optional answer file ("autounattend.xml") for a Windows Setup USB. Windows Setup reads it from the root of the stick and
+/// skips the questions it answers. Only Windows 10 and 11 get one: older Setup builds reject answer files that name settings
+/// they do not know, and a rejected file stops the installation.
+/// </summary>
+internal static class SetupAnswerFile
+{
+	internal const string FileName = "autounattend.xml";
+
+	/// <summary>Windows 10 and 11 only (both report NT 10.0).</summary>
+	internal static bool AppliesTo(Version version) => version.Major == 10;
+
+	/// <summary>The characters Windows refuses in a local account name (the same list the Portable flow's dialog checks).</summary>
+	private static readonly char[] ForbiddenNameChars = { '\\', '/', '"', '[', ']', ':', ';', '|', '=', ',', '+', '*', '?', '<', '>', '@' };
+
+	internal static bool IsValidAccountName(string name) =>
+		name.Length is > 0 and <= 20 && name.IndexOfAny(ForbiddenNameChars) < 0 && name.Trim() == name && !name.EndsWith('.');
+
+	/// <summary>
+	/// Builds the file, or null when no option is asked for. No password is ever written: a stick is passed around, and the answer file
+	/// is plain text. The local account is created without one and Windows asks for a password the first time it is wanted.
+	/// </summary>
+	internal static string? Build(SetupCpu cpu, bool bypassRequirements, bool skipMicrosoftAccount, string accountName, bool skipPrivacyQuestions)
+	{
+		if (!bypassRequirements && !skipMicrosoftAccount && !skipPrivacyQuestions) return null;
+		string arch = cpu == SetupCpu.X86 ? "x86" : "amd64";
+		string component(string name) => $"<component name=\"{name}\" processorArchitecture=\"{arch}\" publicKeyToken=\"31bf3856ad364e35\" language=\"neutral\" versionScope=\"nonSxS\" "
+			+ "xmlns:wcm=\"http://schemas.microsoft.com/WMIConfig/2002/State\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
+		var sb = new StringBuilder();
+		sb.Append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n");
+		sb.Append("<!-- Written by DriveForge (Windows Setup USB). Delete this file from the stick to get the stock questions back. -->\r\n");
+		sb.Append("<unattend xmlns=\"urn:schemas-microsoft-com:unattend\">\r\n");
+		if (bypassRequirements)
+		{
+			sb.Append("\t<settings pass=\"windowsPE\">\r\n\t\t").Append(component("Microsoft-Windows-Setup")).Append("\r\n\t\t\t<RunSynchronous>\r\n");
+			int order = 1;
+			foreach (string value in new[] { "BypassTPMCheck", "BypassSecureBootCheck", "BypassRAMCheck", "BypassCPUCheck", "BypassStorageCheck" })
+			{
+				sb.Append("\t\t\t\t<RunSynchronousCommand wcm:action=\"add\">\r\n");
+				sb.Append("\t\t\t\t\t<Order>").Append(order++).Append("</Order>\r\n");
+				sb.Append("\t\t\t\t\t<Path>reg.exe add HKLM\\SYSTEM\\Setup\\LabConfig /v ").Append(value).Append(" /t REG_DWORD /d 1 /f</Path>\r\n");
+				sb.Append("\t\t\t\t</RunSynchronousCommand>\r\n");
+			}
+			sb.Append("\t\t\t</RunSynchronous>\r\n\t\t</component>\r\n\t</settings>\r\n");
+		}
+		if (skipMicrosoftAccount || skipPrivacyQuestions)
+		{
+			sb.Append("\t<settings pass=\"oobeSystem\">\r\n\t\t").Append(component("Microsoft-Windows-Shell-Setup")).Append("\r\n");
+			sb.Append("\t\t\t<OOBE>\r\n");
+			if (skipMicrosoftAccount) sb.Append("\t\t\t\t<HideOnlineAccountScreens>true</HideOnlineAccountScreens>\r\n");
+			if (skipPrivacyQuestions) sb.Append("\t\t\t\t<ProtectYourPC>3</ProtectYourPC>\r\n");
+			sb.Append("\t\t\t</OOBE>\r\n");
+			if (skipMicrosoftAccount && IsValidAccountName(accountName))
+			{
+				string n = SecurityElement.Escape(accountName)!;
+				sb.Append("\t\t\t<UserAccounts>\r\n\t\t\t\t<LocalAccounts>\r\n\t\t\t\t\t<LocalAccount wcm:action=\"add\">\r\n");
+				sb.Append("\t\t\t\t\t\t<Name>").Append(n).Append("</Name>\r\n");
+				sb.Append("\t\t\t\t\t\t<DisplayName>").Append(n).Append("</DisplayName>\r\n");
+				sb.Append("\t\t\t\t\t\t<Group>Administrators</Group>\r\n");
+				sb.Append("\t\t\t\t\t</LocalAccount>\r\n\t\t\t\t</LocalAccounts>\r\n\t\t\t</UserAccounts>\r\n");
+			}
+			sb.Append("\t\t</component>\r\n\t</settings>\r\n");
+		}
+		sb.Append("</unattend>\r\n");
+		return sb.ToString();
+	}
+
+	/// <summary>The names of the chosen options, for the confirmation text.</summary>
+	internal static List<string> Describe(bool bypassRequirements, bool skipMicrosoftAccount, bool skipPrivacyQuestions, Func<string, string> text)
+	{
+		var list = new List<string>();
+		if (bypassRequirements) list.Add(text("CoOptBypassReq"));
+		if (skipMicrosoftAccount) list.Add(text("CoOptLocalAcct"));
+		if (skipPrivacyQuestions) list.Add(text("CoOptSkipPrivacy"));
+		return list;
+	}
+}

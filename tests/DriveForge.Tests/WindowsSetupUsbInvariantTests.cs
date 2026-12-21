@@ -251,6 +251,40 @@ public sealed class WindowsSetupUsbInvariantTests
 	}
 
 	[Fact]
+	public void The_answer_file_is_decided_before_any_staging_and_written_through_the_volume_path_before_the_boot_code()
+	{
+		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		int prepare = src.IndexOf("private async Task<bool> PrepareSetupRunAsync", StringComparison.Ordinal);
+		int ask = src.IndexOf("AskSetupAnswerFile(run, files)", prepare, StringComparison.Ordinal);
+		int stage = src.IndexOf("StageSetupSplitAsync(run, image)", prepare, StringComparison.Ordinal);
+		Assert.True(prepare > 0 && ask > prepare && ask < stage);
+		int ver = src.IndexOf("SetupAnswerFile.AppliesTo(", StringComparison.Ordinal);
+		int exists = src.IndexOf("SetupErrAnswerExists", StringComparison.Ordinal);
+		int prompt = src.IndexOf("PromptLocalAccount(askPassword: false)", StringComparison.Ordinal);
+		Assert.True(ver > 0 && exists > ver && prompt > exists);   // refusals come before the person is asked for anything
+		int write = src.IndexOf("await WriteSetupAnswerFileAsync(run)", StringComparison.Ordinal);
+		int boot = src.IndexOf("await InstallSetupBootCodeAsync(run)", StringComparison.Ordinal);
+		Assert.True(write > 0 && write < boot);
+		int body = src.IndexOf("private async Task WriteSetupAnswerFileAsync", StringComparison.Ordinal);
+		string method = src.Substring(body, src.IndexOf("private static bool IsSwmEntry", body, StringComparison.Ordinal) - body);
+		Assert.Contains("RequireVolumeStillTargetAsync(run)", method);
+		Assert.Contains("Path.Combine(run.VolumeRoot, SetupAnswerFile.FileName)", method);
+		Assert.Contains("ReadAllTextAsync", method);   // read back and compared
+		Assert.DoesNotContain("run.Letter + \":", method);   // never through a drive letter
+	}
+
+	[Fact]
+	public void The_Setup_task_shows_only_the_answer_file_options_and_never_stores_a_password()
+	{
+		Assert.Contains("setupMode ? Visibility.Visible : Visibility.Collapsed", Main);
+		Assert.Contains("OptionsSection.Visibility = (installMode || cloneMode || setupMode)", Main);
+		Assert.Contains("BitLockerCheck.Visibility = BitLockerResumeCheck.Visibility = setupMode", Main);
+		string answer = Read("WindowsSetupUsbAnswerFile.cs");
+		Assert.DoesNotContain("<Password", answer);
+		Assert.DoesNotContain("localAccountPassword", Read("MainWindow.WindowsSetupUsb.Build.cs").Replace("localAccountName = \"\"; localAccountPassword = \"\";", ""));
+	}
+
+	[Fact]
 	public void The_copy_progress_sets_its_own_band_so_the_bar_cannot_jump_to_82()
 		=> Assert.Contains("_progressBand = (barFrom, barTo);", Read("MainWindow.WindowsSetupUsb.Copy.cs"));
 

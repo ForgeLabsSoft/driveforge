@@ -32,7 +32,7 @@ public partial class MainWindow
 	// Lets the user choose the local account (name + optional password) created during OOBE so the install
 	// never asks for a Microsoft account. This is the only reliable Microsoft-account bypass on Win11 24H2/25H2
 	// (the old BypassNRO registry tweak was removed). Stored in localAccountName/localAccountPassword.
-	private void PromptLocalAccount()
+	private void PromptLocalAccount(bool askPassword = true)
 	{
 		localAccountName = "";
 		localAccountPassword = "";
@@ -49,7 +49,7 @@ public partial class MainWindow
 		var panel = new StackPanel { Margin = new Thickness(16) };
 		panel.Children.Add(new TextBlock
 		{
-			Text = L("LocAcctIntro"),
+			Text = L(askPassword ? "LocAcctIntro" : "LocAcctIntroNoPw"),
 			TextWrapping = TextWrapping.Wrap,
 			Foreground = (Brush)FindResource("TextBrush"),
 			Margin = new Thickness(0, 0, 0, 10)
@@ -57,6 +57,7 @@ public partial class MainWindow
 		panel.Children.Add(new TextBlock { Text = L("LocAcctName"), Foreground = (Brush)FindResource("TextBrush") });
 		var nameBox = new TextBox { Margin = new Thickness(0, 2, 0, 8), MinHeight = 26 };
 		panel.Children.Add(nameBox);
+		int pwStart = panel.Children.Count;   // the password rows start here (they are left out when no password is asked for)
 		panel.Children.Add(new TextBlock { Text = L("LocAcctPwOpt"), Foreground = (Brush)FindResource("TextBrush") });
 		var pw1 = new PasswordBox { Margin = new Thickness(0, 2, 0, 8), MinHeight = 26 };
 		var pw1Plain = new TextBox { Margin = new Thickness(0, 2, 0, 8), MinHeight = 26, Visibility = Visibility.Collapsed };
@@ -86,6 +87,7 @@ public partial class MainWindow
 		buttons.Children.Add(okButton);
 		panel.Children.Add(buttons);
 		dialog.Content = panel;
+		if (!askPassword) panel.Children.RemoveRange(pwStart, panel.Children.IndexOf(buttons) - pwStart);   // no password rows: the answer file never stores one
 		okButton.Click += delegate
 		{
 			bool revealed = showCheck.IsChecked == true;

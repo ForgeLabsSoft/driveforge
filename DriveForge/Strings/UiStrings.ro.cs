@@ -1041,6 +1041,17 @@ public partial class MainWindow
 			["SetupStgBootFiles"] = "Se copiază fișierele de boot...",
 			["SetupStgActivate"] = "Stickul devine bootabil...",
 			["SetupStgFinal"] = "Verificare finală...",
+			["SetupPrivacyCheck"] = "Sari peste întrebările de confidențialitate (partajarea datelor oprită)",
+			["SetupPrivacyCheckTip"] = "Cere programului de instalare Windows să sară peste întrebările de confidențialitate de la prima pornire și să țină oprită partajarea opțională a datelor. Unele versiuni noi de Windows 11 pot totuși afișa câteva dintre ele.",
+			["SetupBypassRequirementsTip"] = "Permite instalarea Windows 11 pe un PC fără TPM 2.0, Secure Boot, destulă memorie RAM sau procesor acceptat, scriind valorile LabConfig ale Microsoft când pornește instalarea. Nu schimbă nimic pe PC-ul pe care faci stickul.",
+			["SetupBypassAccountTip"] = "Creează un cont local (fără parolă) și ascunde ecranele pentru contul Microsoft la prima pornire. Alegi numele contului când începi. Setează o parolă din Setări după prima autentificare.",
+			["CoOptSkipPrivacy"] = "Sari peste întrebările de confidențialitate",
+			["SetupNoteAnswer"] = "Se va adăuga un fișier de răspuns (autounattend.xml) pentru instalarea Windows: {0}. Șterge-l de pe stick ca să revină întrebările normale.",
+			["SetupErrAnswerVersion"] = "Aceste opțiuni merg doar cu Windows 10 și 11. ISO-ul acesta e mai vechi: debifează-le și încearcă din nou. Nu s-a schimbat nimic.",
+			["SetupErrAnswerExists"] = "ISO-ul acesta are deja propriul fișier de răspuns (autounattend.xml). DriveForge nu îl înlocuiește: debifează opțiunile și încearcă din nou. Nu s-a schimbat nimic.",
+			["SetupStgAnswer"] = "Adaug fișierul de răspuns...",
+			["SetupErrAnswerWrite"] = "Fișierul de răspuns nu a putut fi scris corect pe stick, deci stickul nu a fost făcut utilizabil. Încearcă din nou.",
+			["LocAcctIntroNoPw"] = "Creează un cont local pentru noul Windows, ca prima pornire să nu ceară cont Microsoft. Contul nu are parolă: setează una din Setări după prima autentificare.",
 		},
 	};
 }

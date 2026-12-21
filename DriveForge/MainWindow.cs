@@ -666,6 +666,8 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private bool BypassAccountWanted => Offered(BypassAccountCheck);
 
+	private bool SetupPrivacyWanted => Offered(SetupPrivacyCheck);
+
 	// One clear "here is what will happen" confirmation instead of several pop-ups.
 	private async Task<bool> ConfirmOperationSummary(DiskItem disk)
 	{
@@ -1405,7 +1407,12 @@ public partial class MainWindow : Window, IComponentConnector
 			BackupSourceSection.Visibility = backupMode ? Visibility.Visible : Visibility.Collapsed;
 			if (backupMode) FillBackupSources();
 			// Options only apply to a fresh ISO setup or a clone. Restore applies an image as-is; backup makes a file.
-			OptionsSection.Visibility = (installMode || cloneMode) ? Visibility.Visible : Visibility.Collapsed;
+			OptionsSection.Visibility = (installMode || cloneMode || setupMode) ? Visibility.Visible : Visibility.Collapsed;
+			// The Setup task offers only the answer-file options; everything else in the section belongs to the other tasks.
+			BootModeText.Visibility = BitLockerCheck.Visibility = BitLockerResumeCheck.Visibility = setupMode ? Visibility.Collapsed : Visibility.Visible;
+			SetupPrivacyCheck.Visibility = setupMode ? Visibility.Visible : Visibility.Collapsed;
+			SetupPrivacyCheck.IsEnabled = setupMode;
+			UpdateSetupOptionTips();
 			// Backup writes a single file — the disk Diagnostic Center (and the step that points to it) are
 			// irrelevant there, so hide them and let the task panel use the full width.
 			// Header title for the current task (the sidebar is the task selector now).
@@ -1419,8 +1426,8 @@ public partial class MainWindow : Window, IComponentConnector
 			// The Win11-requirement and Microsoft-account bypasses only do anything during a fresh ISO setup
 			// (and even then the account one relies on the unattend.xml). On a clone of an already-installed
 			// Windows they are no-ops, so hide them entirely there instead of showing a dead checkbox.
-			BypassRequirementsCheck.Visibility = installMode ? Visibility.Visible : Visibility.Collapsed;
-			BypassAccountCheck.Visibility = installMode ? Visibility.Visible : Visibility.Collapsed;
+			BypassRequirementsCheck.Visibility = (installMode || setupMode) ? Visibility.Visible : Visibility.Collapsed;
+			BypassAccountCheck.Visibility = (installMode || setupMode) ? Visibility.Visible : Visibility.Collapsed;
 			DebloatCheck.Visibility = installMode ? Visibility.Visible : Visibility.Collapsed;
 			AddNetworkDriversCheck.Visibility = installMode ? Visibility.Visible : Visibility.Collapsed;
 			AddAllDriversCheck.Visibility = installMode ? Visibility.Visible : Visibility.Collapsed;
@@ -1455,8 +1462,8 @@ public partial class MainWindow : Window, IComponentConnector
 			CompactImageCheck.Visibility = installMode ? Visibility.Visible : Visibility.Collapsed;
 			UseDismEngineCheck.IsEnabled = cloneMode;
 			UseNtfsRawEngineCheck.IsEnabled = cloneMode;
-			BypassRequirementsCheck.IsEnabled = installMode;
-			BypassAccountCheck.IsEnabled = installMode;
+			BypassRequirementsCheck.IsEnabled = installMode || setupMode;
+			BypassAccountCheck.IsEnabled = installMode || setupMode;
 			DebloatCheck.IsEnabled = installMode;
 			// Disabling alone left the box CHECKED, and nothing downstream re-checks the mode: switching from Clone to
 			// Restore with BitLocker ticked still prompted for a recovery folder and a password, still listed

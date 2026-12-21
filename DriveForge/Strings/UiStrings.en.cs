@@ -1053,6 +1053,17 @@ public partial class MainWindow
 			["SetupStgBootFiles"] = "Copying the boot files...",
 			["SetupStgActivate"] = "Making the stick startable...",
 			["SetupStgFinal"] = "Final check...",
+			["SetupPrivacyCheck"] = "Skip the privacy questions (data sharing off)",
+			["SetupPrivacyCheckTip"] = "Asks Windows Setup to skip the first-start privacy questions and keep optional data sharing off. Some newer Windows 11 builds may still show a few of them.",
+			["SetupBypassRequirementsTip"] = "Lets Windows 11 install on a PC without TPM 2.0, Secure Boot, enough RAM or a supported CPU, by writing Microsoft's LabConfig values while Setup starts. It changes nothing on the PC you make the stick on.",
+			["SetupBypassAccountTip"] = "Creates a local account (without a password) and hides the Microsoft-account screens at first start. You choose the account name when you start. Set a password in Settings after the first sign-in.",
+			["CoOptSkipPrivacy"] = "Skip the privacy questions",
+			["SetupNoteAnswer"] = "An answer file (autounattend.xml) will be added for Windows Setup: {0}. Delete it from the stick to get the normal questions back.",
+			["SetupErrAnswerVersion"] = "These options only work with Windows 10 and 11. This ISO is older: untick them and try again. Nothing was changed.",
+			["SetupErrAnswerExists"] = "This ISO already carries its own answer file (autounattend.xml). DriveForge will not replace it: untick the options and try again. Nothing was changed.",
+			["SetupStgAnswer"] = "Adding the answer file...",
+			["SetupErrAnswerWrite"] = "The answer file could not be written to the stick correctly, so the stick was not made usable. Try again.",
+			["LocAcctIntroNoPw"] = "Create a local account for the new Windows so first boot never asks for a Microsoft account. The account has no password: set one in Settings after the first sign-in.",
 		},
 	};
 }

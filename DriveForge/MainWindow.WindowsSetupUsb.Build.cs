@@ -25,6 +25,7 @@ public partial class MainWindow
 		public string MountRoot = "";
 		public bool MountAttempted;
 		public string Wimlib = "";
+		public string? AnswerFile;   // the text of autounattend.xml when options were ticked; null otherwise
 		public SetupPlan Plan = null!;
 		public IReadOnlyList<SetupEntry> Output = Array.Empty<SetupEntry>();
 		public readonly Dictionary<string, string> Sources = new(StringComparer.OrdinalIgnoreCase);
@@ -136,6 +137,7 @@ public partial class MainWindow
 		SetupEntry image = plan.Source.Image!;
 		run.Output = WindowsSetupUsbPlanner.BuildSetupCopyManifest(files, image, plan.Strategy);
 		foreach (SetupEntry f in files) run.Sources[WindowsSetupUsbPlanner.Normalize(f.Path)] = Path.Combine(run.MountRoot, f.Path);
+		if (!AskSetupAnswerFile(run, files)) return false;   // before the long staging step, so a refusal or a Cancel costs nothing
 		if (plan.Strategy == SetupStrategy.Split)
 		{
 			run.Wimlib = await EnsureWimlibAsync();   // resolved before anything is erased: no download or extraction may happen while a letter waits to be used
@@ -147,6 +149,8 @@ public partial class MainWindow
 		string note = plan.Strategy != SetupStrategy.Split ? ""
 			: run.DirectSplit ? string.Format(L("SetupNoteSplit"), plan.Space.EstimatedParts) + " " + L("SetupNoteDirect")
 			: string.Format(L("SetupNoteSplit"), run.Output.Count(e => e.Path.EndsWith(".swm", StringComparison.OrdinalIgnoreCase)));
+		if (run.AnswerFile != null)
+			note = (note.Length == 0 ? "" : note + "\n\n") + string.Format(L("SetupNoteAnswer"), string.Join(", ", SetupAnswerFile.Describe(BypassRequirementsWanted, BypassAccountWanted, SetupPrivacyWanted, L)));
 		SetupSource s = plan.Source;
 		string windows = string.Format(L("SetupRepWindows"), s.Version!.Major, s.Version.Minor, s.Version.Build, s.Cpu == SetupCpu.X64 ? "x64" : "x86", s.Editions.Count);
 		string firmware = L(s.Firmware == SetupFirmware.BiosAndUefi ? "SetupRepUefi" : "SetupRepBios");
@@ -220,6 +224,7 @@ public partial class MainWindow
 		await VerifySetupFilesAsync(payloadItems, run.VolumeRoot, run.Hashes, 50.0, 72.0);
 		if (run.DirectSplit) await VerifySplitSetOnStickAsync(run);
 
+		if (run.AnswerFile != null) await WriteSetupAnswerFileAsync(run);
 		SetStage(L("SetupStgBootcode"), 74.0);
 		await InstallSetupBootCodeAsync(run);
 		SetStage(L("SetupStgBootFiles"), 78.0);
@@ -238,6 +243,44 @@ public partial class MainWindow
 		await FlushVolumesAsync(run.Letter);
 		if (stopRequested) throw new StoppedException(L("SetupStopped"));
 		await CheckSetupSectorsAsync(run);
+	}
+
+	/// <summary>
+	/// Reads the ticked options and, when there are any, prepares the answer file. Returns false (nothing changed) when they cannot be honoured:
+	/// an older Windows would reject the file, or the ISO already has its own and must not be overridden behind the person's back.
+	/// </summary>
+	private bool AskSetupAnswerFile(SetupRun run, List<SetupEntry> files)
+	{
+		run.AnswerFile = null;
+		bool bypass = BypassRequirementsWanted, account = BypassAccountWanted, privacy = SetupPrivacyWanted;
+		if (!bypass && !account && !privacy) return true;
+		SetupSource s = run.Plan.Source;
+		if (!SetupAnswerFile.AppliesTo(s.Version!))
+		{ MessageBox.Show(L("SetupErrAnswerVersion"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
+		if (files.Any(f => string.Equals(WindowsSetupUsbPlanner.Normalize(f.Path), SetupAnswerFile.FileName, StringComparison.OrdinalIgnoreCase)))
+		{ MessageBox.Show(L("SetupErrAnswerExists"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
+		string name = "";
+		if (account)
+		{
+			PromptLocalAccount(askPassword: false);
+			name = localAccountName;
+			localAccountName = ""; localAccountPassword = "";   // never left over for another task
+		}
+		run.AnswerFile = SetupAnswerFile.Build(s.Cpu, bypass, account, name, privacy);
+		return true;
+	}
+
+	/// <summary>Writes autounattend.xml to the root of the stick through the volume's own path and reads it back: the one file on the stick that is not from the ISO.</summary>
+	private async Task WriteSetupAnswerFileAsync(SetupRun run)
+	{
+		SetStage(L("SetupStgAnswer"), 73.0);
+		await RequireVolumeStillTargetAsync(run);
+		string path = Path.Combine(run.VolumeRoot, SetupAnswerFile.FileName);
+		var utf8 = new System.Text.UTF8Encoding(false);
+		await File.WriteAllTextAsync(path, run.AnswerFile!, utf8);
+		await FlushVolumesAsync(run.Letter);
+		string back = await File.ReadAllTextAsync(path, utf8);
+		if (!string.Equals(back, run.AnswerFile, StringComparison.Ordinal)) throw new UserFacingException(L("SetupErrAnswerWrite"));
 	}
 
 	private static bool IsSwmEntry(SetupEntry e) => WindowsSetupUsbLayout.IsGeneratedSwmPart(e.Path);   // only what wimlib will generate, never an .swm that belongs to the ISO

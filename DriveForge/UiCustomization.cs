@@ -338,7 +338,7 @@ public partial class MainWindow
 	private static readonly string[] _toolTipNames =
 	{
 		"HelpButton", "SettingsButton", "VerifyIsoButton", "DiskBox", "EjectDriveButton",
-		"BypassRequirementsCheck", "BypassAccountCheck", "DebloatCheck", "AddNetworkDriversCheck",
+		"BypassRequirementsCheck", "BypassAccountCheck", "SetupPrivacyCheck", "DebloatCheck", "AddNetworkDriversCheck",
 		"AddAllDriversCheck", "BitLockerCheck", "BitLockerResumeCheck", "DataPartitionCheck",
 		"CloneOtherPartitionsCheck", "VerifyContentCheck", "VerifyImageWriteCheck", "DuplicateToManyCheck", "CompactImageCheck", "EjectWhenDoneCheck",
 		"ScheduleCloneButton", "ScheduleBackupButton", "HealthToolButton", "SpeedToolButton", "ScanToolButton", "SurfaceToolButton",
@@ -360,6 +360,16 @@ public partial class MainWindow
 				if (en.ContainsKey(key)) el.ToolTip = L(key);
 			}
 		}
+		UpdateSetupOptionTips();
+	}
+
+	/// <summary>The two bypass options do different things in the Setup task (they steer Windows Setup) and in the Portable task (they edit the new Windows), so their tips differ.</summary>
+	private void UpdateSetupOptionTips()
+	{
+		if (BypassRequirementsCheck == null || BypassAccountCheck == null || ModeBox == null) return;
+		bool setup = ModeBox.SelectedIndex == ModeWindowsSetupUsb;
+		BypassRequirementsCheck.ToolTip = L(setup ? "SetupBypassRequirementsTip" : "BypassRequirementsCheckTip");
+		BypassAccountCheck.ToolTip = L(setup ? "SetupBypassAccountTip" : "BypassAccountCheckTip");
 	}
 
 	// Gives icon-only buttons and label-less inputs a localized screen-reader name (AutomationProperties.Name),
