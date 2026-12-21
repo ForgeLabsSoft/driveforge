@@ -21,10 +21,20 @@ internal static class SetupAnswerFile
 	/// <summary>The characters Windows refuses in a local account name (the same list the Portable flow's dialog checks).</summary>
 	private static readonly char[] ForbiddenNameChars = { '\\', '/', '"', '[', ']', ':', ';', '|', '=', ',', '+', '*', '?', '<', '>', '@', '%' };   // Microsoft's list for LocalAccount\Name, plus the percent sign it forbids too
 
+	private static readonly HashSet<string> BuiltInNames = new(StringComparer.OrdinalIgnoreCase)
+	{
+		"Administrator", "Guest", "DefaultAccount", "WDAGUtilityAccount", "SYSTEM", "Everyone", "Network", "Interactive", "Administrators", "Users", "Guests",
+		"Power Users", "Backup Operators", "Replicator", "Remote Desktop Users", "Network Configuration Operators", "Performance Monitor Users",
+		"Performance Log Users", "Distributed COM Users", "IIS_IUSRS", "Cryptographic Operators", "Event Log Readers", "Certificate Service DCOM Access",
+		"Hyper-V Administrators", "Access Control Assistance Operators", "Remote Management Users", "Storage Replica Administrators", "System Managed Accounts Group",
+		"Device Owners", "Print Operators", "Authenticated Users"
+	};
+
 	internal static bool IsValidAccountName(string name)
 	{
 		if (name.Length is 0 or > 20 || name.IndexOfAny(ForbiddenNameChars) >= 0 || name.Trim() != name || name.EndsWith('.')) return false;
 		if (string.Equals(name, "NONE", StringComparison.OrdinalIgnoreCase)) return false;   // reserved by Windows for unattended local accounts
+		if (BuiltInNames.Contains(name)) return false;   // a user or group that already exists in a fresh Windows cannot be created again
 		if (name.Any(char.IsControl)) return false;   // a control character would make the XML (or the account) invalid
 		try { System.Xml.XmlConvert.VerifyXmlChars(name); } catch (System.Xml.XmlException) { return false; }
 		return true;

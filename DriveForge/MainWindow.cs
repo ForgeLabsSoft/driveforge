@@ -668,6 +668,8 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private bool SetupPrivacyWanted => Offered(SetupPrivacyCheck);
 
+	private bool _optionsBelongToSetup;   // which task the bypass checkboxes were last ticked for
+
 	// One clear "here is what will happen" confirmation instead of several pop-ups.
 	private async Task<bool> ConfirmOperationSummary(DiskItem disk)
 	{
@@ -1412,6 +1414,15 @@ public partial class MainWindow : Window, IComponentConnector
 			BootModeText.Visibility = BitLockerCheck.Visibility = BitLockerResumeCheck.Visibility = setupMode ? Visibility.Collapsed : Visibility.Visible;
 			SetupPrivacyCheck.Visibility = setupMode ? Visibility.Visible : Visibility.Collapsed;
 			SetupPrivacyCheck.IsEnabled = setupMode;
+			if (_optionsBelongToSetup != setupMode)
+			{
+				// The same two checkboxes serve the Setup task (they steer Windows Setup) and the Portable task (they edit the new Windows).
+				// A tick made for one must not silently apply to the other.
+				_optionsBelongToSetup = setupMode;
+				BypassRequirementsCheck.IsChecked = false;
+				BypassAccountCheck.IsChecked = false;
+				SetupPrivacyCheck.IsChecked = false;
+			}
 			UpdateSetupOptionTips();
 			// Backup writes a single file — the disk Diagnostic Center (and the step that points to it) are
 			// irrelevant there, so hide them and let the task panel use the full width.

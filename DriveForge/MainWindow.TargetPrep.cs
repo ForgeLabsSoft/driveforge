@@ -100,6 +100,11 @@ public partial class MainWindow
 				MessageBox.Show(L("Mb012"), L("MbLocalAcctTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation);
 				return;
 			}
+			if (!askPassword && !SetupAnswerFile.IsValidAccountName(name))   // the Setup task writes this name into an answer file: say so here, while it can still be corrected
+			{
+				MessageBox.Show(L("SetupErrAnswerName"), L("MbLocalAcctTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation);
+				return;
+			}
 			if (entered != confirm)
 			{
 				MessageBox.Show(L("Mb013"), L("MbLocalAcctTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation);

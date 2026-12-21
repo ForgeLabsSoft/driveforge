@@ -44,8 +44,8 @@ public partial class MainWindow
 				: RestoreBounds;
 			var settings = new AppSettings
 			{
-				BypassRequirements = BypassRequirementsCheck.IsChecked == true,
-				BypassAccount = BypassAccountCheck.IsChecked == true,
+				BypassRequirements = BypassRequirementsCheck.IsChecked == true && ModeBox.SelectedIndex != ModeWindowsSetupUsb,   // a tick made for the Setup task is not the Portable task's setting
+				BypassAccount = BypassAccountCheck.IsChecked == true && ModeBox.SelectedIndex != ModeWindowsSetupUsb,
 				DataPartition = DataPartitionCheck.IsChecked == true,
 				VerifyContent = VerifyContentCheck.IsChecked == true,
 				VerifyImageWrite = VerifyImageWriteCheck.IsChecked == true,
@@ -83,6 +83,7 @@ public partial class MainWindow
 			if (s == null) return;
 			BypassRequirementsCheck.IsChecked = s.BypassRequirements;
 			BypassAccountCheck.IsChecked = s.BypassAccount;
+			if (ModeBox.SelectedIndex == ModeWindowsSetupUsb) { BypassRequirementsCheck.IsChecked = false; BypassAccountCheck.IsChecked = false; }   // saved for the Portable task, not for this one
 			DataPartitionCheck.IsChecked = s.DataPartition;
 			VerifyContentCheck.IsChecked = s.VerifyContent;
 			VerifyImageWriteCheck.IsChecked = s.VerifyImageWrite;

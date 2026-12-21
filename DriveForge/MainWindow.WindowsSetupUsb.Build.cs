@@ -280,12 +280,12 @@ public partial class MainWindow
 		await RequireVolumeStillTargetAsync(run);
 		if (stopRequested) throw new StoppedException(L("SetupStopped"));   // a Stop pressed during the identity check must still win
 		string path = Path.Combine(run.VolumeRoot, SetupAnswerFile.FileName);
-		var utf8 = new System.Text.UTF8Encoding(false);
-		await File.WriteAllTextAsync(path, run.AnswerFile!, utf8);
+		byte[] expected = new System.Text.UTF8Encoding(false).GetBytes(run.AnswerFile!);   // bytes, not text: a reader that detects a BOM must not hide a different encoding
+		await File.WriteAllBytesAsync(path, expected);
 		await FlushVolumesAsync(run.Letter);
-		string back = await File.ReadAllTextAsync(path, utf8);
+		byte[] back = await File.ReadAllBytesAsync(path);
 		if (stopRequested) throw new StoppedException(L("SetupStopped"));
-		if (!string.Equals(back, run.AnswerFile, StringComparison.Ordinal)) throw new UserFacingException(L("SetupErrAnswerWrite"));
+		if (!back.AsSpan().SequenceEqual(expected)) throw new UserFacingException(L("SetupErrAnswerWrite"));
 	}
 
 	private static bool IsSwmEntry(SetupEntry e) => WindowsSetupUsbLayout.IsGeneratedSwmPart(e.Path);   // only what wimlib will generate, never an .swm that belongs to the ISO

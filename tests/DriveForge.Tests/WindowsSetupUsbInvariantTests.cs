@@ -271,7 +271,7 @@ public sealed class WindowsSetupUsbInvariantTests
 		string method = src.Substring(body, src.IndexOf("private static bool IsSwmEntry", body, StringComparison.Ordinal) - body);
 		Assert.Contains("RequireVolumeStillTargetAsync(run)", method);
 		Assert.Contains("Path.Combine(run.VolumeRoot, SetupAnswerFile.FileName)", method);
-		Assert.Contains("ReadAllTextAsync", method);   // read back and compared
+		Assert.Contains("ReadAllBytesAsync", method);   // read back and compared
 		Assert.True(Regex.Matches(method, @"if \(stopRequested\) throw new StoppedException").Count >= 2);   // before the write and after the read-back
 		int neutral = src.IndexOf("private async Task NeutralizeFailedSetupStickAsync", StringComparison.Ordinal);
 		int prove = src.IndexOf("await RequireVolumeStillTargetAsync(run);", neutral, StringComparison.Ordinal);
@@ -289,6 +289,20 @@ public sealed class WindowsSetupUsbInvariantTests
 		string answer = Read("WindowsSetupUsbAnswerFile.cs");
 		Assert.DoesNotContain("<Password", answer);
 		Assert.DoesNotContain("localAccountPassword", Read("MainWindow.WindowsSetupUsb.Build.cs").Replace("localAccountName = \"\"; localAccountPassword = \"\";", ""));
+	}
+
+	[Fact]
+	public void The_answer_file_is_compared_byte_for_byte_and_the_options_do_not_carry_over_between_tasks()
+	{
+		string write = Read("MainWindow.WindowsSetupUsb.Build.cs");
+		Assert.Contains("ReadAllBytesAsync(path)", write);
+		Assert.Contains("SequenceEqual(expected)", write);
+		Assert.Contains("_optionsBelongToSetup != setupMode", Main);
+		string settings = Read("MainWindow.Settings.cs");
+		Assert.Contains("BypassRequirementsCheck.IsChecked == true && ModeBox.SelectedIndex != ModeWindowsSetupUsb", settings);
+		Assert.Contains("ModeBox.SelectedIndex == ModeWindowsSetupUsb) { BypassRequirementsCheck.IsChecked = false", settings);
+		string dialog = Read("MainWindow.TargetPrep.cs");
+		Assert.Contains("!askPassword && !SetupAnswerFile.IsValidAccountName(name)", dialog);
 	}
 
 	[Fact]
