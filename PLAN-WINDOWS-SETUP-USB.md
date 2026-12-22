@@ -214,7 +214,7 @@ Stick size is NOT a requirement; the preflight computes the fit and names the si
 Version detection: read Major.Minor.Build from the WIM metadata (`wimlib-imagex info`) so the app can pick the path (split or not, BIOS-only warning for Windows 7) and refuse unsupported images before erasing.
 Not yet possible here: install tests inside a VM (no hypervisor until the Windows upgrade); each stick must be booted on real hardware or in a VM afterwards.
 
-## Addendum 3: the ISOs in C:\Users\Pc\Desktop\windows, inspected read-only (2026-12-20)
+## Addendum 3: the ISOs kept on the test PC, inspected read-only (2026-12-20)
 | ISO | Size | Findings | Path it exercises |
 |---|---|---|---|
 | Win10_22H2_English_x64 | 6,140,975,104 (5.71 GiB of files) | 11 editions, build 19041, x86_64; `install.wim` 5,181,270,654 (over 4 GiB, the only one); `boot.wim` 677 MB; `bootmgr`, `bootmgr.efi`, `efi\boot\bootx64.efi`, `boot\bootsect.exe` present | the split path; fits an 8 GB stick (about 6.1 GB after splitting) |

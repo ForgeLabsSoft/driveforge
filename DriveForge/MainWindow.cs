@@ -1930,7 +1930,7 @@ public partial class MainWindow : Window, IComponentConnector
 		}
 		else if (ModeBox.SelectedIndex != ModeCloneCurrentWindows && !IsExperimentalNtfsMode(ModeBox.SelectedIndex) && (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath)))
 		{
-			hint = L("HintSource");
+			hint = ModeBox.SelectedIndex == ModeWindowsSetupUsb ? L("SetupErrNeedIso") : L("HintSource");   // Setup takes an ISO only
 		}
 		bool ready = hint.Length == 0;
 		StartButton.IsEnabled = ready && !isBusy;
