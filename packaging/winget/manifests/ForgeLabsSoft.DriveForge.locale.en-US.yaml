@@ -36,6 +36,11 @@ Tags:
 - rescue
 - portable
 - open-source
+ReleaseNotes: |-
+  - New: Windows Setup USB turns a Windows 7 (64-bit), 8.1, 10 or 11 ISO into an installer stick.
+  - Optional: skip the Windows 11 hardware checks and set up a local account.
+  - Clearer task names: Portable Windows USB and Write ISO to USB.
+  - Export VHDX checks free space first; fixes for long translations.
 ReleaseNotesUrl: https://github.com/ForgeLabsSoft/driveforge/releases/tag/v4.7.0
 Documentations:
 - DocumentLabel: Wiki
