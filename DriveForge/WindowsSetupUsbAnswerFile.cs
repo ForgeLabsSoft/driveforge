@@ -57,7 +57,11 @@ internal static class SetupAnswerFile
 		sb.Append("<unattend xmlns=\"urn:schemas-microsoft-com:unattend\">\r\n");
 		if (bypassRequirements)
 		{
-			sb.Append("\t<settings pass=\"windowsPE\">\r\n\t\t").Append(component("Microsoft-Windows-Setup")).Append("\r\n\t\t\t<RunSynchronous>\r\n");
+			sb.Append("\t<settings pass=\"windowsPE\">\r\n\t\t").Append(component("Microsoft-Windows-Setup")).Append("\r\n");
+			// The Windows 10 generation of Setup refuses a windowsPE Microsoft-Windows-Setup section without a ProductKey element ("cannot read
+			// the <ProductKey> setting"), so it gets an EMPTY one: no key is chosen for anyone, and the licence is still shown to be accepted.
+			sb.Append("\t\t\t<UserData>\r\n\t\t\t\t<ProductKey>\r\n\t\t\t\t\t<Key></Key>\r\n\t\t\t\t</ProductKey>\r\n\t\t\t</UserData>\r\n");
+			sb.Append("\t\t\t<RunSynchronous>\r\n");
 			int order = 1;
 			foreach (string value in new[] { "BypassTPMCheck", "BypassSecureBootCheck", "BypassRAMCheck", "BypassCPUCheck", "BypassStorageCheck" })
 			{
@@ -89,6 +93,9 @@ internal static class SetupAnswerFile
 		sb.Append("</unattend>\r\n");
 		return sb.ToString();
 	}
+
+	/// <summary>The requirement checks are Windows 11's own. A Windows 10 ISO gets no setup-phase section at all, which also keeps it on Setup's stock path.</summary>
+	internal static bool BypassApplies(Version v) => v.Major == 10 && v.Build >= 22000;
 
 	/// <summary>The names of the chosen options, for the confirmation text.</summary>
 	internal static List<string> Describe(bool bypassRequirements, bool skipMicrosoftAccount, bool skipPrivacyQuestions, Func<string, string> text)

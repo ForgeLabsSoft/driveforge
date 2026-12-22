@@ -33,6 +33,23 @@ public class WindowsSetupUsbAnswerFileTests
 	}
 
 	[Fact]
+	public void The_setup_phase_section_carries_an_empty_product_key_and_accepts_nothing()
+	{
+		string xml = SetupAnswerFile.Build(SetupCpu.X64, true, false, "", false)!;
+		XNamespace u = "urn:schemas-microsoft-com:unattend";
+		var key = Assert.Single(XDocument.Parse(xml).Descendants(u + "ProductKey"));
+		Assert.Equal("", key.Element(u + "Key")!.Value);
+		Assert.DoesNotContain("AcceptEula", xml);
+	}
+
+	[Theory]
+	[InlineData(19045, false)]
+	[InlineData(22000, true)]
+	[InlineData(26300, true)]
+	public void The_requirements_bypass_is_only_for_Windows_11(int build, bool expected)
+		=> Assert.Equal(expected, SetupAnswerFile.BypassApplies(new System.Version(10, 0, build)));
+
+	[Fact]
 	public void The_five_requirement_checks_are_all_bypassed_in_order()
 	{
 		string xml = Build(req: true);
