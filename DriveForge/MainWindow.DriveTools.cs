@@ -823,6 +823,7 @@ public partial class MainWindow
 		if (vhdPath.StartsWith(@"\\", StringComparison.Ordinal))
 		{ MessageBox.Show(L("MbExportVhdxNoUnc"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); SetBusy(false); return; }
 		if (BlockedByFat32(vhdPath, EstimateExportVhdxMaximumMb() * 1024 * 1024)) { SetBusy(false); return; }
+		if (BlockedByFreeSpace(vhdPath, GetCurrentWindowsUsedBytes())) { SetBusy(false); return; }
 
 		// Virtual-disk size cap. The VHDX is expandable, so a bigger cap does NOT use more disk now — it only lets the
 		// VM's Windows grow larger later. "Auto" = current used data + 40 GB headroom (never smaller than the data).
@@ -1160,7 +1161,7 @@ public partial class MainWindow
 		// Success (an exception above would have propagated past the finally, skipping this). Deliver in the user's
 		// chosen format: .vhdx/.vhd = rename the ASCII work file to the user's (possibly non-ASCII) path (the disk is
 		// already detached; File.Move is Unicode-safe, same volume => instant); .vmdk = convert the work .vhd.
-		var (readyPath, finalExt) = await DeliverExportAsync(vhdPath, finalVhdPath, rawErrors, rawZeroFilled);
+		var (readyPath, finalExt) = await DeliverExportAsync(vhdPath, finalVhdPath, rawErrors + efsSkipped, rawZeroFilled);   // a skipped encrypted file is a missing file too
 		Log("Bootable virtual disk ready: " + readyPath);
 		if (finalExt == ".vhdx")
 		{
@@ -1412,6 +1413,18 @@ public partial class MainWindow
 	}
 
 	// Virtual size cap for the expandable VHDX: current Windows used space + 40 GB headroom, at least 64 GB.
+	/// <summary>The image grows to about the size of what Windows uses. Checked before anything starts: the default destination is the
+	/// Desktop, and running the system volume out of space halfway is worse than refusing.</summary>
+	private bool BlockedByFreeSpace(string path, long bytes)
+	{
+		long free;
+		try { free = new DriveInfo(Path.GetPathRoot(path) ?? "").AvailableFreeSpace; }
+		catch (Exception ex) { Log("Could not read the free space of the destination: " + ex.Message); return false; }
+		if (free >= bytes) return false;
+		MessageBox.Show(string.Format(L("MbBackupNoSpace"), FormatBytes(bytes), FormatBytes(free)), L("MbNoSpaceTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation);
+		return true;
+	}
+
 	private long EstimateExportVhdxMaximumMb()
 	{
 		long gib = 1024L * 1024 * 1024;
