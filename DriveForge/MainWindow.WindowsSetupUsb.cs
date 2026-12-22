@@ -98,7 +98,7 @@ public partial class MainWindow
 		if (source.Version != null)
 		{
 			string cpu = source.Cpu == SetupCpu.X64 ? "x64" : "x86";
-			lines.Add(string.Format(L("SetupRepWindows"), source.Version.Major, source.Version.Minor, source.Version.Build, cpu, source.Editions.Count));
+			lines.Add(string.Format(L("SetupRepWindows"), WindowsSetupUsbLayout.WindowsName(source.Version), source.Version.Build, cpu, source.Editions.Count));
 		}
 		if (plan.Verdict == SetupVerdict.Refused) return string.Join("\n", lines);
 		lines.Add(L(source.Firmware == SetupFirmware.BiosAndUefi ? "SetupRepUefi" : "SetupRepBios"));

@@ -26,6 +26,7 @@ public partial class MainWindow
 		public bool MountAttempted;
 		public string Wimlib = "";
 		public string? AnswerFile;   // the text of autounattend.xml when options were ticked; null otherwise
+		public string? AccountName;  // the local account the answer file creates; null when it creates none
 		public SetupPlan Plan = null!;
 		public IReadOnlyList<SetupEntry> Output = Array.Empty<SetupEntry>();
 		public readonly Dictionary<string, string> Sources = new(StringComparer.OrdinalIgnoreCase);
@@ -78,7 +79,10 @@ public partial class MainWindow
 			operationTimer.Stop(); operationStopwatch.Stop(); UpdateProgressStats();
 			NotifyOperationDone(true);
 			string firmware = L(run.Plan.Source.Firmware == SetupFirmware.BiosAndUefi ? "SetupRepUefi" : "SetupRepBios");
-			MessageBox.Show(string.Format(L("SetupDone"), firmware), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Information);
+			string done = string.Format(L("SetupDone"), firmware);
+			// Windows asks for a new password at the first sign-in of an account created without one, on a form with an old-password box.
+			if (run.AccountName != null) done += "\n\n" + string.Format(L("SetupDonePassword"), run.AccountName);
+			MessageBox.Show(done, "DriveForge", MessageBoxButton.OK, MessageBoxImage.Information);
 			// The stick is done and checked: a failure to eject is only a log line, never a failed run.
 			try
 			{
@@ -152,7 +156,7 @@ public partial class MainWindow
 		if (run.AnswerFile != null)
 			note = (note.Length == 0 ? "" : note + "\n\n") + string.Format(L("SetupNoteAnswer"), string.Join(", ", SetupAnswerFile.Describe(BypassRequirementsWanted, BypassAccountWanted, SetupPrivacyWanted, L)));
 		SetupSource s = plan.Source;
-		string windows = string.Format(L("SetupRepWindows"), s.Version!.Major, s.Version.Minor, s.Version.Build, s.Cpu == SetupCpu.X64 ? "x64" : "x86", s.Editions.Count);
+		string windows = string.Format(L("SetupRepWindows"), WindowsSetupUsbLayout.WindowsName(s.Version!), s.Version!.Build, s.Cpu == SetupCpu.X64 ? "x64" : "x86", s.Editions.Count);
 		string firmware = L(s.Firmware == SetupFirmware.BiosAndUefi ? "SetupRepUefi" : "SetupRepBios");
 		string contents = await GetDiskContentsAsync(disk.Number);
 		if (MessageBox.Show(string.Format(L("MbSetupConfirm"), Path.GetFileName(run.Iso), FormatBytes(new FileInfo(run.Iso).Length), windows, firmware,
@@ -189,6 +193,9 @@ public partial class MainWindow
 		if (problem != null) { Log("Split set rejected: " + problem); throw new UserFacingException(L("SetupErrSplit")); }
 		run.Output = WindowsSetupUsbLayout.WithRealSplitParts(run.Output, parts);
 		foreach (SetupEntry p in parts) run.Sources[@"sources\" + Path.GetFileName(p.Path)] = p.Path;
+		// The verify above left the byte counters at "all done"; the next redraw would draw that as 82 % of a run that has written nothing.
+		progressTotalGiB = 1.0; progressDoneGiB = 0.0; progressPrevGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
+		SetStage(L("SetupStgSplit"), 4.0);
 		SetupSpace space = WindowsSetupUsbPlanner.EstimateSetupSpace(run.Output, 0, run.Plan.UsableBytes);
 		if (space.Required > run.Plan.UsableBytes)
 			throw new UserFacingException(string.Format(L("SetupErrNoRoom"), FormatBytes(space.Required), FormatBytes(run.Plan.UsableBytes)));
@@ -270,6 +277,7 @@ public partial class MainWindow
 			{ MessageBox.Show(L("SetupErrAnswerName"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
 		}
 		run.AnswerFile = SetupAnswerFile.Build(s.Cpu, bypass, account, name, privacy);
+		run.AccountName = account ? name : null;
 		return true;
 	}
 

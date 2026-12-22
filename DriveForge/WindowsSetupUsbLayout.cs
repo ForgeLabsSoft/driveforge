@@ -105,6 +105,9 @@ internal static class WindowsSetupUsbLayout
 	}
 
 	/// <summary>True for exactly the names the split produces, in sources\: install.swm, install2.swm, install3.swm ...</summary>
+	/// <summary>Windows 11 still calls itself 10.0; only the build number tells them apart.</summary>
+	internal static string WindowsName(Version v) => v.Major == 10 ? (v.Build >= 22000 ? "Windows 11" : "Windows 10") : "Windows " + v.Major + "." + v.Minor;
+
 	internal static bool IsGeneratedSwmPart(string path)
 	{
 		string key = Key(new SetupEntry(path, 0));
