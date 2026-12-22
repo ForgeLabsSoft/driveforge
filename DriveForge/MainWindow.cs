@@ -666,7 +666,6 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private bool BypassAccountWanted => Offered(BypassAccountCheck);
 
-	private bool SetupPrivacyWanted => Offered(SetupPrivacyCheck);
 
 	private bool _optionsBelongToSetup;   // which task the bypass checkboxes were last ticked for
 
@@ -1412,8 +1411,6 @@ public partial class MainWindow : Window, IComponentConnector
 			OptionsSection.Visibility = (installMode || cloneMode || setupMode) ? Visibility.Visible : Visibility.Collapsed;
 			// The Setup task offers only the answer-file options; everything else in the section belongs to the other tasks.
 			BootModeText.Visibility = BitLockerCheck.Visibility = BitLockerResumeCheck.Visibility = setupMode ? Visibility.Collapsed : Visibility.Visible;
-			SetupPrivacyCheck.Visibility = setupMode ? Visibility.Visible : Visibility.Collapsed;
-			SetupPrivacyCheck.IsEnabled = setupMode;
 			if (_optionsBelongToSetup != setupMode)
 			{
 				// The same two checkboxes serve the Setup task (they steer Windows Setup) and the Portable task (they edit the new Windows).
@@ -1421,7 +1418,6 @@ public partial class MainWindow : Window, IComponentConnector
 				_optionsBelongToSetup = setupMode;
 				BypassRequirementsCheck.IsChecked = false;
 				BypassAccountCheck.IsChecked = false;
-				SetupPrivacyCheck.IsChecked = false;
 			}
 			UpdateSetupOptionTips();
 			// Backup writes a single file — the disk Diagnostic Center (and the step that points to it) are

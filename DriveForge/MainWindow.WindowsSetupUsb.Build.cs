@@ -155,7 +155,7 @@ public partial class MainWindow
 			: run.DirectSplit ? string.Format(L("SetupNoteSplit"), plan.Space.EstimatedParts) + " " + L("SetupNoteDirect")
 			: string.Format(L("SetupNoteSplit"), run.Output.Count(e => e.Path.EndsWith(".swm", StringComparison.OrdinalIgnoreCase)));
 		if (run.AnswerFile != null)
-			note = (note.Length == 0 ? "" : note + "\n\n") + string.Format(L("SetupNoteAnswer"), string.Join(", ", SetupAnswerFile.Describe(run.Bypass, BypassAccountWanted, SetupPrivacyWanted, L)));
+			note = (note.Length == 0 ? "" : note + "\n\n") + string.Format(L("SetupNoteAnswer"), string.Join(", ", SetupAnswerFile.Describe(run.Bypass, BypassAccountWanted, L)));
 		SetupSource s = plan.Source;
 		string windows = string.Format(L("SetupRepWindows"), WindowsSetupUsbLayout.WindowsName(s.Version!), s.Version!.Build, s.Cpu == SetupCpu.X64 ? "x64" : "x86", s.Editions.Count);
 		string firmware = L(s.Firmware == SetupFirmware.BiosAndUefi ? "SetupRepUefi" : "SetupRepBios");
@@ -260,14 +260,14 @@ public partial class MainWindow
 	private bool AskSetupAnswerFile(SetupRun run, List<SetupEntry> files)
 	{
 		run.AnswerFile = null;
-		bool bypass = BypassRequirementsWanted, account = BypassAccountWanted, privacy = SetupPrivacyWanted;
-		if (!bypass && !account && !privacy) return true;
+		bool bypass = BypassRequirementsWanted, account = BypassAccountWanted;
+		if (!bypass && !account) return true;
 		SetupSource s = run.Plan.Source;
 		if (!SetupAnswerFile.AppliesTo(s.Version!))
-		{ MessageBox.Show(L("SetupErrAnswerVersion") + "\n\n• " + string.Join("\n• ", SetupAnswerFile.Describe(bypass, account, privacy, L)), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
+		{ MessageBox.Show(L("SetupErrAnswerVersion") + "\n\n• " + string.Join("\n• ", SetupAnswerFile.Describe(bypass, account, L)), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
 		bypass &= SetupAnswerFile.BypassApplies(s.Version!);   // a Windows 10 ISO has no such checks to switch off
 		run.Bypass = bypass;
-		if (!bypass && !account && !privacy) return true;
+		if (!bypass && !account) return true;
 		if (files.Any(f => string.Equals(WindowsSetupUsbPlanner.Normalize(f.Path), SetupAnswerFile.FileName, StringComparison.OrdinalIgnoreCase)))
 		{ MessageBox.Show(L("SetupErrAnswerExists"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
 		string name = "";
@@ -280,7 +280,7 @@ public partial class MainWindow
 			if (!SetupAnswerFile.IsValidAccountName(name))
 			{ MessageBox.Show(L("SetupErrAnswerName"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
 		}
-		run.AnswerFile = SetupAnswerFile.Build(s.Cpu, bypass, account, name, privacy);
+		run.AnswerFile = SetupAnswerFile.Build(s.Cpu, bypass, account, name);
 		run.AccountName = account ? name : null;
 		return true;
 	}

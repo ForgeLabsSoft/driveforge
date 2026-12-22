@@ -7,13 +7,13 @@ namespace DriveForge.Tests;
 
 public class WindowsSetupUsbAnswerFileTests
 {
-	private static string Build(bool req = false, bool acct = false, string name = "", bool privacy = false, SetupCpu cpu = SetupCpu.X64) =>
-		SetupAnswerFile.Build(cpu, req, acct, name, privacy) ?? "";
+	private static string Build(bool req = false, bool acct = false, string name = "", SetupCpu cpu = SetupCpu.X64) =>
+		SetupAnswerFile.Build(cpu, req, acct, name) ?? "";
 
 	[Fact]
 	public void Nothing_ticked_writes_no_file()
 	{
-		Assert.Null(SetupAnswerFile.Build(SetupCpu.X64, false, false, "x", false));
+		Assert.Null(SetupAnswerFile.Build(SetupCpu.X64, false, false, "x"));
 	}
 
 	[Fact]
@@ -21,23 +21,20 @@ public class WindowsSetupUsbAnswerFileTests
 	{
 		foreach (bool req in new[] { false, true })
 		foreach (bool acct in new[] { false, true })
-		foreach (bool privacy in new[] { false, true })
 		{
-			if (!req && !acct && !privacy) continue;
-			XDocument doc = XDocument.Parse(Build(req, acct, "Paul", privacy));
+			if (!req && !acct) continue;
+			XDocument doc = XDocument.Parse(Build(req, acct, "Paul"));
 			XNamespace u = "urn:schemas-microsoft-com:unattend";
 			var passes = doc.Root!.Elements(u + "settings").Select(s => (string?)s.Attribute("pass")).ToList();
 			Assert.Equal(req, passes.Contains("windowsPE"));
-			Assert.Equal(acct || privacy, passes.Contains("oobeSystem"));
-			Assert.Equal(privacy, passes.Contains("specialize"));
-			Assert.Equal(privacy, Build(req, acct, "Paul", privacy).Contains("/v DisablePrivacyExperience /t REG_DWORD /d 1 /f"));
+			Assert.Equal(acct, passes.Contains("oobeSystem"));
 		}
 	}
 
 	[Fact]
 	public void The_setup_phase_section_carries_an_empty_product_key_and_accepts_nothing()
 	{
-		string xml = SetupAnswerFile.Build(SetupCpu.X64, true, false, "", false)!;
+		string xml = SetupAnswerFile.Build(SetupCpu.X64, true, false, "")!;
 		XNamespace u = "urn:schemas-microsoft-com:unattend";
 		var key = Assert.Single(XDocument.Parse(xml).Descendants(u + "ProductKey"));
 		Assert.Equal("", key.Element(u + "Key")!.Value);
@@ -96,7 +93,7 @@ public class WindowsSetupUsbAnswerFileTests
 	public void An_invalid_account_name_is_refused_and_never_gives_a_half_done_account_bypass(string name)
 	{
 		Assert.False(SetupAnswerFile.IsValidAccountName(name));
-		Assert.Throws<ArgumentException>(() => SetupAnswerFile.Build(SetupCpu.X64, false, true, name, false));
+		Assert.Throws<ArgumentException>(() => SetupAnswerFile.Build(SetupCpu.X64, false, true, name));
 	}
 
 	[Theory]
@@ -112,16 +109,17 @@ public class WindowsSetupUsbAnswerFileTests
 	[Fact]
 	public void An_account_name_is_only_needed_when_the_account_bypass_is_ticked()
 	{
-		Assert.NotNull(SetupAnswerFile.Build(SetupCpu.X64, true, false, "", false));
-		Assert.NotNull(SetupAnswerFile.Build(SetupCpu.X64, false, false, "", true));
+		Assert.NotNull(SetupAnswerFile.Build(SetupCpu.X64, true, false, ""));
 	}
 
 	[Fact]
-	public void Privacy_questions_are_skipped_with_ProtectYourPC_3_and_the_architecture_follows_the_image()
+	public void The_privacy_screen_is_left_to_the_person_and_the_architecture_follows_the_image()
 	{
-		Assert.Contains("<ProtectYourPC>3</ProtectYourPC>", Build(privacy: true));
-		Assert.Contains("processorArchitecture=\"amd64\"", Build(privacy: true));
-		Assert.Contains("processorArchitecture=\"x86\"", Build(privacy: true, cpu: SetupCpu.X86));
+		string x64 = Build(acct: true, name: "Paul");
+		Assert.DoesNotContain("ProtectYourPC", x64);
+		Assert.DoesNotContain("DisablePrivacyExperience", x64);
+		Assert.Contains("processorArchitecture=\"amd64\"", x64);
+		Assert.Contains("processorArchitecture=\"x86\"", Build(acct: true, name: "Paul", cpu: SetupCpu.X86));
 	}
 
 	[Theory]

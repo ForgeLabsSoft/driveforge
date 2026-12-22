@@ -283,7 +283,7 @@ public sealed class WindowsSetupUsbInvariantTests
 	[Fact]
 	public void The_Setup_task_shows_only_the_answer_file_options_and_never_stores_a_password()
 	{
-		Assert.Contains("setupMode ? Visibility.Visible : Visibility.Collapsed", Main);
+		Assert.DoesNotContain("SetupPrivacyCheck", Main);   // removed: it could not keep its promise on Windows 10
 		Assert.Contains("OptionsSection.Visibility = (installMode || cloneMode || setupMode)", Main);
 		Assert.Contains("BitLockerCheck.Visibility = BitLockerResumeCheck.Visibility = setupMode", Main);
 		string answer = Read("WindowsSetupUsbAnswerFile.cs");

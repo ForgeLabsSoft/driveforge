@@ -338,7 +338,7 @@ public partial class MainWindow
 	private static readonly string[] _toolTipNames =
 	{
 		"HelpButton", "SettingsButton", "VerifyIsoButton", "DiskBox", "EjectDriveButton",
-		"BypassRequirementsCheck", "BypassAccountCheck", "SetupPrivacyCheck", "DebloatCheck", "AddNetworkDriversCheck",
+		"BypassRequirementsCheck", "BypassAccountCheck", "DebloatCheck", "AddNetworkDriversCheck",
 		"AddAllDriversCheck", "BitLockerCheck", "BitLockerResumeCheck", "DataPartitionCheck",
 		"CloneOtherPartitionsCheck", "VerifyContentCheck", "VerifyImageWriteCheck", "DuplicateToManyCheck", "CompactImageCheck", "EjectWhenDoneCheck",
 		"ScheduleCloneButton", "ScheduleBackupButton", "HealthToolButton", "SpeedToolButton", "ScanToolButton", "SurfaceToolButton",

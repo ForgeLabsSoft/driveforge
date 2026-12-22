@@ -44,9 +44,9 @@ internal static class SetupAnswerFile
 	/// Builds the file, or null when no option is asked for. No password is ever written: a stick is passed around, and the answer file
 	/// is plain text. The local account is created without one and Windows asks for a password the first time it is wanted.
 	/// </summary>
-	internal static string? Build(SetupCpu cpu, bool bypassRequirements, bool skipMicrosoftAccount, string accountName, bool skipPrivacyQuestions)
+	internal static string? Build(SetupCpu cpu, bool bypassRequirements, bool skipMicrosoftAccount, string accountName)
 	{
-		if (!bypassRequirements && !skipMicrosoftAccount && !skipPrivacyQuestions) return null;
+		if (!bypassRequirements && !skipMicrosoftAccount) return null;
 		if (skipMicrosoftAccount && !IsValidAccountName(accountName)) throw new ArgumentException(null, nameof(accountName));   // never a half-done account bypass
 		string arch = cpu == SetupCpu.X86 ? "x86" : "amd64";
 		string component(string name) => $"<component name=\"{name}\" processorArchitecture=\"{arch}\" publicKeyToken=\"31bf3856ad364e35\" language=\"neutral\" versionScope=\"nonSxS\" "
@@ -72,21 +72,11 @@ internal static class SetupAnswerFile
 			}
 			sb.Append("\t\t\t</RunSynchronous>\r\n\t\t</component>\r\n\t</settings>\r\n");
 		}
-		if (skipPrivacyQuestions)
-		{
-			// ProtectYourPC alone does not hide the privacy screen (seen on Windows 10 22H2). This is the policy that does, set in the
-			// installed system before OOBE starts; it stays there, which the option's tooltip says.
-			sb.Append("\t<settings pass=\"specialize\">\r\n\t\t").Append(component("Microsoft-Windows-Deployment")).Append("\r\n\t\t\t<RunSynchronous>\r\n");
-			sb.Append("\t\t\t\t<RunSynchronousCommand wcm:action=\"add\">\r\n\t\t\t\t\t<Order>1</Order>\r\n");
-			sb.Append("\t\t\t\t\t<Path>reg.exe add HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\OOBE /v DisablePrivacyExperience /t REG_DWORD /d 1 /f</Path>\r\n");
-			sb.Append("\t\t\t\t</RunSynchronousCommand>\r\n\t\t\t</RunSynchronous>\r\n\t\t</component>\r\n\t</settings>\r\n");
-		}
-		if (skipMicrosoftAccount || skipPrivacyQuestions)
+		if (skipMicrosoftAccount)
 		{
 			sb.Append("\t<settings pass=\"oobeSystem\">\r\n\t\t").Append(component("Microsoft-Windows-Shell-Setup")).Append("\r\n");
 			sb.Append("\t\t\t<OOBE>\r\n");
-			if (skipMicrosoftAccount) sb.Append("\t\t\t\t<HideOnlineAccountScreens>true</HideOnlineAccountScreens>\r\n");
-			if (skipPrivacyQuestions) sb.Append("\t\t\t\t<ProtectYourPC>3</ProtectYourPC>\r\n");
+			sb.Append("\t\t\t\t<HideOnlineAccountScreens>true</HideOnlineAccountScreens>\r\n");
 			sb.Append("\t\t\t</OOBE>\r\n");
 			if (skipMicrosoftAccount)
 			{
@@ -107,12 +97,11 @@ internal static class SetupAnswerFile
 	internal static bool BypassApplies(Version v) => v.Major == 10 && v.Build >= 22000;
 
 	/// <summary>The names of the chosen options, for the confirmation text.</summary>
-	internal static List<string> Describe(bool bypassRequirements, bool skipMicrosoftAccount, bool skipPrivacyQuestions, Func<string, string> text)
+	internal static List<string> Describe(bool bypassRequirements, bool skipMicrosoftAccount, Func<string, string> text)
 	{
 		var list = new List<string>();
 		if (bypassRequirements) list.Add(text("CoOptBypassReq"));
 		if (skipMicrosoftAccount) list.Add(text("CoOptLocalAcct"));
-		if (skipPrivacyQuestions) list.Add(text("CoOptSkipPrivacy"));
 		return list;
 	}
 }
