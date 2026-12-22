@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: ForgeLabsSoft.DriveForge
-PackageVersion: 4.6.0
+PackageVersion: 4.7.0
 PackageLocale: en-US
 Publisher: ForgeLabsSoft
 PublisherUrl: https://github.com/ForgeLabsSoft
@@ -36,7 +36,7 @@ Tags:
 - rescue
 - portable
 - open-source
-ReleaseNotesUrl: https://github.com/ForgeLabsSoft/driveforge/releases/tag/v4.6.0
+ReleaseNotesUrl: https://github.com/ForgeLabsSoft/driveforge/releases/tag/v4.7.0
 Documentations:
 - DocumentLabel: Wiki
   DocumentUrl: https://github.com/ForgeLabsSoft/driveforge/wiki
