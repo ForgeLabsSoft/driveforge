@@ -84,7 +84,7 @@ public sealed class WindowsSetupUsbInvariantTests
 	{
 		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
 		int prepare = src.IndexOf("private async Task<bool> PrepareSetupRunAsync", StringComparison.Ordinal);
-		int confirm = src.IndexOf("MessageBoxResult.Cancel) != MessageBoxResult.OK", prepare, StringComparison.Ordinal);
+		int confirm = src.IndexOf("if (!ShowEraseConfirmation(", prepare, StringComparison.Ordinal);
 		int health = src.IndexOf("ConfirmTargetHealthAsync(disk)", prepare, StringComparison.Ordinal);
 		int same = src.IndexOf("VerifyTargetDiskUnchangedAsync(disk)", prepare, StringComparison.Ordinal);
 		int clean = src.IndexOf("CleanDiskAsync(", StringComparison.Ordinal);
@@ -180,7 +180,7 @@ public sealed class WindowsSetupUsbInvariantTests
 		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
 		int prepare = src.IndexOf("private async Task<bool> PrepareSetupRunAsync", StringComparison.Ordinal);
 		int first = src.IndexOf("await RequireSector512Async(disk)", prepare, StringComparison.Ordinal);
-		int dialog = src.IndexOf("MessageBoxResult.Cancel) != MessageBoxResult.OK", prepare, StringComparison.Ordinal);
+		int dialog = src.IndexOf("if (!ShowEraseConfirmation(", prepare, StringComparison.Ordinal);
 		int write = src.IndexOf("private async Task WriteSetupUsbAsync", StringComparison.Ordinal);
 		int second = src.IndexOf("await RequireSector512Async(disk)", write, StringComparison.Ordinal);
 		int clean = src.IndexOf("await CleanDiskAsync(", write, StringComparison.Ordinal);

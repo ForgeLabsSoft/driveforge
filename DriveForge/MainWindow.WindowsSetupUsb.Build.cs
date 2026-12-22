@@ -159,10 +159,12 @@ public partial class MainWindow
 		SetupSource s = plan.Source;
 		string windows = string.Format(L("SetupRepWindows"), WindowsSetupUsbLayout.WindowsName(s.Version!), s.Version!.Build, s.Cpu == SetupCpu.X64 ? "x64" : "x86", s.Editions.Count);
 		string firmware = L(s.Firmware == SetupFirmware.BiosAndUefi ? "SetupRepUefi" : "SetupRepBios");
-		string contents = await GetDiskContentsAsync(disk.Number);
-		if (MessageBox.Show(string.Format(L("MbSetupConfirm"), Path.GetFileName(run.Iso), FormatBytes(new FileInfo(run.Iso).Length), windows, firmware,
-				disk.Number, disk.FriendlyName, FormatBytes(disk.Size), note, contents),
-				L("SetupConfirmTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK)
+		ErasePreview? preview = await ReadErasePreviewAsync(disk.Number);
+		if (stopRequested) throw new StoppedException(L("OpStoppedUntouched"));
+		string contents = preview != null ? DescribeErasePreview(preview) : await GetDiskContentsAsync(disk.Number);
+		string question = string.Format(L("MbSetupConfirm"), Path.GetFileName(run.Iso), FormatBytes(new FileInfo(run.Iso).Length), windows, firmware,
+				disk.Number, disk.FriendlyName, FormatBytes(disk.Size), note, contents);
+		if (!ShowEraseConfirmation(L("SetupConfirmTitle"), question, preview, disk, WindowsSetupUsbLayout.Label, plan.UsableBytes, run.Output.Sum(e => e.Bytes)))
 			return false;
 		if (!await ConfirmTargetHealthAsync(disk)) return false;
 		if (!await VerifyTargetDiskUnchangedAsync(disk)) return false;
