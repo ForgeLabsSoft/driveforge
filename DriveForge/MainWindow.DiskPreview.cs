@@ -125,7 +125,13 @@ public partial class MainWindow
 		root.Children.Add(strip);
 		root.Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
 		win.Content = root;
-		win.Loaded += (_, _) => cancel.Focus();
+		win.Loaded += (_, _) =>
+		{
+			// Centred on the main window, a tall dialog can reach below the screen and hide its buttons.
+			Rect area = SystemParameters.WorkArea;
+			if (win.Left < area.Right && win.Top + win.ActualHeight > area.Bottom) win.Top = Math.Max(area.Top, area.Bottom - win.ActualHeight);
+			cancel.Focus();
+		};
 		return win.ShowDialog() == true;
 	}
 
