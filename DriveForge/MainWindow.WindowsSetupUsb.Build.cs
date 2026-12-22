@@ -263,7 +263,7 @@ public partial class MainWindow
 		if (!bypass && !account && !privacy) return true;
 		SetupSource s = run.Plan.Source;
 		if (!SetupAnswerFile.AppliesTo(s.Version!))
-		{ MessageBox.Show(L("SetupErrAnswerVersion"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
+		{ MessageBox.Show(L("SetupErrAnswerVersion") + "\n\n• " + string.Join("\n• ", SetupAnswerFile.Describe(bypass, account, privacy, L)), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
 		if (files.Any(f => string.Equals(WindowsSetupUsbPlanner.Normalize(f.Path), SetupAnswerFile.FileName, StringComparison.OrdinalIgnoreCase)))
 		{ MessageBox.Show(L("SetupErrAnswerExists"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
 		string name = "";
