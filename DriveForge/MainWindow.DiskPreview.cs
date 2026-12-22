@@ -19,6 +19,7 @@ public partial class MainWindow
 	/// <summary>Reads what is on the disk that is about to be erased. Returns null when it cannot be read; the confirmation is then text only.</summary>
 	private async Task<ErasePreview?> ReadErasePreviewAsync(int diskNumber)
 	{
+		System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
 		try
 		{
 			string output = await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(DiskPreview.Script(diskNumber)));
@@ -31,13 +32,14 @@ public partial class MainWindow
 			{
 				var clock = System.Diagnostics.Stopwatch.StartNew();
 				foreach (PreviewPartition p in layout.Partitions.Where(DiskPreview.IsReadable))
-					found[p.Letter] = DiskPreview.Scan(p.Letter + @":\", PreviewScanBudget - clock.Elapsed, () => stopRequested || Volatile.Read(ref abandoned));
+					found[p.Letter] = DiskPreview.Scan(p.Letter + @":\", PreviewScanBudget - clock.Elapsed, () => (isBusy && stopRequested) || Volatile.Read(ref abandoned));
 			});
 			if (await Task.WhenAny(walk, Task.Delay(PreviewScanBudget + TimeSpan.FromSeconds(3))) == walk) await walk;
 			else Volatile.Write(ref abandoned, true);
 			return new ErasePreview(layout, new Dictionary<string, PreviewScan>(found, StringComparer.OrdinalIgnoreCase));
 		}
 		catch (Exception ex) { Log("Could not read the disk preview: " + ex.Message); return null; }
+		finally { System.Windows.Input.Mouse.OverrideCursor = null; }
 	}
 
 	/// <summary>The "this disk currently contains" lines, with file counts and the largest folders.</summary>
@@ -60,11 +62,14 @@ public partial class MainWindow
 		return lines.Count > 0 ? string.Join("\n", lines) : "   " + L("DiskEmpty");
 	}
 
-	/// <summary>Now / after bars for the target disk, the untouched disks, and the full confirmation text. True only on OK.</summary>
-	private bool ShowEraseConfirmation(string title, string text, ErasePreview? preview, DiskItem disk, string newLabel, long newBytes, long newUsed)
+	/// <summary>Now / after bars for the target disk, the untouched disks, and the full confirmation text. True only on OK (or Yes).</summary>
+	private bool ShowEraseConfirmation(string title, string text, ErasePreview? preview, DiskItem disk, IReadOnlyList<(string Name, string Detail, long Bytes)> result,
+		MessageBoxButton buttons = MessageBoxButton.OKCancel)
 	{
+		bool yesNo = buttons == MessageBoxButton.YesNo;
 		if (preview == null)
-			return MessageBox.Show(text, title, MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK;
+			return MessageBox.Show(text, title, buttons, MessageBoxImage.Warning, yesNo ? MessageBoxResult.No : MessageBoxResult.Cancel)
+				== (yesNo ? MessageBoxResult.Yes : MessageBoxResult.OK);
 
 		Brush textBrush = (Brush)FindResource("TextBrush");
 		var body = new StackPanel { Margin = new Thickness(20, 16, 20, 16) };
@@ -82,8 +87,10 @@ public partial class MainWindow
 		}
 		if (disk.Size - covered > 64L * 1024 * 1024) now.Add((disk.Size - covered, L("PvUnallocated"), FormatBytes(disk.Size - covered), kept));
 
-		var after = new List<(long, string, string, Color)> { (newBytes, newLabel, FormatBytes(newUsed) + " / " + FormatBytes(newBytes), fresh) };
-		if (disk.Size - newBytes > 64L * 1024 * 1024) after.Add((disk.Size - newBytes, L("PvUnallocated"), FormatBytes(disk.Size - newBytes), kept));
+		var after = new List<(long, string, string, Color)>();
+		foreach (var part in result) after.Add((part.Bytes, part.Name, part.Detail, fresh));
+		long left = disk.Size - result.Sum(p => p.Bytes);
+		if (left > 64L * 1024 * 1024) after.Add((left, L("PvUnallocated"), FormatBytes(left), kept));
 
 		body.Children.Add(Heading(L("PvNow")));
 		body.Children.Add(PreviewBar(now));
@@ -116,9 +123,9 @@ public partial class MainWindow
 		var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
 		var strip = new Border { Background = (Brush)FindResource("BoxBrush"), Padding = new Thickness(18, 12, 18, 12), Child = row };
 		DockPanel.SetDock(strip, Dock.Bottom);
-		var ok = new Button { Content = LocalizedText("BtnOk"), MinWidth = 96, Padding = new Thickness(14, 6, 14, 6) };
+		var ok = new Button { Content = LocalizedText(yesNo ? "BtnYes" : "BtnOk"), MinWidth = 96, Padding = new Thickness(14, 6, 14, 6) };
 		// Cancel is both the default and the Escape button: Enter must never erase a disk.
-		var cancel = new Button { Content = LocalizedText("BtnCancel"), MinWidth = 96, Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(8, 0, 0, 0), IsDefault = true, IsCancel = true };
+		var cancel = new Button { Content = LocalizedText(yesNo ? "BtnNo" : "BtnCancel"), MinWidth = 96, Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(8, 0, 0, 0), IsDefault = true, IsCancel = true };
 		if (TryFindResource("GhostButtonStyle") is Style ghost) { ok.Style = ghost; cancel.Style = ghost; }
 		ok.Click += (_, _) => win.DialogResult = true;
 		row.Children.Add(ok); row.Children.Add(cancel);

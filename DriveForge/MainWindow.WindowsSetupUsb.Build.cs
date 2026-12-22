@@ -164,7 +164,8 @@ public partial class MainWindow
 		string contents = preview != null ? DescribeErasePreview(preview) : await GetDiskContentsAsync(disk.Number);
 		string question = string.Format(L("MbSetupConfirm"), Path.GetFileName(run.Iso), FormatBytes(new FileInfo(run.Iso).Length), windows, firmware,
 				disk.Number, disk.FriendlyName, FormatBytes(disk.Size), note, contents);
-		if (!ShowEraseConfirmation(L("SetupConfirmTitle"), question, preview, disk, WindowsSetupUsbLayout.Label, plan.UsableBytes, run.Output.Sum(e => e.Bytes)))
+		if (!ShowEraseConfirmation(L("SetupConfirmTitle"), question, preview, disk,
+				new[] { (WindowsSetupUsbLayout.Label, FormatBytes(run.Output.Sum(e => e.Bytes)) + " / " + FormatBytes(plan.UsableBytes), plan.UsableBytes) }))
 			return false;
 		if (!await ConfirmTargetHealthAsync(disk)) return false;
 		if (!await VerifyTargetDiskUnchangedAsync(disk)) return false;

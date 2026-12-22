@@ -689,7 +689,8 @@ public partial class MainWindow : Window, IComponentConnector
 				: 30L * 1024 * 1024 * 1024);
 
 		// Show what is currently ON the target disk so the user can be 100% sure they picked the right one.
-		string contents = await GetDiskContentsAsync(disk.Number);
+		ErasePreview? preview = await ReadErasePreviewAsync(disk.Number);
+		string contents = preview != null ? DescribeErasePreview(preview) : await GetDiskContentsAsync(disk.Number);
 
 		// Every option asks Offered(...) — "could the person see and tick this for what they are about to
 		// do" — which is the test the comment below this block already prescribed, now applied to all of
@@ -742,7 +743,13 @@ public partial class MainWindow : Window, IComponentConnector
 		if (Offered(BitLockerCheck) && !HostEditionCanTurnOnBitLocker()) body += "\n\n" + L("BitLockerEditionWarn");
 
 		body += BatteryWarning();   // a laptop that runs flat half way leaves the target unfinished
-		if (MessageBox.Show(body, L("CoTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+		// The "after" bar names what goes on the disk and draws NO partition boundaries: they are decided later, from
+		// facts this method does not have. The size is the same estimate as in the text, not clamped to the disk.
+		string extra = ModeBox.SelectedIndex == ModeCloneInternal ? L("CoOptWholeDisk")
+			: Offered(CloneOtherPartitionsCheck) ? L("CoOptOtherParts") : Offered(DataPartitionCheck) ? L("CoOptDataPart") : "";
+		string newName = (isFfu ? Path.GetFileName(sourcePath ?? "") : "Windows") + (extra.Length > 0 ? " + " + extra : "");
+		var result = new[] { (newName, isFfu ? "" : "\u2248 " + FormatBytes(bytes) + " / " + FormatBytes(disk.Size), disk.Size) };
+		if (!ShowEraseConfirmation(L("CoTitle"), body, preview, disk, result, MessageBoxButton.YesNo))
 			return false;
 		// Last line of defence: make sure the drive at this number is still the exact one the user reviewed.
 		return await VerifyTargetDiskUnchangedAsync(disk);
