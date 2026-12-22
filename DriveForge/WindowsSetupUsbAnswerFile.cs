@@ -72,6 +72,15 @@ internal static class SetupAnswerFile
 			}
 			sb.Append("\t\t\t</RunSynchronous>\r\n\t\t</component>\r\n\t</settings>\r\n");
 		}
+		if (skipPrivacyQuestions)
+		{
+			// ProtectYourPC alone does not hide the privacy screen (seen on Windows 10 22H2). This is the policy that does, set in the
+			// installed system before OOBE starts; it stays there, which the option's tooltip says.
+			sb.Append("\t<settings pass=\"specialize\">\r\n\t\t").Append(component("Microsoft-Windows-Deployment")).Append("\r\n\t\t\t<RunSynchronous>\r\n");
+			sb.Append("\t\t\t\t<RunSynchronousCommand wcm:action=\"add\">\r\n\t\t\t\t\t<Order>1</Order>\r\n");
+			sb.Append("\t\t\t\t\t<Path>reg.exe add HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\OOBE /v DisablePrivacyExperience /t REG_DWORD /d 1 /f</Path>\r\n");
+			sb.Append("\t\t\t\t</RunSynchronousCommand>\r\n\t\t\t</RunSynchronous>\r\n\t\t</component>\r\n\t</settings>\r\n");
+		}
 		if (skipMicrosoftAccount || skipPrivacyQuestions)
 		{
 			sb.Append("\t<settings pass=\"oobeSystem\">\r\n\t\t").Append(component("Microsoft-Windows-Shell-Setup")).Append("\r\n");

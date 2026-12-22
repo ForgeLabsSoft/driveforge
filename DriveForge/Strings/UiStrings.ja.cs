@@ -1041,7 +1041,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "USB メモリを起動可能にしています...",
 			["SetupStgFinal"] = "最終確認を行っています...",
 			["SetupPrivacyCheck"] = "プライバシーに関する質問をスキップする",
-			["SetupPrivacyCheckTip"] = "初回起動時のプライバシーに関する質問をスキップし、簡単設定を使用しないように Windows セットアップに指示します。すべての診断データの収集が無効になるわけではなく、Windows 11 の新しいビルドでは一部の質問が引き続き表示される場合があります。",
+			["SetupPrivacyCheckTip"] = "Windows セットアップに、初回起動時のプライバシーに関する質問をスキップし、Express 設定を使用しないように指示します。インストールされた Windows には、この画面を非表示にするポリシーが適用され、後から追加されたアカウントにも適用されます。すべての診断データの送信が無効になるわけではありません。設定 > プライバシーを確認してください。",
 			["SetupBypassRequirementsTip"] = "セットアップの起動時に Microsoft の LabConfig の値を書き込むことで、TPM 2.0、Secure Boot、十分な RAM、またはサポート対象の CPU がない PC にも Windows 11 をインストールできるようにします。USB メモリを作成する PC には何も変更を加えません。",
 			["SetupBypassAccountTip"] = "ローカルアカウントを作成し、初回起動時に Microsoft アカウントの画面を非表示にします。アカウント名は作成開始時に指定します。初回サインイン時に Windows が新しいパスワードを求めます：古いパスワードの欄は空のままにしてください。",
 			["CoOptSkipPrivacy"] = "プライバシーに関する質問をスキップする",

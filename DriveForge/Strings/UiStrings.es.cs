@@ -1041,7 +1041,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "Habilitando el arranque desde la memoria USB...",
 			["SetupStgFinal"] = "Comprobación final...",
 			["SetupPrivacyCheck"] = "Omitir las preguntas de privacidad",
-			["SetupPrivacyCheckTip"] = "Pide al programa de instalación de Windows que omita las preguntas de privacidad del primer inicio y no use la configuración rápida. No desactiva toda la recopilación de datos de diagnóstico y algunas compilaciones más recientes de Windows 11 pueden seguir mostrando algunas preguntas.",
+			["SetupPrivacyCheckTip"] = "Solicita al programa de instalación de Windows que omita las preguntas de privacidad del primer inicio y no utilice la configuración Express. Se aplica al Windows instalado una directiva que oculta esa pantalla también para las cuentas que se agreguen más adelante. Esto no desactiva el envío de todos los datos de diagnóstico: consulta Configuración > Privacidad.",
 			["SetupBypassRequirementsTip"] = "Permite instalar Windows 11 en un PC sin TPM 2.0, Secure Boot, suficiente RAM o una CPU compatible, escribiendo los valores LabConfig de Microsoft al iniciarse el programa de instalación. No cambia nada en el PC en el que creas la memoria USB.",
 			["SetupBypassAccountTip"] = "Crea una cuenta local y oculta las pantallas de la cuenta de Microsoft en el primer inicio. Eliges el nombre de la cuenta al iniciar la tarea. La primera vez que inicias sesión, Windows pide una contraseña nueva: deja vacío el campo de la contraseña anterior.",
 			["CoOptSkipPrivacy"] = "Omitir las preguntas de privacidad",

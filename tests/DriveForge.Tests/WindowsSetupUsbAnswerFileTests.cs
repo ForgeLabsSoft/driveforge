@@ -29,6 +29,8 @@ public class WindowsSetupUsbAnswerFileTests
 			var passes = doc.Root!.Elements(u + "settings").Select(s => (string?)s.Attribute("pass")).ToList();
 			Assert.Equal(req, passes.Contains("windowsPE"));
 			Assert.Equal(acct || privacy, passes.Contains("oobeSystem"));
+			Assert.Equal(privacy, passes.Contains("specialize"));
+			Assert.Equal(privacy, Build(req, acct, "Paul", privacy).Contains("/v DisablePrivacyExperience /t REG_DWORD /d 1 /f"));
 		}
 	}
 

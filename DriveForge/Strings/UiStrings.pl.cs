@@ -1041,7 +1041,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "Przygotowywanie pendrive'a do rozruchu...",
 			["SetupStgFinal"] = "Sprawdzanie końcowe...",
 			["SetupPrivacyCheck"] = "Pomiń pytania dotyczące prywatności",
-			["SetupPrivacyCheckTip"] = "Nakazuje instalatorowi Windows pominąć pytania dotyczące prywatności przy pierwszym uruchomieniu i nie używać ustawień ekspresowych. Nie wyłącza zbierania wszystkich danych diagnostycznych, a niektóre nowsze kompilacje Windows 11 mogą nadal wyświetlać część pytań.",
+			["SetupPrivacyCheckTip"] = "Nakazuje instalatorowi Windows pominąć pytania dotyczące prywatności przy pierwszym uruchomieniu i nie używać ustawień Express. W zainstalowanym systemie Windows stosowana jest zasada ukrywająca ten ekran również dla kont dodanych później. Nie wyłącza to wysyłania wszystkich danych diagnostycznych: sprawdź Ustawienia > Prywatność.",
 			["SetupBypassRequirementsTip"] = "Pozwala zainstalować Windows 11 na PC bez TPM 2.0, Secure Boot, wystarczającej ilości RAM lub obsługiwanego procesora, zapisując wartości LabConfig firmy Microsoft podczas uruchamiania instalatora. Niczego nie zmienia na PC, na którym przygotowujesz pendrive.",
 			["SetupBypassAccountTip"] = "Tworzy konto lokalne i ukrywa ekrany konta Microsoft przy pierwszym uruchomieniu. Nazwę konta wybierasz przy uruchamianiu zadania. Przy pierwszym logowaniu Windows prosi o nowe hasło: pozostaw pole starego hasła puste.",
 			["CoOptSkipPrivacy"] = "Pomiń pytania dotyczące prywatności",

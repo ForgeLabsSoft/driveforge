@@ -1041,7 +1041,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "正在将 U 盘设为可启动...",
 			["SetupStgFinal"] = "正在进行最终检查...",
 			["SetupPrivacyCheck"] = "跳过隐私问题",
-			["SetupPrivacyCheckTip"] = "请求 Windows 安装程序跳过首次启动时的隐私问题，并且不使用快速设置。此选项不会关闭所有诊断数据收集，某些较新的 Windows 11 内部版本仍可能显示部分问题。",
+			["SetupPrivacyCheckTip"] = "指示 Windows 安装程序跳过首次启动时的隐私问题，并且不使用 Express 设置。安装后的 Windows 将应用一项策略，隐藏该界面，对以后添加的帐户也同样生效。这不会完全关闭诊断数据的发送功能，请检查“设置 > 隐私”。",
 			["SetupBypassRequirementsTip"] = "在安装程序启动时写入 Microsoft 的 LabConfig 值，让不具备 TPM 2.0、Secure Boot、足够的 RAM 或受支持的 CPU 的 PC 也能安装 Windows 11。此选项不会更改用于制作 U 盘的 PC 上的任何内容。",
 			["SetupBypassAccountTip"] = "创建本地账户，并在首次启动时隐藏 Microsoft 账户相关界面。开始制作时由你选择账户名。首次登录时，Windows 会要求设置新密码：请将旧密码框留空。",
 			["CoOptSkipPrivacy"] = "跳过隐私问题",

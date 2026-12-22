@@ -1041,7 +1041,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "Menyiapkan flash disk USB agar dapat melakukan boot...",
 			["SetupStgFinal"] = "Pemeriksaan akhir...",
 			["SetupPrivacyCheck"] = "Lewati pertanyaan privasi",
-			["SetupPrivacyCheckTip"] = "Meminta Windows Setup untuk melewati pertanyaan privasi saat pertama kali dijalankan dan tidak menggunakan pengaturan Ekspres. Opsi ini tidak menonaktifkan semua pengumpulan data diagnostik, dan beberapa build Windows 11 yang lebih baru mungkin masih menampilkan sejumlah pertanyaan.",
+			["SetupPrivacyCheckTip"] = "Meminta Penyiapan Windows untuk melewati pertanyaan privasi saat pertama kali dijalankan dan tidak menggunakan pengaturan Express. Windows yang terinstal akan menerapkan kebijakan yang menyembunyikan layar tersebut, termasuk untuk akun yang ditambahkan kemudian. Ini tidak menonaktifkan pengiriman semua data diagnostik: periksa Pengaturan > Privasi.",
 			["SetupBypassRequirementsTip"] = "Memungkinkan Windows 11 diinstal pada PC yang tidak memiliki TPM 2.0, Secure Boot, RAM yang cukup atau CPU yang didukung, dengan menulis nilai LabConfig Microsoft saat Windows Setup dimulai. Opsi ini tidak mengubah apa pun pada PC yang Anda gunakan untuk membuat flash disk USB.",
 			["SetupBypassAccountTip"] = "Membuat akun lokal dan menyembunyikan layar akun Microsoft saat Windows pertama kali dijalankan. Anda memilih nama akun saat memulai tugas. Saat pertama kali masuk, Windows meminta kata sandi baru: biarkan kotak kata sandi lama kosong.",
 			["CoOptSkipPrivacy"] = "Lewati pertanyaan privasi",

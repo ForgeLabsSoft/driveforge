@@ -1041,7 +1041,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "Impostazione della chiavetta come avviabile...",
 			["SetupStgFinal"] = "Controllo finale...",
 			["SetupPrivacyCheck"] = "Salta le domande sulla privacy",
-			["SetupPrivacyCheckTip"] = "Chiede al programma di installazione di Windows di saltare le domande sulla privacy al primo avvio e di non usare le impostazioni rapide. Non disattiva del tutto la raccolta dei dati di diagnostica, e alcune build più recenti di Windows 11 potrebbero comunque mostrare alcune domande.",
+			["SetupPrivacyCheckTip"] = "Chiede al programma di installazione di Windows di saltare le domande sulla privacy al primo avvio e di non usare le impostazioni Express. A Windows installato viene applicato un criterio che nasconde questa schermata anche per gli account aggiunti in seguito. Questo non disattiva l’invio di tutti i dati di diagnostica: controlla Impostazioni > Privacy.",
 			["SetupBypassRequirementsTip"] = "Consente di installare Windows 11 su un PC privo di TPM 2.0, Secure Boot, RAM sufficiente o una CPU supportata, scrivendo i valori LabConfig di Microsoft all'avvio del programma di installazione. Non modifica nulla sul PC su cui crei la chiavetta.",
 			["SetupBypassAccountTip"] = "Crea un account locale e nasconde le schermate dell'account Microsoft al primo avvio. Scegli il nome dell'account quando avvii l'operazione. Al primo accesso Windows chiede una nuova password: lascia vuoto il campo della vecchia password.",
 			["CoOptSkipPrivacy"] = "Salta le domande sulla privacy",

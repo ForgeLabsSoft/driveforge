@@ -1041,7 +1041,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "Stick wird startfähig gemacht...",
 			["SetupStgFinal"] = "Abschließende Prüfung...",
 			["SetupPrivacyCheck"] = "Datenschutzfragen überspringen",
-			["SetupPrivacyCheckTip"] = "Weist Windows Setup an, die Datenschutzfragen beim ersten Start zu überspringen und die Express-Einstellungen nicht zu verwenden. Die Erfassung von Diagnosedaten wird dadurch nicht vollständig deaktiviert, und einige neuere Builds von Windows 11 zeigen möglicherweise weiterhin einzelne Fragen an.",
+			["SetupPrivacyCheckTip"] = "Fordert Windows Setup auf, die Datenschutzfragen beim ersten Start zu überspringen und die Express-Einstellungen nicht zu verwenden. Auf dem installierten Windows wird eine Richtlinie angewendet, die diesen Bildschirm auch für später hinzugefügte Konten ausblendet. Dadurch wird die Übermittlung von Diagnosedaten nicht vollständig deaktiviert: Siehe Einstellungen > Datenschutz.",
 			["SetupBypassRequirementsTip"] = "Ermöglicht die Installation von Windows 11 auf einem PC ohne TPM 2.0, Secure Boot, ausreichend RAM oder eine unterstützte CPU, indem beim Start von Setup die LabConfig-Werte von Microsoft geschrieben werden. Auf dem PC, auf dem Sie den Stick erstellen, wird nichts geändert.",
 			["SetupBypassAccountTip"] = "Erstellt ein lokales Konto und blendet die Bildschirme für das Microsoft-Konto beim ersten Start aus. Den Kontonamen wählen Sie beim Start der Aufgabe. Bei der ersten Anmeldung fordert Windows ein neues Kennwort an: Lassen Sie das Feld für das alte Kennwort leer.",
 			["CoOptSkipPrivacy"] = "Datenschutzfragen überspringen",

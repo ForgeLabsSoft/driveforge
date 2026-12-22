@@ -1054,7 +1054,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "Making the stick startable...",
 			["SetupStgFinal"] = "Final check...",
 			["SetupPrivacyCheck"] = "Skip the privacy questions",
-			["SetupPrivacyCheckTip"] = "Asks Windows Setup to skip the first-start privacy questions and not use the Express settings. It does not turn off all diagnostic data, and some newer Windows 11 builds may still show a few of the questions.",
+			["SetupPrivacyCheckTip"] = "Asks Windows Setup to skip the first-start privacy questions and not use the Express settings. The installed Windows gets a policy that hides that screen, also for accounts added later. It does not turn off all diagnostic data: check Settings > Privacy.",
 			["SetupBypassRequirementsTip"] = "Lets Windows 11 install on a PC without TPM 2.0, Secure Boot, enough RAM or a supported CPU, by writing Microsoft's LabConfig values while Setup starts. It changes nothing on the PC you make the stick on.",
 			["SetupBypassAccountTip"] = "Creates a local account and hides the Microsoft-account screens at first start. You choose the account name when you start. At the first sign-in Windows asks for a new password: leave the old password box empty.",
 			["CoOptSkipPrivacy"] = "Skip the privacy questions",

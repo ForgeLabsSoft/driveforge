@@ -1042,7 +1042,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "Stickul devine bootabil...",
 			["SetupStgFinal"] = "Verificare finală...",
 			["SetupPrivacyCheck"] = "Sari peste întrebările de confidențialitate (partajarea datelor oprită)",
-			["SetupPrivacyCheckTip"] = "Cere programului de instalare Windows să sară peste întrebările de confidențialitate de la prima pornire și să țină oprită partajarea opțională a datelor. Unele versiuni noi de Windows 11 pot totuși afișa câteva dintre ele.",
+			["SetupPrivacyCheckTip"] = "Solicită programului de instalare Windows să omită întrebările despre confidențialitate la prima pornire și să nu utilizeze setările Express. Sistemului Windows instalat i se aplică o politică ce ascunde acest ecran inclusiv pentru conturile adăugate ulterior. Aceasta nu dezactivează trimiterea tuturor datelor de diagnosticare: verificați Setări > Confidențialitate.",
 			["SetupBypassRequirementsTip"] = "Permite instalarea Windows 11 pe un PC fără TPM 2.0, Secure Boot, destulă memorie RAM sau procesor acceptat, scriind valorile LabConfig ale Microsoft când pornește instalarea. Nu schimbă nimic pe PC-ul pe care faci stickul.",
 			["SetupBypassAccountTip"] = "Creează un cont local și ascunde ecranele pentru contul Microsoft la prima pornire. Alegi numele contului când începi. La prima autentificare Windows cere o parolă nouă: lasă gol câmpul pentru parola veche.",
 			["CoOptSkipPrivacy"] = "Sari peste întrebările de confidențialitate",

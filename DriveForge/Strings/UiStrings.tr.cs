@@ -1041,7 +1041,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "USB bellek önyüklenebilir hale getiriliyor...",
 			["SetupStgFinal"] = "Son kontrol...",
 			["SetupPrivacyCheck"] = "Gizlilik sorularını atla",
-			["SetupPrivacyCheckTip"] = "Windows Kurulumu'ndan ilk açılıştaki gizlilik sorularını atlamasını ve Hızlı ayarları kullanmamasını ister. Tüm tanılama verilerinin toplanmasını devre dışı bırakmaz ve bazı yeni Windows 11 derlemelerinde soruların birkaçı yine de gösterilebilir.",
+			["SetupPrivacyCheckTip"] = "Windows Kurulumu'ndan ilk başlatmadaki gizlilik sorularını atlamasını ve Express ayarlarını kullanmamasını ister. Yüklenen Windows'a, bu ekranı sonradan eklenen hesaplar için de gizleyen bir ilke uygulanır. Bu işlem tüm tanılama verilerinin gönderilmesini engellemez: Ayarlar > Gizlilik bölümünü kontrol edin.",
 			["SetupBypassRequirementsTip"] = "Kurulum başlarken Microsoft'un LabConfig değerlerini yazarak TPM 2.0, Secure Boot, yeterli RAM veya desteklenen bir CPU bulunmayan bir PC'ye Windows 11 kurulmasını sağlar. USB belleği hazırladığınız PC'de hiçbir şeyi değiştirmez.",
 			["SetupBypassAccountTip"] = "Yerel bir hesap oluşturur ve ilk açılışta Microsoft hesabı ekranlarını gizler. Hesap adını işlemi başlatırken seçersiniz. İlk oturum açışınızda Windows yeni bir parola ister: eski parola kutusunu boş bırakın.",
 			["CoOptSkipPrivacy"] = "Gizlilik sorularını atla",

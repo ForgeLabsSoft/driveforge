@@ -1041,7 +1041,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "A tornar a pen USB arrancável...",
 			["SetupStgFinal"] = "Verificação final...",
 			["SetupPrivacyCheck"] = "Ignorar as perguntas de privacidade",
-			["SetupPrivacyCheckTip"] = "Pede ao programa de instalação do Windows que ignore as perguntas de privacidade do primeiro arranque e não utilize as definições rápidas. Não desativa toda a recolha de dados de diagnóstico, e algumas compilações mais recentes do Windows 11 podem ainda apresentar algumas das perguntas.",
+			["SetupPrivacyCheckTip"] = "Solicita ao programa de instalação do Windows que ignore as perguntas de privacidade na primeira inicialização e não use as configurações Express. Uma política é aplicada ao Windows instalado para ocultar essa tela, inclusive para contas adicionadas posteriormente. Isso não desativa o envio de todos os dados de diagnóstico: verifique Configurações > Privacidade.",
 			["SetupBypassRequirementsTip"] = "Permite instalar o Windows 11 num PC sem TPM 2.0, Secure Boot, RAM suficiente ou um CPU suportado, gravando os valores LabConfig da Microsoft durante o arranque do programa de instalação. Não altera nada no PC onde cria a pen USB.",
 			["SetupBypassAccountTip"] = "Cria uma conta local e oculta os ecrãs da conta Microsoft no primeiro arranque. Escolha o nome da conta ao iniciar a tarefa. No primeiro início de sessão, o Windows pede uma nova palavra-passe: deixe vazio o campo da palavra-passe antiga.",
 			["CoOptSkipPrivacy"] = "Ignorar as perguntas de privacidade",

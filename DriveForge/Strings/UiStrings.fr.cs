@@ -1041,7 +1041,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "Configuration de la clé pour la rendre amorçable...",
 			["SetupStgFinal"] = "Vérification finale...",
 			["SetupPrivacyCheck"] = "Ignorer les questions de confidentialité",
-			["SetupPrivacyCheckTip"] = "Demande au programme d'installation de Windows d'ignorer les questions de confidentialité au premier démarrage et de ne pas utiliser les paramètres de configuration rapide. Cela ne désactive pas toute la collecte de données de diagnostic, et certaines versions récentes de Windows 11 peuvent encore afficher quelques-unes de ces questions.",
+			["SetupPrivacyCheckTip"] = "Demande au programme d’installation de Windows d’ignorer les questions de confidentialité au premier démarrage et de ne pas utiliser les paramètres Express. Une stratégie est appliquée à Windows une fois installé pour masquer cet écran, y compris pour les comptes ajoutés ultérieurement. Cela ne désactive pas l’envoi de toutes les données de diagnostic : consultez Paramètres > Confidentialité.",
 			["SetupBypassRequirementsTip"] = "Permet d'installer Windows 11 sur un PC sans TPM 2.0, sans Secure Boot, avec une RAM insuffisante ou un processeur non pris en charge, en écrivant les valeurs LabConfig de Microsoft au démarrage du programme d'installation. Cela ne modifie rien sur le PC utilisé pour créer la clé.",
 			["SetupBypassAccountTip"] = "Crée un compte local et masque les écrans de compte Microsoft au premier démarrage. Vous choisissez le nom du compte au lancement de la tâche. À la première connexion, Windows demande un nouveau mot de passe : laissez le champ de l'ancien mot de passe vide.",
 			["CoOptSkipPrivacy"] = "Ignorer les questions de confidentialité",

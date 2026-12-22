@@ -1041,7 +1041,7 @@ public partial class MainWindow
 			["SetupStgActivate"] = "USB-stick opstartbaar maken...",
 			["SetupStgFinal"] = "Laatste controle...",
 			["SetupPrivacyCheck"] = "Privacyvragen overslaan",
-			["SetupPrivacyCheckTip"] = "Vraagt Windows Setup om de privacyvragen bij de eerste start over te slaan en de Express-instellingen niet te gebruiken. Hiermee wordt het verzamelen van diagnostische gegevens niet volledig uitgeschakeld en sommige nieuwere Windows 11-builds kunnen nog enkele vragen tonen.",
+			["SetupPrivacyCheckTip"] = "Vraagt Windows Setup om de privacyvragen bij de eerste keer opstarten over te slaan en de Express-instellingen niet te gebruiken. Op de geïnstalleerde versie van Windows wordt een beleidsregel toegepast die dit scherm ook verbergt voor accounts die later worden toegevoegd. Hiermee wordt het verzenden van diagnostische gegevens niet volledig uitgeschakeld: controleer Instellingen > Privacy.",
 			["SetupBypassRequirementsTip"] = "Maakt het mogelijk om Windows 11 te installeren op een PC zonder TPM 2.0, Secure Boot, voldoende RAM of een ondersteunde CPU door de LabConfig-waarden van Microsoft te schrijven terwijl Setup start. Er wordt niets gewijzigd op de PC waarop je de USB-stick maakt.",
 			["SetupBypassAccountTip"] = "Maakt een lokaal account en verbergt de schermen voor het Microsoft-account bij de eerste start. Je kiest de accountnaam wanneer je de taak start. Bij de eerste aanmelding vraagt Windows om een nieuw wachtwoord: laat het veld voor het oude wachtwoord leeg.",
 			["CoOptSkipPrivacy"] = "Privacyvragen overslaan",
