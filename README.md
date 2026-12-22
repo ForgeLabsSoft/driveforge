@@ -16,7 +16,7 @@ Free • Portable (no install) • No ads • No telemetry • Works offline
 
 <div align="center">
 
-<img src="docs/screenshots/01-create-usb.png" width="90%" alt="DriveForge: creating a bootable Windows USB from an ISO">
+<img src="docs/screenshots/01-create-usb.png" width="90%" alt="DriveForge: making a Windows Setup USB stick from an ISO">
 
 </div>
 
@@ -39,14 +39,15 @@ DriveForge is a single-file Windows tool that turns common, normally-complicated
 disk jobs into a few clicks. Think of it as **a bootable-USB maker + a PC-clone tool + an undeleter +
 a drive doctor, in one portable exe** — free, offline, in 17 languages.
 
-- **Create a Windows USB** from an ISO / WIM / ESD (BIOS + UEFI bootable).
+- **Windows Setup USB** — turn a Windows 7 (64-bit), 8.1, 10 or 11 ISO into an installer stick, with every file verified after writing. Optionally skip the Windows 11 hardware checks and set up a local account.
+- **Portable Windows USB** — Windows that runs from the stick, built from an ISO / WIM / ESD.
 - **Clone this PC → portable USB / external drive** (Windows To Go style) — boots like your own PC, with your apps and settings.
 - **Clone this PC → internal disk** (a normal Windows install on another drive).
 - **Back up this PC to an image file (.wim)** — full or incremental restore points, by hand or on a schedule.
 - **Restore a saved image** back onto a drive.
 - **Get single files back** out of a .wim backup, without restoring the whole image.
 - **Recover deleted files** — undelete on NTFS / exFAT / FAT, plus a deep-scan "carving" mode that finds files even after the filesystem entry is gone.
-- **Bootable USB from any ISO** — write Linux or any disk-image ISO straight to a stick, to one drive or to several in a row.
+- **Write ISO to USB** — write Linux or any disk-image ISO straight to a stick, to one drive or to several in a row.
 - **Multi-boot USB** — put many ISOs on one stick and pick at boot (Ventoy).
 - **Securely erase a drive**, wipe free space, shred individual files, or clean usage traces.
 - **Partition tools** — create, delete, resize, move, convert (MBR ↔ GPT), set active, find lost partitions.
