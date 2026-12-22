@@ -207,7 +207,7 @@ public sealed class WindowsSetupUsbInvariantTests
 	{
 		string src = Read("MainWindow.WindowsSetupUsb.Build.cs");
 		int activate = src.IndexOf("SetFirstPartitionActive(", StringComparison.Ordinal);
-		int stage = src.LastIndexOf("SetStage(L(\"SetupStgActivate\")", activate, StringComparison.Ordinal);
+		int stage = src.LastIndexOf("SetupStage(L(\"SetupStgActivate\")", activate, StringComparison.Ordinal);
 		int stop = src.IndexOf("if (stopRequested) throw", stage, StringComparison.Ordinal);
 		int ident = src.IndexOf("await RequireSameDiskAsync(disk);", stage, StringComparison.Ordinal);
 		Assert.True(stage > 0 && ident > stage && stop > ident && stop < activate);
@@ -300,7 +300,11 @@ public sealed class WindowsSetupUsbInvariantTests
 		Assert.Contains("_optionsBelongToSetup != setupMode", Main);
 		string settings = Read("MainWindow.Settings.cs");
 		Assert.Contains("BypassRequirementsCheck.IsChecked == true && ModeBox.SelectedIndex != ModeWindowsSetupUsb", settings);
-		Assert.Contains("ModeBox.SelectedIndex == ModeWindowsSetupUsb) { BypassRequirementsCheck.IsChecked = false", settings);
+		// Restored only AFTER the remembered task, and never into Setup: switching away from the startup task clears the ticks.
+		int task = settings.IndexOf("ModeBox.SelectedIndex = s.LastTask", StringComparison.Ordinal);
+		int tick = settings.IndexOf("BypassRequirementsCheck.IsChecked = s.BypassRequirements", StringComparison.Ordinal);
+		Assert.True(task > 0 && tick > task);
+		Assert.Contains("if (ModeBox.SelectedIndex != ModeWindowsSetupUsb)", settings);
 		string dialog = Read("MainWindow.TargetPrep.cs");
 		Assert.Contains("!askPassword && !SetupAnswerFile.IsValidAccountName(name)", dialog);
 	}

@@ -362,6 +362,7 @@ public partial class MainWindow : Window, IComponentConnector
 		sourcePath = file;
 		SourcePathBox.Text = file;
 		Log("Source set by drag & drop: " + file);
+		ClearSetupResult();   // the verdict on screen belongs to the previous ISO
 		UpdateStartReadiness();
 		if (ModeBox.SelectedIndex == ModeInstallFromImage)
 		{
@@ -1691,6 +1692,7 @@ public partial class MainWindow : Window, IComponentConnector
 			// reads those same extensions on the recovery side.
 			Filter = ModeBox.SelectedIndex == ModeRestoreSavedClone ? L("FltRestoreImage")
 				: ModeBox.SelectedIndex == ModeWriteIsoImage ? L("FltRawDiskImage")
+				: ModeBox.SelectedIndex == ModeWindowsSetupUsb ? string.Join("|", L("FltInstallImage").Split('|').Skip(2).Take(2))   // the ISO entry only
 				: L("FltInstallImage"),
 			Title = L("DlgSelectSource")
 		};

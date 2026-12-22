@@ -81,9 +81,6 @@ public partial class MainWindow
 			}
 			var s = JsonSerializer.Deserialize<AppSettings>(BoundedText.Read(UserSettingsPath, 1L << 20, Encoding.UTF8));
 			if (s == null) return;
-			BypassRequirementsCheck.IsChecked = s.BypassRequirements;
-			BypassAccountCheck.IsChecked = s.BypassAccount;
-			if (ModeBox.SelectedIndex == ModeWindowsSetupUsb) { BypassRequirementsCheck.IsChecked = false; BypassAccountCheck.IsChecked = false; }   // saved for the Portable task, not for this one
 			DataPartitionCheck.IsChecked = s.DataPartition;
 			VerifyContentCheck.IsChecked = s.VerifyContent;
 			VerifyImageWriteCheck.IsChecked = s.VerifyImageWrite;
@@ -98,6 +95,12 @@ public partial class MainWindow
 			// Restore the last task only if the user opted in and the saved index is valid.
 			if (s.RememberLastTask && s.LastTask >= 0 && s.LastTask < ModeBox.Items.Count)
 				ModeBox.SelectedIndex = s.LastTask;
+			// AFTER the task is restored: the app opens on Setup, and switching tasks away from it clears both ticks.
+			if (ModeBox.SelectedIndex != ModeWindowsSetupUsb)   // saved for the Portable task, not for Setup
+			{
+				BypassRequirementsCheck.IsChecked = s.BypassRequirements;
+				BypassAccountCheck.IsChecked = s.BypassAccount;
+			}
 			isFirstRun = !s.HasRunBefore;
 			// Restore window placement if it was saved and is on-screen.
 			if (!double.IsNaN(s.WinWidth) && s.WinWidth > 200 && !double.IsNaN(s.WinHeight) && s.WinHeight > 200)

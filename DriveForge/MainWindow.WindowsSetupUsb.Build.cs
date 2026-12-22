@@ -129,7 +129,7 @@ public partial class MainWindow
 	private async Task<bool> PrepareSetupRunAsync(SetupRun run)
 	{
 		DiskItem disk = run.Disk;
-		SetStage(L("StgMountIso"), 2.0);
+		SetupStage(L("StgMountIso"), 2.0);
 		run.MountAttempted = true;   // set BEFORE the call: a mount that half-succeeds must still be released
 		run.MountRoot = await MountIsoAsync(run.Iso);
 		List<SetupEntry> files = await Task.Run(() => ListSetupFiles(run.MountRoot));
@@ -147,7 +147,7 @@ public partial class MainWindow
 		{
 			run.Wimlib = await EnsureWimlibAsync();   // resolved before anything is erased: no download or extraction may happen while a letter waits to be used
 			if (!await StageSetupSplitAsync(run, image)) return false;
-			SetStage(L("BzSetupCheck"), 5.0);   // the staging step's own status and byte counters must not stay on screen behind the confirmation
+			SetupStage(L("BzSetupCheck"), 5.0);   // the staging step's own status and byte counters must not stay on screen behind the confirmation
 		}
 
 		await RequireSector512Async(disk);   // a 4Kn drive is refused HERE, before the confirmation, not after the erase
@@ -182,7 +182,7 @@ public partial class MainWindow
 		if (free < image.Bytes + 1024L * 1024 * 1024 || PhysicalDiskOfPath(scratch) == run.Disk.Number) { run.DirectSplit = true; return true; }
 		run.ScratchDir = scratch;
 		Directory.CreateDirectory(scratch);
-		SetStage(L("SetupStgSplit"), 4.0);
+		SetupStage(L("SetupStgSplit"), 4.0);
 		string source = Path.Combine(run.MountRoot, image.Path);
 		await RunProcessAsync(run.Wimlib, "split " + QuoteArgument(source) + " " + QuoteArgument(Path.Combine(scratch, "install.swm")) + " 3800");
 		if (stopRequested) throw new StoppedException(L("OpStoppedUntouched"));
@@ -194,13 +194,18 @@ public partial class MainWindow
 		if (problem != null) { Log("Split set rejected: " + problem); throw new UserFacingException(L("SetupErrSplit")); }
 		run.Output = WindowsSetupUsbLayout.WithRealSplitParts(run.Output, parts);
 		foreach (SetupEntry p in parts) run.Sources[@"sources\" + Path.GetFileName(p.Path)] = p.Path;
-		// The verify above left the byte counters at "all done"; the next redraw would draw that as 82 % of a run that has written nothing.
-		progressTotalGiB = 1.0; progressDoneGiB = 0.0; progressPrevGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
-		SetStage(L("SetupStgSplit"), 4.0);
+		SetupStage(L("SetupStgSplit"), 4.0);
 		SetupSpace space = WindowsSetupUsbPlanner.EstimateSetupSpace(run.Output, 0, run.Plan.UsableBytes);
 		if (space.Required > run.Plan.UsableBytes)
 			throw new UserFacingException(string.Format(L("SetupErrNoRoom"), FormatBytes(space.Required), FormatBytes(run.Plan.UsableBytes)));
 		return true;
+	}
+
+	/// <summary>A new stage with nothing counted yet. Counters left at "all done" by the previous stage are drawn by the next timer tick as 82 %.</summary>
+	private void SetupStage(string text, double progress)
+	{
+		progressTotalGiB = 1.0; progressDoneGiB = 0.0; progressPrevGiB = 0.0; progressSpeedMb = 0.0; _speedWindow.Clear();
+		SetStage(text, progress);
 	}
 
 	// ---------- phase B: write ----------
@@ -210,7 +215,7 @@ public partial class MainWindow
 		DiskItem disk = run.Disk;
 		run.Letter = GetFreeDriveLetter();   // chosen AFTER the ISO was mounted, so it cannot be the ISO's letter
 		ThrowIfStoppedBeforeErase();
-		SetStage(L("SetupStgPartition"), 6.0);
+		SetupStage(L("SetupStgPartition"), 6.0);
 		await RequireSameDiskAsync(disk);
 		await RequireSector512Async(disk);   // checked again right before the erase
 		ThrowIfStoppedBeforeErase();   // a Stop pressed during the check above must still win
@@ -223,19 +228,19 @@ public partial class MainWindow
 		var (payload, boot) = WindowsSetupUsbLayout.SplitCopyOrder(run.Output);
 		var directParts = run.DirectSplit ? payload.Where(IsSwmEntry).ToList() : new List<SetupEntry>();
 		List<SetupCopyItem> payloadItems = payload.Except(directParts).Select(e => SetupItem(run, e)).ToList();
-		SetStage(L("SetupStgCopy"), 8.0);
+		SetupStage(L("SetupStgCopy"), 8.0);
 		await RequireVolumeStillTargetAsync(run);
 		run.Hashes = await CopySetupFilesAsync(payloadItems, run.VolumeRoot, 8.0, 48.0);
 		if (run.DirectSplit) await SplitDirectlyOntoStickAsync(run);
-		SetStage(L("SetupStgVerify"), 50.0);
+		SetupStage(L("SetupStgVerify"), 50.0);
 		await FlushVolumesAsync(run.Letter);
 		await VerifySetupFilesAsync(payloadItems, run.VolumeRoot, run.Hashes, 50.0, 72.0);
 		if (run.DirectSplit) await VerifySplitSetOnStickAsync(run);
 
 		if (run.AnswerFile != null) await WriteSetupAnswerFileAsync(run);
-		SetStage(L("SetupStgBootcode"), 74.0);
+		SetupStage(L("SetupStgBootcode"), 74.0);
 		await InstallSetupBootCodeAsync(run);
-		SetStage(L("SetupStgBootFiles"), 78.0);
+		SetupStage(L("SetupStgBootFiles"), 78.0);
 		await RequireVolumeStillTargetAsync(run);
 		List<SetupCopyItem> bootItems = boot.Select(e => SetupItem(run, e)).ToList();
 		var bootHashes = await CopySetupFilesAsync(bootItems, run.VolumeRoot, 78.0, 84.0);
@@ -243,11 +248,11 @@ public partial class MainWindow
 		await VerifySetupFilesAsync(bootItems, run.VolumeRoot, bootHashes, 84.0, 88.0);
 
 		if (stopRequested) throw new StoppedException(L("SetupStopped"));   // last point to stop: after this the stick becomes startable
-		SetStage(L("SetupStgActivate"), 90.0);
+		SetupStage(L("SetupStgActivate"), 90.0);
 		await RequireSameDiskAsync(disk);
 		if (stopRequested) throw new StoppedException(L("SetupStopped"));   // a Stop pressed during the identity check must still win
 		await RunDiskpartAsync(DiskpartScript.SetFirstPartitionActive(disk.Number));
-		SetStage(L("SetupStgFinal"), 94.0);
+		SetupStage(L("SetupStgFinal"), 94.0);
 		await FlushVolumesAsync(run.Letter);
 		if (stopRequested) throw new StoppedException(L("SetupStopped"));
 		await CheckSetupSectorsAsync(run);
@@ -265,11 +270,12 @@ public partial class MainWindow
 		SetupSource s = run.Plan.Source;
 		if (!SetupAnswerFile.AppliesTo(s.Version!))
 		{ MessageBox.Show(L("SetupErrAnswerVersion") + "\n\n• " + string.Join("\n• ", SetupAnswerFile.Describe(bypass, account, L)), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
-		bypass &= SetupAnswerFile.BypassApplies(s.Version!);   // a Windows 10 ISO has no such checks to switch off
+		bypass &= s.Editions.Any(e => SetupAnswerFile.BypassApplies(e.Version));   // Windows 10 has no such checks; a mixed ISO with any 11 edition does
 		run.Bypass = bypass;
-		if (!bypass && !account) return true;
+		// Checked even when nothing is left to write (only the bypass ticked, on Windows 10): the ticks promise this refusal.
 		if (files.Any(f => string.Equals(WindowsSetupUsbPlanner.Normalize(f.Path), SetupAnswerFile.FileName, StringComparison.OrdinalIgnoreCase)))
 		{ MessageBox.Show(L("SetupErrAnswerExists"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); return false; }
+		if (!bypass && !account) return true;
 		string name = "";
 		if (account)
 		{
@@ -288,7 +294,7 @@ public partial class MainWindow
 	/// <summary>Writes autounattend.xml to the root of the stick through the volume's own path and reads it back: the one file on the stick that is not from the ISO.</summary>
 	private async Task WriteSetupAnswerFileAsync(SetupRun run)
 	{
-		SetStage(L("SetupStgAnswer"), 73.0);
+		SetupStage(L("SetupStgAnswer"), 73.0);
 		await RequireVolumeStillTargetAsync(run);
 		if (stopRequested) throw new StoppedException(L("SetupStopped"));   // a Stop pressed during the identity check must still win
 		string path = Path.Combine(run.VolumeRoot, SetupAnswerFile.FileName);
@@ -388,7 +394,7 @@ public partial class MainWindow
 
 	private async Task SplitDirectlyOntoStickAsync(SetupRun run)
 	{
-		SetStage(L("SetupStgSplit"), 48.0);
+		SetupStage(L("SetupStgSplit"), 48.0);
 		SetupEntry image = run.Plan.Source.Image!;
 		string source = Path.Combine(run.MountRoot, image.Path);
 		Directory.CreateDirectory(Path.Combine(run.VolumeRoot, "sources"));
