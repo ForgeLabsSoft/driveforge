@@ -2,7 +2,7 @@
 
 All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD).
 
-## Unreleased
+## v4.7.0 — 2026-12-22
 
 A new task that makes a classic Windows installer stick, clearer task names and a taller task list. Updating is safe from any 4.x; no saved setting or file format changes.
 
