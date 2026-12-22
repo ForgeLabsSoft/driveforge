@@ -340,7 +340,7 @@
         </Border>
         <Border Name="TaskHeaderBorder" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource Border2Brush}" BorderThickness="1" CornerRadius="8" Padding="10">
           <StackPanel>
-            <TextBlock Name="TaskTitleText" Text="Portable Windows USB: run Windows from a stick" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Name="TaskTitleText" TextWrapping="Wrap" Text="Portable Windows USB: run Windows from a stick" FontSize="18" FontWeight="SemiBold" />
             <TextBlock Name="SourceHelpTextTop" Text="" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" />
           </StackPanel>
         </Border>
@@ -1222,10 +1222,10 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel VerticalAlignment="Center">
-          <TextBlock Name="StatusText" Text="Ready." FontSize="14" />
-          <TextBlock Name="StartHintText" Text="" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource OrangeBrush}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,2,0,0" />
+          <TextBlock Name="StatusText" Text="Ready." FontSize="14" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Grid.Row="1" Grid.ColumnSpan="4">
+          <TextBlock Name="StartHintText" Text="" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource OrangeBrush}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,2,0,0" />
           <TextBlock Name="ProgressStatsText" Text="Progress: 0.0% | Elapsed: 00:00:00 | Remaining: --:--:--" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" />
           <Grid Margin="0,6,0,8">
             <ProgressBar Name="ProgressBar" Height="22" Minimum="0" Maximum="100" />
@@ -1234,7 +1234,7 @@
         </StackPanel>
         <Button Name="PauseButton" Grid.Column="1" Content="Pause" Width="104" Height="44" Margin="0,0,8,0" VerticalAlignment="Center" IsEnabled="False" Style="{StaticResource OrangeButtonStyle}" Click="PauseButton_Click" />
         <Button Name="StopButton" Grid.Column="2" Content="Stop" Width="104" Height="44" Margin="0,0,8,0" VerticalAlignment="Center" IsEnabled="False" Background="{StaticResource RedBrush}" BorderBrush="{StaticResource RedBrush}" Foreground="White" Click="StopButton_Click" />
-        <Button Name="StartButton" Grid.Column="3" Content="Create USB" Width="180" Height="44" VerticalAlignment="Center" Style="{StaticResource GreenButtonStyle}" Click="StartButton_Click" />
+        <Button Name="StartButton" Grid.Column="3" Content="Create USB" MinWidth="180" Padding="14,0" Height="44" VerticalAlignment="Center" Style="{StaticResource GreenButtonStyle}" Click="StartButton_Click" />
       </Grid>
     </Border>
     <Border Name="SettingsOverlay" Grid.Row="0" Grid.RowSpan="3" Grid.ColumnSpan="2" Background="#CC020617" Visibility="Collapsed" Panel.ZIndex="50">

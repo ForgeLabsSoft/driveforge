@@ -823,7 +823,8 @@ public partial class MainWindow
 		if (vhdPath.StartsWith(@"\\", StringComparison.Ordinal))
 		{ MessageBox.Show(L("MbExportVhdxNoUnc"), "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation); SetBusy(false); return; }
 		if (BlockedByFat32(vhdPath, EstimateExportVhdxMaximumMb() * 1024 * 1024)) { SetBusy(false); return; }
-		if (BlockedByFreeSpace(vhdPath, GetCurrentWindowsUsedBytes())) { SetBusy(false); return; }
+		// A VMDK is converted from a .vhd that stays on the same drive until the conversion ends: room for both.
+		if (BlockedByFreeSpace(vhdPath, GetCurrentWindowsUsedBytes() * (chosenExt == ".vmdk" ? 2 : 1))) { SetBusy(false); return; }
 
 		// Virtual-disk size cap. The VHDX is expandable, so a bigger cap does NOT use more disk now — it only lets the
 		// VM's Windows grow larger later. "Auto" = current used data + 40 GB headroom (never smaller than the data).
@@ -1161,7 +1162,7 @@ public partial class MainWindow
 		// Success (an exception above would have propagated past the finally, skipping this). Deliver in the user's
 		// chosen format: .vhdx/.vhd = rename the ASCII work file to the user's (possibly non-ASCII) path (the disk is
 		// already detached; File.Move is Unicode-safe, same volume => instant); .vmdk = convert the work .vhd.
-		var (readyPath, finalExt) = await DeliverExportAsync(vhdPath, finalVhdPath, rawErrors + efsSkipped, rawZeroFilled);   // a skipped encrypted file is a missing file too
+		var (readyPath, finalExt) = await DeliverExportAsync(vhdPath, finalVhdPath, rawErrors + efsSkipped + (permsFailed ? 1 : 0), rawZeroFilled);   // skipped files or lost permissions: not a replacement for an earlier good copy
 		Log("Bootable virtual disk ready: " + readyPath);
 		if (finalExt == ".vhdx")
 		{
@@ -1417,13 +1418,17 @@ public partial class MainWindow
 	/// Desktop, and running the system volume out of space halfway is worse than refusing.</summary>
 	private bool BlockedByFreeSpace(string path, long bytes)
 	{
-		long free;
-		try { free = new DriveInfo(Path.GetPathRoot(path) ?? "").AvailableFreeSpace; }
-		catch (Exception ex) { Log("Could not read the free space of the destination: " + ex.Message); return false; }
+		// Asked of the folder, not the drive letter: a folder can be the mount point of another volume.
+		if (!GetDiskFreeSpaceEx(Path.GetDirectoryName(path) ?? path, out ulong available, out _, out _))
+		{ Log("Could not read the free space of the destination; continuing."); return false; }
+		long free = (long)Math.Min(available, long.MaxValue);
 		if (free >= bytes) return false;
 		MessageBox.Show(string.Format(L("MbBackupNoSpace"), FormatBytes(bytes), FormatBytes(free)), L("MbNoSpaceTitle"), MessageBoxButton.OK, MessageBoxImage.Exclamation);
 		return true;
 	}
+
+	[System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+	private static extern bool GetDiskFreeSpaceEx(string directory, out ulong freeForCaller, out ulong total, out ulong free);
 
 	private long EstimateExportVhdxMaximumMb()
 	{

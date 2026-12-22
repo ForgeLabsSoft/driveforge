@@ -418,9 +418,10 @@ public partial class MainWindow
 		bool backupMode = mode == ModeBackupImage;
 		bool isoWriteMode = mode == ModeWriteIsoImage;
 		bool restoreMode = mode == ModeRestoreSavedClone;
+		bool setupMode = mode == ModeWindowsSetupUsb;
 		if (SourceHelpText != null)
 		{
-			SourceHelpText.Text = isoWriteMode ? L("DescIsoWrite") : backupMode ? (L("DescBackup") + "\n\n" + L("DescBackupVhdxHint")) : cloneMode ? L("DescClone")
+			SourceHelpText.Text = setupMode ? L("DescSetup") : isoWriteMode ? L("DescIsoWrite") : backupMode ? (L("DescBackup") + "\n\n" + L("DescBackupVhdxHint")) : cloneMode ? L("DescClone")
 				: restoreMode ? L("DescRestore") : L("DescInstall");
 		}
 		// Step-2 heading: keep the per-mode override alive after a language switch (the generic FindName loop resets it).
@@ -455,7 +456,7 @@ public partial class MainWindow
 		if (RecoverPauseButton != null) RecoverPauseButton.Content = L(_recoverPaused ? "BtnResume" : "BtnPause");
 		if (StartButton != null)
 		{
-			StartButton.Content = backupMode ? L("StartBackup") : cloneMode ? L("StartClone")
+			StartButton.Content = setupMode ? L("StartSetup") : isoWriteMode ? L("StartWriteIso") : backupMode ? L("StartBackup") : cloneMode ? L("StartClone")
 				: mode == ModeRestoreSavedClone ? L("StartRestore") : L("StartInstall");
 		}
 		UpdateDriveVerdict();
