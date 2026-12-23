@@ -70,6 +70,10 @@ internal static class DiskPreview
 	internal static bool IsReadable(PreviewPartition p) =>
 		p.Letter.Length == 1 && p.FileSystem.Length > 0 && !p.FileSystem.Equals("RAW", StringComparison.OrdinalIgnoreCase);
 
+	private static bool IsSystemTree(string name) =>
+		name.Equals("Windows", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Program Files", StringComparison.OrdinalIgnoreCase)
+		|| name.Equals("ProgramData", StringComparison.OrdinalIgnoreCase);
+
 	/// <summary>Counts files and sizes the first-level folders. Links and junctions are not followed. Never throws for an unreadable folder.</summary>
 	internal static PreviewScan Scan(string root, TimeSpan budget, Func<bool> stop, int top = 3)
 	{
@@ -84,6 +88,7 @@ internal static class DiskPreview
 		{
 			if (stop() || clock.Elapsed > budget) { complete = false; break; }
 			var (path, owner) = pending.Pop();
+			var subfolders = new List<(string Path, string? Top)>();
 			try
 			{
 				foreach (FileSystemInfo entry in new DirectoryInfo(path).EnumerateFileSystemInfos("*", options))
@@ -94,7 +99,7 @@ internal static class DiskPreview
 						if ((dir.Attributes & FileAttributes.ReparsePoint) != 0) continue;
 						// Windows' own bookkeeping, not the person's files. The recycle bin IS counted: what is in it is still theirs.
 						if (owner == null && (dir.Name.Equals("System Volume Information", StringComparison.OrdinalIgnoreCase))) continue;
-						pending.Push((dir.FullName, owner ?? dir.Name));
+						subfolders.Add((dir.FullName, owner ?? dir.Name));
 					}
 					else if (entry is FileInfo file)
 					{
@@ -105,8 +110,10 @@ internal static class DiskPreview
 				}
 			}
 			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { complete = false; }
+			// A stack: what is pushed first is walked last.
+			foreach (var next in subfolders.OrderBy(f => owner == null && IsSystemTree(f.Top!) ? 0 : 1)) pending.Push(next);
 		}
-		var largest = folders.OrderByDescending(p => p.Value).ThenBy(p => p.Key, StringComparer.OrdinalIgnoreCase)
+		var largest = folders.Where(p => p.Value >= 1024 * 1024 || !p.Key.Equals("$RECYCLE.BIN", StringComparison.OrdinalIgnoreCase)).OrderByDescending(p => p.Value).ThenBy(p => p.Key, StringComparer.OrdinalIgnoreCase)
 			.Take(top).Select(p => (p.Key, p.Value)).ToList();
 		return new PreviewScan(files, bytes, largest, complete);
 	}

@@ -55,9 +55,9 @@ public partial class MainWindow
 			}
 			lines.Add("   " + p.Letter + ": " + (p.Label.Length > 0 ? p.Label : L("DiskNoLabel")) + " - " + FormatBytes(p.Size));
 			if (!preview.Scans.TryGetValue(p.Letter, out PreviewScan? scan)) continue;
-			lines.Add("      " + string.Format(L(scan.Complete ? "PvFiles" : "PvFilesAtLeast"), scan.Files.ToString("N0"), FormatBytes(scan.Bytes)));
+			lines.Add("      " + string.Format(L(scan.Complete ? "PvFiles" : "PvFilesAtLeast"), scan.Files.ToString("N0"), FormatBytes(scan.Complete ? scan.Bytes : Math.Max(scan.Bytes, p.Used))));
 			if (scan.TopFolders.Count > 0)
-				lines.Add("      " + string.Format(L("PvFolders"), string.Join(", ", scan.TopFolders.Select(f => f.Name + " (" + FormatBytes(f.Bytes) + ")"))));
+				lines.Add("      " + string.Format(L("PvFolders"), string.Join(", ", scan.TopFolders.Select(f => f.Name + " (" + (scan.Complete ? "" : "\u2265 ") + FormatBytes(f.Bytes) + ")"))));
 		}
 		return lines.Count > 0 ? string.Join("\n", lines) : "   " + L("DiskEmpty");
 	}
