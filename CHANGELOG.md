@@ -2,7 +2,7 @@
 
 All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD).
 
-## Unreleased
+## v4.7.1 — 2026-12-23
 
 **Important fix for Fast Clone. If you cloned Windows with version 4.3.0 to 4.7.0 with Fast Clone on (the default), update and make the clone again.** Some folders on such a clone can have short names, which breaks Windows Update, DISM and `sfc` there. To check a clone, run this on the cloned Windows; anything well above 0 means it is affected:
 
