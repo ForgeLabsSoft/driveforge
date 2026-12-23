@@ -792,7 +792,7 @@ public partial class MainWindow
 			if (kv.Key < 16 || kv.Key == 5) continue;
 			string relDir = ResolvePath(kv.Value.parent, dirNames) + kv.Value.name;
 			string full = "\\" + relDir;
-			if (full.StartsWith("\\$Extend", StringComparison.OrdinalIgnoreCase)) continue;
+			if ((full + "\\").StartsWith("\\$Extend\\", StringComparison.OrdinalIgnoreCase)) continue;
 			if (IsNtfsCloneExcluded(full, true)) continue;
 			try { Directory.CreateDirectory(Ext(root + relDir)); stats.Dirs++; } catch (Exception ex) { NoteCopyError(stats, root + relDir, ex.Message); }
 		}
@@ -964,7 +964,7 @@ public partial class MainWindow
 			if (kv.Key < 16 || kv.Key == 5) continue;
 			string relDir = ResolvePath(kv.Value.parent, dirNames) + kv.Value.name;
 			string full = "\\" + relDir;
-			if (full.StartsWith("\\$Extend", StringComparison.OrdinalIgnoreCase)) continue;
+			if ((full + "\\").StartsWith("\\$Extend\\", StringComparison.OrdinalIgnoreCase)) continue;
 			if (IsNtfsCloneExcluded(full, true)) continue;
 			if (dirAttrs.TryGetValue(kv.Key, out uint da) && !ApplyCloneAttributes(root + relDir, da)) stats.AttrErrors++;
 		}
@@ -1095,7 +1095,7 @@ public partial class MainWindow
 			if (!dirSecId.TryGetValue(kv.Key, out uint sid) || sid == 0 || !sds.TryGetValue(sid, out var dsd)) continue;
 			string relDir = ResolvePath(kv.Value.parent, dirNames) + kv.Value.name;
 			string full = "\\" + relDir;
-			if (full.StartsWith("\\$Extend", StringComparison.OrdinalIgnoreCase)) continue;
+			if ((full + "\\").StartsWith("\\$Extend\\", StringComparison.OrdinalIgnoreCase)) continue;
 			if (IsNtfsCloneExcluded(full, true)) continue;
 			ApplySecurity(Ext(root + relDir), dsd, stats);
 		}
