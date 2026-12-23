@@ -32,11 +32,11 @@ internal static class DiskPreview
 		" $l=(@(Get-Partition -DiskNumber $d.Number | Where-Object DriveLetter | ForEach-Object { $_.DriveLetter + ':' }) -join ' ');" +
 		" 'D|'+$d.Number+'|'+$d.Size+'|'+$l+'|'+$d.FriendlyName }";
 
-	/// <summary>False when Windows did not say how many partitions there are, or listed none of those it says exist: a disk must never look empty because a query failed.</summary>
+	/// <summary>False when Windows did not say how many partitions there are, or listed fewer than it says exist: a disk must never look empty because a query failed.</summary>
 	internal static bool ListsPartitions(string output, PreviewLayout layout)
 	{
 		string? line = output.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("N|", StringComparison.Ordinal));
-		return line != null && int.TryParse(line.AsSpan(2), NumberStyles.Integer, CultureInfo.InvariantCulture, out int count) && (count == 0 || layout.Partitions.Count > 0);
+		return line != null && int.TryParse(line.AsSpan(2), NumberStyles.Integer, CultureInfo.InvariantCulture, out int count) && layout.Partitions.Count >= count;
 	}
 
 	internal static PreviewLayout Parse(string output)

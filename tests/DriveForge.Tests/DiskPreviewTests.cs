@@ -22,6 +22,7 @@ public class DiskPreviewTests
 	[InlineData("N|0", true)]
 	[InlineData("N|1\nP|100|E|NTFS|1|x", true)]
 	[InlineData("N|2", false)]
+	[InlineData("N|2\nP|100|E|NTFS|1|x", false)]
 	[InlineData("N|", false)]
 	[InlineData("", false)]
 	public void A_failed_partition_query_is_not_an_empty_disk(string output, bool trusted) =>

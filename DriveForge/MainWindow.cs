@@ -752,11 +752,13 @@ public partial class MainWindow : Window, IComponentConnector
 
 		body += BatteryWarning();   // a laptop that runs flat half way leaves the target unfinished
 		// The "after" bar names what goes on the disk and draws NO partition boundaries: they are decided later, from
-		// facts this method does not have. The size is the same estimate as in the text, not clamped to the disk.
+		// facts this method does not have. The size estimate is of Windows alone, and is written as that.
 		string extra = ModeBox.SelectedIndex == ModeCloneInternal ? L("CoOptWholeDisk")
 			: Offered(CloneOtherPartitionsCheck) ? L("CoOptOtherParts") : Offered(DataPartitionCheck) ? L("CoOptDataPart") : "";
-		string newName = (isFfu ? Path.GetFileName(sourcePath ?? "") : "Windows") + (extra.Length > 0 ? " + " + extra : "");
-		var result = new[] { (newName, isFfu ? "" : "\u2248 " + FormatBytes(bytes) + " / " + FormatBytes(disk.Size), disk.Size) };
+		string windows = isFfu ? "" : "\u2248 " + FormatBytes(bytes);
+		string newName = isFfu ? Path.GetFileName(sourcePath ?? "") : extra.Length > 0 ? "Windows (" + windows + ") + " + extra : "Windows";
+		string detail = isFfu ? "" : extra.Length > 0 ? FormatBytes(disk.Size) : windows + " / " + FormatBytes(disk.Size);
+		var result = new[] { (newName, detail, disk.Size) };
 		if (!ShowEraseConfirmation(L("CoTitle"), body, preview, disk, result, MessageBoxButton.YesNo))
 			return false;
 		// Last line of defence: make sure the drive at this number is still the exact one the user reviewed.

@@ -22,7 +22,9 @@ public partial class MainWindow
 		System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
 		try
 		{
-			string output = await RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(DiskPreview.Script(diskNumber)));
+			Task<string> query = RunProcessCaptureAsync("powershell.exe", "-NoProfile -Command " + QuoteArgument(DiskPreview.Script(diskNumber)));
+			if (await Task.WhenAny(query, Task.Delay(TimeSpan.FromSeconds(30))) != query) { Log("The disk preview query did not answer; showing the text confirmation only."); return null; }
+			string output = await query;
 			PreviewLayout layout = DiskPreview.Parse(output);
 			if (!DiskPreview.ListsPartitions(output, layout)) return null;
 			// A failing drive can block inside one directory call, where no time check runs: the wait itself is bounded too.
