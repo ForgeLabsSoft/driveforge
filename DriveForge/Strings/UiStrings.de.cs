@@ -162,7 +162,7 @@ public partial class MainWindow
 			["StgVerifyRestoredClone"] = "Wiederhergestellter Klon wird geprüft...",
 			["MbCloneDoneOk"] = "Originalgetreuer Klon abgeschlossen.\n\nErforderliche Prüfungen bestanden.",
 			["MbCloneDoneReview"] = "Originalgetreuer Klon abgeschlossen, aber einige Prüfungen sollten überprüft werden.",
-			["MbCloneBody"] = "Der ausgewählte Datenträger wurde formatiert. DriveForge hat das gesamte aktuelle Windows-Stammverzeichnis originalgetreu geklont (WIM-Abbildanwendung) und dabei Apps, ACLs und den AppX-Status erhalten.",
+			["MbCloneBody"] = "Der ausgewählte Datenträger wurde formatiert. DriveForge hat das gesamte aktuelle Windows-Stammverzeichnis originalgetreu geklont und dabei Apps, ACLs und den AppX-Status erhalten.",
 			["MbCloneBitlockerBusy"] = "BitLocker VERSCHLÜSSELT NOCH im Hintergrund — lassen Sie das Laufwerk angeschlossen, bis 'manage-bde -status' 100 % anzeigt.",
 			["MbCloneSafeRemove"] = "Das Laufwerk wurde geleert und kann sicher entfernt werden.",
 			["MbCloneBootHelp"] = "So starten Sie davon: Schließen Sie es an den Ziel-PC an, schalten Sie ihn ein, öffnen Sie das Bootmenü (F12 / F9 / Esc / F2 direkt nach dem Einschalten) und wählen Sie dieses Laufwerk. Der erste Start dauert einige Minuten.",

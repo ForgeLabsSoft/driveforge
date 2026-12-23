@@ -162,7 +162,7 @@ public partial class MainWindow
 			["StgVerifyRestoredClone"] = "Verifying restored clone...",
 			["MbCloneDoneOk"] = "Faithful clone completed.\n\nRequired checks passed.",
 			["MbCloneDoneReview"] = "Faithful clone completed, but some checks need review.",
-			["MbCloneBody"] = "The selected disk was formatted. DriveForge cloned the full current Windows root faithfully (WIM image apply), preserving apps, ACLs and the AppX state.",
+			["MbCloneBody"] = "The selected disk was formatted. DriveForge cloned the full current Windows root faithfully, preserving apps, ACLs and the AppX state.",
 			["MbCloneBitlockerBusy"] = "BitLocker is STILL ENCRYPTING in the background — keep the drive connected until 'manage-bde -status' shows 100%.",
 			["MbCloneSafeRemove"] = "The drive has been flushed and is safe to remove.",
 			["MbCloneBootHelp"] = "How to start from it: plug it into the target PC, power on, open the boot menu (F12 / F9 / Esc / F2 right after power-on) and pick this drive. The first boot takes a few minutes.",

@@ -162,7 +162,7 @@ public partial class MainWindow
 			["StgVerifyRestoredClone"] = "Teruggezette kloon controleren...",
 			["MbCloneDoneOk"] = "Getrouwe kloon voltooid.\n\nVereiste controles geslaagd.",
 			["MbCloneDoneReview"] = "Getrouwe kloon voltooid, maar sommige controles vereisen nazicht.",
-			["MbCloneBody"] = "De geselecteerde schijf is geformatteerd. DriveForge heeft de volledige huidige Windows-root getrouw gekloond (WIM-image toepassen), met behoud van apps, ACL's en de AppX-status.",
+			["MbCloneBody"] = "De geselecteerde schijf is geformatteerd. DriveForge heeft de volledige huidige Windows-root getrouw gekloond, met behoud van apps, ACL's en de AppX-status.",
 			["MbCloneBitlockerBusy"] = "BitLocker VERSLEUTELT NOG STEEDS op de achtergrond — houd de schijf aangesloten totdat 'manage-bde -status' 100% toont.",
 			["MbCloneSafeRemove"] = "De schijf is leeggemaakt en kan veilig worden verwijderd.",
 			["MbCloneBootHelp"] = "Zo start je ervan op: sluit hem aan op de doel-pc, zet aan, open het opstartmenu (F12 / F9 / Esc / F2 direct na het aanzetten) en kies deze schijf. De eerste keer opstarten duurt enkele minuten.",

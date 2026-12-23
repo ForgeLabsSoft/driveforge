@@ -162,7 +162,7 @@ public partial class MainWindow
 			["StgVerifyRestoredClone"] = "Weryfikacja przywróconego klona...",
 			["MbCloneDoneOk"] = "Wierny klon ukończony.\n\nWymagane kontrole zaliczone.",
 			["MbCloneDoneReview"] = "Wierny klon ukończony, ale niektóre kontrole wymagają sprawdzenia.",
-			["MbCloneBody"] = "Wybrany dysk został sformatowany. DriveForge wiernie sklonował cały bieżący katalog główny systemu Windows (zastosowanie obrazu WIM), zachowując aplikacje, listy ACL i stan AppX.",
+			["MbCloneBody"] = "Wybrany dysk został sformatowany. DriveForge wiernie sklonował cały bieżący katalog główny systemu Windows, zachowując aplikacje, listy ACL i stan AppX.",
 			["MbCloneBitlockerBusy"] = "BitLocker WCIĄŻ SZYFRUJE w tle — pozostaw dysk podłączony, aż 'manage-bde -status' pokaże 100%.",
 			["MbCloneSafeRemove"] = "Dysk został opróżniony i można go bezpiecznie odłączyć.",
 			["MbCloneBootHelp"] = "Jak z niego uruchomić: podłącz go do docelowego komputera, włącz zasilanie, otwórz menu rozruchu (F12 / F9 / Esc / F2 zaraz po włączeniu) i wybierz ten dysk. Pierwsze uruchomienie trwa kilka minut.",

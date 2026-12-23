@@ -162,7 +162,7 @@ public partial class MainWindow
 			["StgVerifyRestoredClone"] = "正在验证还原的克隆...",
 			["MbCloneDoneOk"] = "保真克隆已完成。\n\n必需的检查已通过。",
 			["MbCloneDoneReview"] = "保真克隆已完成，但部分检查需要复查。",
-			["MbCloneBody"] = "所选磁盘已被格式化。DriveForge 保真克隆了当前完整的 Windows 根目录（应用 WIM 镜像），保留了应用、ACL 和 AppX 状态。",
+			["MbCloneBody"] = "所选磁盘已被格式化。DriveForge 保真克隆了当前完整的 Windows 根目录，保留了应用、ACL 和 AppX 状态。",
 			["MbCloneBitlockerBusy"] = "BitLocker 仍在后台加密——请保持驱动器连接，直到 'manage-bde -status' 显示 100%。",
 			["MbCloneSafeRemove"] = "驱动器缓存已刷新，可以安全移除。",
 			["MbCloneBootHelp"] = "如何从它启动：将它插入目标电脑，开机，打开启动菜单（开机后立即按 F12 / F9 / Esc / F2）并选择此驱动器。首次启动需要几分钟。",

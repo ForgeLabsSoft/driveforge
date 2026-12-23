@@ -162,7 +162,7 @@ public partial class MainWindow
 			["StgVerifyRestoredClone"] = "Geri yüklenen klon doğrulanıyor...",
 			["MbCloneDoneOk"] = "Aslına uygun klon tamamlandı.\n\nGerekli kontroller geçti.",
 			["MbCloneDoneReview"] = "Aslına uygun klon tamamlandı, ancak bazı kontroller gözden geçirilmeli.",
-			["MbCloneBody"] = "Seçilen disk biçimlendirildi. DriveForge, mevcut tüm Windows kökünü aslına uygun şekilde klonladı (WIM görüntü uygulaması) ve uygulamaları, ACL'leri ve AppX durumunu korudu.",
+			["MbCloneBody"] = "Seçilen disk biçimlendirildi. DriveForge, mevcut tüm Windows kökünü aslına uygun şekilde klonladı ve uygulamaları, ACL'leri ve AppX durumunu korudu.",
 			["MbCloneBitlockerBusy"] = "BitLocker arka planda HÂLÂ ŞİFRELİYOR — 'manage-bde -status' %100 gösterene kadar sürücüyü bağlı tutun.",
 			["MbCloneSafeRemove"] = "Sürücü boşaltıldı ve güvenle çıkarılabilir.",
 			["MbCloneBootHelp"] = "Ondan nasıl başlatılır: hedef bilgisayara takın, gücü açın, önyükleme menüsünü açın (açtıktan hemen sonra F12 / F9 / Esc / F2) ve bu sürücüyü seçin. İlk açılış birkaç dakika sürer.",

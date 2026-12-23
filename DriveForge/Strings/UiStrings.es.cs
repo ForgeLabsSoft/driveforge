@@ -162,7 +162,7 @@ public partial class MainWindow
 			["StgVerifyRestoredClone"] = "Verificando el clon restaurado...",
 			["MbCloneDoneOk"] = "Clon fiel completado.\n\nLas comprobaciones necesarias se superaron.",
 			["MbCloneDoneReview"] = "Clon fiel completado, pero algunas comprobaciones requieren revisión.",
-			["MbCloneBody"] = "El disco seleccionado se formateó. DriveForge clonó fielmente toda la raíz actual de Windows (aplicación de imagen WIM), conservando las aplicaciones, las ACL y el estado de AppX.",
+			["MbCloneBody"] = "El disco seleccionado se formateó. DriveForge clonó fielmente toda la raíz actual de Windows, conservando las aplicaciones, las ACL y el estado de AppX.",
 			["MbCloneBitlockerBusy"] = "BitLocker SIGUE CIFRANDO en segundo plano: mantén la unidad conectada hasta que 'manage-bde -status' muestre 100 %.",
 			["MbCloneSafeRemove"] = "La unidad se ha vaciado y se puede quitar de forma segura.",
 			["MbCloneBootHelp"] = "Cómo arrancar desde ella: conéctala al PC de destino, enciéndelo, abre el menú de arranque (F12 / F9 / Esc / F2 justo tras encender) y elige esta unidad. El primer arranque tarda unos minutos.",

@@ -162,7 +162,7 @@ public partial class MainWindow
 			["StgVerifyRestoredClone"] = "Se verifică clona restaurată...",
 			["MbCloneDoneOk"] = "Clonă fidelă finalizată.\n\nVerificările necesare au trecut.",
 			["MbCloneDoneReview"] = "Clonă fidelă finalizată, dar unele verificări necesită atenție.",
-			["MbCloneBody"] = "Discul selectat a fost formatat. DriveForge a clonat fidel întreaga rădăcină Windows curentă (aplicare imagine WIM), păstrând aplicațiile, ACL-urile și starea AppX.",
+			["MbCloneBody"] = "Discul selectat a fost formatat. DriveForge a clonat fidel întreaga rădăcină Windows curentă, păstrând aplicațiile, ACL-urile și starea AppX.",
 			["MbCloneBitlockerBusy"] = "BitLocker CRIPTEAZĂ ÎNCĂ în fundal — păstrează discul conectat până când 'manage-bde -status' arată 100%.",
 			["MbCloneSafeRemove"] = "Discul a fost golit din memorie și poate fi scos în siguranță.",
 			["MbCloneBootHelp"] = "Cum pornești de pe el: conectează-l la PC-ul țintă, pornește-l, deschide meniul de boot (F12 / F9 / Esc / F2 imediat după pornire) și alege acest disc. Prima pornire durează câteva minute.",

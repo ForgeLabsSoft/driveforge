@@ -162,7 +162,7 @@ public partial class MainWindow
 			["StgVerifyRestoredClone"] = "Memverifikasi klon yang dipulihkan...",
 			["MbCloneDoneOk"] = "Klon setia selesai.\n\nPemeriksaan yang diperlukan lolos.",
 			["MbCloneDoneReview"] = "Klon setia selesai, tetapi beberapa pemeriksaan perlu ditinjau.",
-			["MbCloneBody"] = "Disk yang dipilih telah diformat. DriveForge mengkloning seluruh root Windows saat ini dengan setia (penerapan image WIM), mempertahankan aplikasi, ACL, dan status AppX.",
+			["MbCloneBody"] = "Disk yang dipilih telah diformat. DriveForge mengkloning seluruh root Windows saat ini dengan setia, mempertahankan aplikasi, ACL, dan status AppX.",
 			["MbCloneBitlockerBusy"] = "BitLocker MASIH MENGENKRIPSI di latar belakang — biarkan drive tetap terhubung hingga 'manage-bde -status' menunjukkan 100%.",
 			["MbCloneSafeRemove"] = "Drive telah di-flush dan aman untuk dilepas.",
 			["MbCloneBootHelp"] = "Cara menjalankannya: colokkan ke PC target, nyalakan, buka menu boot (F12 / F9 / Esc / F2 tepat setelah dinyalakan) dan pilih drive ini. Boot pertama memakan beberapa menit.",

@@ -162,7 +162,7 @@ public partial class MainWindow
 			["StgVerifyRestoredClone"] = "復元したクローンを検証しています...",
 			["MbCloneDoneOk"] = "忠実なクローンが完了しました。\n\n必要なチェックに合格しました。",
 			["MbCloneDoneReview"] = "忠実なクローンが完了しましたが、一部のチェックは確認が必要です。",
-			["MbCloneBody"] = "選択したディスクはフォーマットされました。DriveForge は現在の Windows ルート全体を忠実にクローン（WIM イメージ適用）し、アプリ、ACL、AppX の状態を保持しました。",
+			["MbCloneBody"] = "選択したディスクはフォーマットされました。DriveForge は現在の Windows ルート全体を忠実にクローンし、アプリ、ACL、AppX の状態を保持しました。",
 			["MbCloneBitlockerBusy"] = "BitLocker はバックグラウンドでまだ暗号化中です — 'manage-bde -status' が 100% を表示するまでドライブを接続したままにしてください。",
 			["MbCloneSafeRemove"] = "ドライブはフラッシュされ、安全に取り外せます。",
 			["MbCloneBootHelp"] = "起動方法：対象の PC に接続し、電源を入れ、起動メニューを開き（電源投入直後に F12 / F9 / Esc / F2）、このドライブを選びます。初回起動には数分かかります。",
