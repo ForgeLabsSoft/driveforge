@@ -4,6 +4,14 @@ All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD
 
 ## Unreleased
 
+**Important fix for Fast Clone. If you cloned Windows with version 4.3.0 to 4.7.0 with Fast Clone on (the default), update and make the clone again.** Some folders on such a clone can have short names, which breaks Windows Update, DISM and `sfc` there. To check a clone, run this on the cloned Windows; anything well above 0 means it is affected:
+
+```
+dir /ad /b C:\Windows\WinSxS | find /c "~"
+```
+
+Clone from a healthy Windows: cloning an affected clone copies the short names as they are.
+
 ### Added
 
 - **See the disk before it is erased.** The confirmation for Windows Setup USB, clone, portable Windows USB and restore now draws the target as it is and what goes on it, lists the files and largest folders of each readable partition, and names the disks that are not touched.
