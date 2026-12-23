@@ -2,6 +2,16 @@
 
 All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD).
 
+## Unreleased
+
+### Added
+
+- **See the disk before it is erased.** The confirmation for Windows Setup USB, clone, portable Windows USB and restore now draws the target as it is and what goes on it, lists the files and largest folders of each readable partition, and names the disks that are not touched.
+
+### Changed
+
+- A target that is too small is refused before you are asked to confirm the erase.
+
 ## v4.7.0 — 2026-12-22
 
 A new task that makes a classic Windows installer stick, clearer task names and a taller task list. Updating is safe from any 4.x; no saved setting or file format changes.
