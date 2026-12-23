@@ -689,6 +689,14 @@ public partial class MainWindow : Window, IComponentConnector
 				: 30L * 1024 * 1024 * 1024);
 
 		// Show what is currently ON the target disk so the user can be 100% sure they picked the right one.
+		// A drive the flow is going to refuse as too small is refused HERE, with the same test: asking someone to confirm
+		// an erase that will not happen shows them a picture of a result that cannot exist. A restore has its own gates.
+		if (!isFfu && !HasEnoughSpace(disk, out string tooSmall))
+		{
+			MessageBox.Show(tooSmall, "DriveForge", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+			return false;
+		}
+
 		ErasePreview? preview = await ReadErasePreviewAsync(disk.Number);
 		string contents = preview != null ? DescribeErasePreview(preview) : await GetDiskContentsAsync(disk.Number);
 
