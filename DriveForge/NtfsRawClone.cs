@@ -375,6 +375,31 @@ public partial class MainWindow
 		return node;
 	}
 
+	/// <summary>
+	/// A directory's long name and parent, following $ATTRIBUTE_LIST. When the record is full, NTFS moves the long (Win32) name into
+	/// an extension record and only the 8.3 name stays in the base one: reading the base record alone created WinSxS folders called
+	/// "AM0012~1.-RS", which broke DISM, sfc and Windows Update on the clone.
+	/// </summary>
+	private (string name, long parent) ReadDirectoryName(long recNo, byte[] buf, int off, VolumeReader vr,
+		List<(long Lcn, long Count)> mftRuns, int recSize, int clusterSize, int bytesPerSector, RawCloneStats? stats = null)
+	{
+		try
+		{
+			RawNode node = BuildNode(recNo, buf, off, true, vr, mftRuns, recSize, clusterSize, bytesPerSector);
+			if (!string.IsNullOrEmpty(node.PrimaryName))
+			{
+				if (node.NameRank < 2)
+				{
+					if (stats != null) NoteCopyError(stats, "folder " + node.PrimaryName + " (MFT record " + recNo + ")", "only its short 8.3 name could be read");
+					else Log("Raw engine: only the short 8.3 name could be read for folder record " + recNo + ".");
+				}
+				return (node.PrimaryName, node.ParentRef);
+			}
+		}
+		catch (Exception ex) { Log("Raw engine: could not read the extension records of folder record " + recNo + ": " + ex.Message); }
+		return ReadNameAndParent(buf, off, recSize);
+	}
+
 	// ============================================================================================
 	// STAGE 1 writer — the first DESTRUCTIVE part of the raw engine. It reads the source snapshot
 	// straight off the raw device (antivirus-invisible) and writes each in-use file onto the freshly
@@ -752,7 +777,7 @@ public partial class MainWindow
 		WalkMftRecords(vr, mftRuns, recSize, clusterSize, bytesPerSector, (recNo, buf, off, flags, baseRef, torn) =>
 		{
 			if ((flags & 0x01) == 0 || baseRef != 0 || (flags & 0x02) == 0) return;   // torn tolerated for a directory: keep name/parent so its subtree resolves correctly
-			var (dn, dp) = ReadNameAndParent(buf, off, recSize);
+			var (dn, dp) = ReadDirectoryName(recNo, buf, off, vr, mftRuns, recSize, clusterSize, bytesPerSector, stats);
 			if (string.IsNullOrEmpty(dn)) return;
 			dirNames[recNo] = (dn, dp);
 			dirAttrs[recNo] = ReadDosAttributes(buf, off, recSize);
@@ -1014,7 +1039,7 @@ public partial class MainWindow
 		WalkMftRecords(vr, mftRuns, recSize, clusterSize, bytesPerSector, (recNo, buf, off, flags, baseRef, torn) =>
 		{
 			if ((flags & 0x01) == 0 || baseRef != 0 || (flags & 0x02) == 0) return;   // torn tolerated for a directory (name/parent kept)
-			var (dn, dp) = ReadNameAndParent(buf, off, recSize);
+			var (dn, dp) = ReadDirectoryName(recNo, buf, off, vr, mftRuns, recSize, clusterSize, bytesPerSector);
 			if (string.IsNullOrEmpty(dn)) return;
 			dirNames[recNo] = (dn, dp);
 			// A directory junction/mount-point (FILE_ATTRIBUTE_REPARSE_POINT) must NOT be ACL'd by path: SetFileSecurityW

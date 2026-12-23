@@ -8,6 +8,10 @@ All notable changes to DriveForge are documented here. Dates are ISO (YYYY-MM-DD
 
 - **See the disk before it is erased.** The confirmation for Windows Setup USB, clone, portable Windows USB and restore now draws the target as it is and what goes on it, lists the files and largest folders of each readable partition, and names the disks that are not touched.
 
+### Fixed
+
+- **Fast Clone could give folders their short 8.3 name** (for example `AM0012~1.-RS` in `WinSxS`). On the cloned Windows this broke DISM, `sfc` and Windows Update (error 0x80004002). The long name is now read from the NTFS extension record. A clone made with an earlier version should be made again.
+
 ### Changed
 
 - A target that is too small is refused before you are asked to confirm the erase.
