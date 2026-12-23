@@ -114,10 +114,14 @@ public partial class MainWindow
 
 		body.Children.Add(new TextBlock { Text = text, Foreground = textBrush, FontSize = 14, TextWrapping = TextWrapping.Wrap });
 
+		// The screen the main window is on, not the primary one: a second monitor may be shorter.
+		var dpi = VisualTreeHelper.GetDpi(this);
+		var work = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).WorkingArea;
+		var area = new Rect(work.Left / dpi.DpiScaleX, work.Top / dpi.DpiScaleY, work.Width / dpi.DpiScaleX, work.Height / dpi.DpiScaleY);
 		var win = new Window
 		{
 			Title = title, Width = 680, SizeToContent = SizeToContent.Height,
-			MaxHeight = Math.Max(480, SystemParameters.WorkArea.Height - 40),
+			MaxHeight = Math.Max(480, area.Height - 40),
 			ResizeMode = ResizeMode.NoResize, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
 			Background = (Brush)FindResource("PanelBrush"), FlowDirection = FlowDirection,
 		};
@@ -137,8 +141,7 @@ public partial class MainWindow
 		win.Loaded += (_, _) =>
 		{
 			// Centred on the main window, a tall dialog can reach below the screen and hide its buttons.
-			Rect area = SystemParameters.WorkArea;
-			if (win.Left < area.Right && win.Top + win.ActualHeight > area.Bottom) win.Top = Math.Max(area.Top, area.Bottom - win.ActualHeight);
+			if (win.Top + win.ActualHeight > area.Bottom) win.Top = Math.Max(area.Top, area.Bottom - win.ActualHeight);
 			cancel.Focus();
 		};
 		return win.ShowDialog() == true;

@@ -80,7 +80,7 @@ internal static class DiskPreview
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		long files = 0, bytes = 0;
 		bool complete = true;
-		var folders = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+		var folders = new Dictionary<string, long>(StringComparer.Ordinal);
 		var pending = new Stack<(string Path, string? Top)>();
 		pending.Push((root, null));
 		var options = new EnumerationOptions { IgnoreInaccessible = false, AttributesToSkip = 0, RecurseSubdirectories = false };
@@ -96,7 +96,7 @@ internal static class DiskPreview
 					if (stop() || clock.Elapsed > budget) { complete = false; break; }
 					if (entry is DirectoryInfo dir)
 					{
-						if ((dir.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+						if ((dir.Attributes & FileAttributes.ReparsePoint) != 0 && dir.LinkTarget != null) continue;
 						// Windows' own bookkeeping, not the person's files. The recycle bin IS counted: what is in it is still theirs.
 						if (owner == null && (dir.Name.Equals("System Volume Information", StringComparison.OrdinalIgnoreCase))) continue;
 						subfolders.Add((dir.FullName, owner ?? dir.Name));
