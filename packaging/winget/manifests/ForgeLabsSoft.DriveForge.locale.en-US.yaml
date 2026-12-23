@@ -2,7 +2,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: ForgeLabsSoft.DriveForge
-PackageVersion: 4.7.0
+PackageVersion: 4.7.1
 PackageLocale: en-US
 Publisher: ForgeLabsSoft
 PublisherUrl: https://github.com/ForgeLabsSoft
@@ -37,11 +37,10 @@ Tags:
 - portable
 - open-source
 ReleaseNotes: |-
-  - New: Windows Setup USB turns a Windows 7 (64-bit), 8.1, 10 or 11 ISO into an installer stick.
-  - Optional: skip the Windows 11 hardware checks and set up a local account.
-  - Clearer task names: Portable Windows USB and Write ISO to USB.
-  - Export VHDX checks free space first; fixes for long translations.
-ReleaseNotesUrl: https://github.com/ForgeLabsSoft/driveforge/releases/tag/v4.7.0
+  - Important: Fast Clone could give folders short 8.3 names. Make clones from 4.3.0-4.7.0 again.
+  - New: the erase confirmation shows the disk as it is now and as it will be.
+  - A target that is too small is refused before you confirm.
+ReleaseNotesUrl: https://github.com/ForgeLabsSoft/driveforge/releases/tag/v4.7.1
 Documentations:
 - DocumentLabel: Wiki
   DocumentUrl: https://github.com/ForgeLabsSoft/driveforge/wiki
