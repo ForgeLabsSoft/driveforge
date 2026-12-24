@@ -926,8 +926,11 @@ public partial class MainWindow
 	private static void EnsureExportDiskStillAttached(string vhdPath, int expectedDisk)
 	{
 		int now;
-		try { now = VirtDisk.GetAttachedDiskNumber(vhdPath); } catch { now = -1; }
-		if (now != expectedDisk) throw new UserFacingIoException(L("ErrExportDiskMoved"));
+		string why = "";
+		// The reason is kept: swallowing it made a refused query look exactly like a disk that had gone.
+		try { now = VirtDisk.GetAttachedDiskNumber(vhdPath); }
+		catch (Exception ex) { now = -1; why = "\r\n\r\n" + ex.Message; }
+		if (now != expectedDisk) throw new UserFacingIoException(L("ErrExportDiskMoved") + why);
 	}
 
 	// "name.ext" if free, else "name (2).ext", "name (3).ext" ...

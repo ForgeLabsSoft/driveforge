@@ -23,6 +23,16 @@ internal static class VirtDisk
 		public Guid VendorId;
 	}
 
+	// Version 2 of the open parameters, used only to ask questions about an image somebody else has attached.
+	[StructLayout(LayoutKind.Sequential)]
+	private struct OPEN_VIRTUAL_DISK_PARAMETERS_V2
+	{
+		public int Version;     // OPEN_VIRTUAL_DISK_VERSION_2
+		public int GetInfoOnly;
+		public int ReadOnly;
+		public Guid ResiliencyGuid;
+	}
+
 	[StructLayout(LayoutKind.Sequential)]
 	private struct OPEN_VIRTUAL_DISK_PARAMETERS
 	{
@@ -45,6 +55,10 @@ internal static class VirtDisk
 
 	private const uint ATTACH_VIRTUAL_DISK_FLAG_READ_ONLY = 0x00000001;
 	private const uint ATTACH_VIRTUAL_DISK_FLAG_NO_DRIVE_LETTER = 0x00000002;
+
+	[DllImport("virtdisk.dll", CharSet = CharSet.Unicode, EntryPoint = "OpenVirtualDisk")]
+	private static extern int OpenVirtualDiskForInfo(ref VIRTUAL_STORAGE_TYPE type, string path, uint accessMask, int flags,
+		ref OPEN_VIRTUAL_DISK_PARAMETERS_V2 parameters, out SafeFileHandle handle);
 
 	[DllImport("virtdisk.dll", CharSet = CharSet.Unicode)]
 	private static extern int OpenVirtualDisk(ref VIRTUAL_STORAGE_TYPE virtualStorageType, string path, uint virtualDiskAccessMask, uint flags, ref OPEN_VIRTUAL_DISK_PARAMETERS parameters, out SafeFileHandle handle);
@@ -119,8 +133,11 @@ internal static class VirtDisk
 	public static int GetAttachedDiskNumber(string imagePath)
 	{
 		VIRTUAL_STORAGE_TYPE type = AnyMicrosoft();
-		var open = new OPEN_VIRTUAL_DISK_PARAMETERS { Version = 1, RWDepth = 1 };
-		int rc = OpenVirtualDisk(ref type, imagePath, VIRTUAL_DISK_ACCESS_GET_INFO, 0, ref open, out SafeFileHandle handle);
+		// Info-only, with no access rights asked for. The version 1 open this replaced worked on a freshly attached, empty
+		// disk and was then refused (access denied) as soon as the disk had a mounted volume, so every VHDX export stopped
+		// after the copy claiming its virtual disk had moved.
+		var open = new OPEN_VIRTUAL_DISK_PARAMETERS_V2 { Version = 2, GetInfoOnly = 1 };
+		int rc = OpenVirtualDiskForInfo(ref type, imagePath, 0, 0, ref open, out SafeFileHandle handle);
 		if (rc != ERROR_SUCCESS)
 			throw new Win32Exception(rc, "OpenVirtualDisk failed (" + rc + ") for " + imagePath);
 		using (handle)
